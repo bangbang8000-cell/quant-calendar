@@ -46,6 +46,10 @@
     <!-- v3.11 (FR-3.11.1): 命令面板核心逻辑(纯函数) + 组件 -->
     <script nonce="{{NONCE}}" src="/static/js/command-panel-core.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/components/command-panel.js?v={{APP_VERSION}}"></script>
+    <!-- v3.11 (FR-3.11.2): 对话框组件（逻辑移至 components/dialogs/，index 仅留挂载点） -->
+    <script nonce="{{NONCE}}" src="/static/js/components/dialogs/change-password.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/components/dialogs/shortcut-help.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/components/dialogs/tour.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/app-logic.js?v={{APP_VERSION}}"></script>
 <body>
     <div id="app">
@@ -993,52 +997,10 @@
             </div>
         </el-dialog>
 
-        <el-dialog v-model="showChangePassword" title="🔑 修改密码" width="420px" :close-on-click-modal="false">
-            <el-form :model="changePasswordForm" label-width="80px">
-                <el-form-item label="当前密码">
-                    <el-input v-model="changePasswordForm.oldPassword" type="password" placeholder="请输入当前密码" show-password />
-                </el-form-item>
-                <el-form-item label="新密码">
-                    <el-input v-model="changePasswordForm.newPassword" type="password" placeholder="至少6位" show-password />
-                </el-form-item>
-                <el-form-item label="确认密码">
-                    <el-input v-model="changePasswordForm.confirmPassword" type="password" placeholder="再次输入新密码" show-password @keyup.enter="doChangePassword" />
-                </el-form-item>
-            </el-form>
-            <template #footer>
-                <el-button @click="showChangePassword = false">取消</el-button>
-                <el-button type="primary" @click="doChangePassword" :loading="changingPassword">确认修改</el-button>
-            </template>
-        </el-dialog>
-
-        <!-- v3.2.0-T11: 快捷键帮助面板 -->
-        <el-dialog v-model="shortcutHelpVisible" title="⌨️ 键盘快捷键" width="420px">
-            <div class="shortcut-list">
-                <div class="shortcut-row" v-for="s in shortcutHelpItems" :key="s.keys">
-                    <span class="shortcut-keys"><kbd>{{ s.keys }}</kbd></span>
-                    <span class="shortcut-desc">{{ s.desc }}</span>
-                </div>
-            </div>
-        </el-dialog>
-
-        <!-- v3.2.0-T22: 首次使用引导 -->
-        <el-dialog v-model="tourVisible" title="" width="440px" :show-close="false" class="tour-dialog">
-            <div style="text-align: center; padding: 8px 0 4px 0;">
-                <div style="font-size: 48px; margin-bottom: 12px;">{{ tourSteps[tourStep].icon }}</div>
-                <div style="font-size: var(--font-lg); font-weight: var(--font-semibold); margin-bottom: 8px;">{{ tourSteps[tourStep].title }}</div>
-                <div style="color: var(--text-secondary); line-height: 1.7; font-size: var(--font-base);">{{ tourSteps[tourStep].desc }}</div>
-            </div>
-            <template #footer>
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <el-button size="small" text @click="skipTour">跳过</el-button>
-                    <div style="display: flex; gap: 4px;">
-                        <span v-for="(s, i) in tourSteps" :key="i" class="tour-dot" :class="{active: i === tourStep}"></span>
-                    </div>
-                    <el-button v-if="tourStep < tourSteps.length - 1" size="small" type="primary" @click="tourStep++">下一步</el-button>
-                    <el-button v-else size="small" type="primary" @click="finishTour">开始使用</el-button>
-                </div>
-            </template>
-        </el-dialog>
+        <!-- v3.11 (FR-3.11.2): 对话框组件化 — 逻辑移至 components/dialogs/ -->
+        <qc-change-password-dialog />
+        <qc-shortcut-help-dialog />
+        <qc-tour-dialog />
 
         <!-- v3.2.0-T13: 浮动 AI 按钮 -->
         <div class="ai-fab" v-if="!aiFabHidden" @click="openAiFab" title="AI 智能问股">
