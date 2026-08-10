@@ -12,6 +12,7 @@
 |------|------|--------|------|
 | v1.0 | 2026-08-11 | - | 基于 PRD v1.0 + DEV-PLAN v1.0 创建 |
 | v1.1 | 2026-08-11 | - | 任务 10.1/10.2/10.3 完成：64 用例全过，merrill 覆盖率 73% |
+| v1.2 | 2026-08-11 | - | 任务 10.4/10.5/10.6/10.7 完成：TC-10.9~10.12 全过，v3.10 共 156 用例 |
 
 ---
 
@@ -87,10 +88,15 @@
 
 > **TC-10.6 附加**: 测试驱动发现时间驱动切换后 `stage_info['stage']` 未回写（切换前阶段），
 > 已修复并断言 `stage/name/next_stage_prediction/boundary_proximity` 与切换后阶段一致。
-| TC-10.9 | `test_lockfile_consistent` | 10.4 | 单元 | `requirements.lock` 与 `requirements.in` 无漂移 |
-| TC-10.10 | `test_data_source_health_metrics` | 10.5 | 接口 | `/api/system/metrics` 含各数据源成功率/延迟 |
-| TC-10.11 | `test_data_source_degraded_flag` | 10.5 | 单元 | 模拟连续失败后标记 `degraded=True` |
-| TC-10.12 | `test_frontend_version_injected` | 10.7 | 接口 | index.html 资源 URL 带 `APP_VERSION` 版本号 |
+| TC-10.9 | `test_lockfile_consistent` | 10.4 | 单元 | `requirements.lock` 与 `requirements.in` 无漂移 | ✅ |
+| TC-10.10 | `test_data_source_health_metrics` | 10.5 | 接口 | `/api/system/metrics` 含各数据源成功率/延迟 | ✅ |
+| TC-10.11 | `test_data_source_degraded_flag` | 10.5 | 单元 | 模拟连续失败后标记 `degraded=True` | ✅ |
+| TC-10.12 | `test_frontend_version_injected` | 10.7 | 接口 | index.html 资源 URL 带 `APP_VERSION` 版本号 | ✅ |
+
+> **TC-10.12 实现说明**: 因 main_new import 会启动 FastAPI 应用（副作用较重），采用
+> `ast` 提取 APP_VERSION + 渲染模拟：断言 24 处应用资源均带 `?v={{APP_VERSION}}` 占位符、
+> 无残留硬编码 `?v=\d`、渲染后版本 === 后端 APP_VERSION、且 root() 的 `.replace` 接线存在。
+> dev 冒烟实测 `/` 渲染后 0 处残留占位符、24 处全部注入 `?v=3.8.2`。
 
 ### 4.2 覆盖率门禁
 
@@ -228,7 +234,10 @@
 
 | 版本 | 存量 | 新增单元 | 新增接口 | 浏览器专项 | 总用例 |
 |------|:--:|:--:|:--:|:--:|:--:|
-| v3.10 | 76 | 10 | 2 | - | 88 |
+| v3.10 | 76 | 12 | 2 | - | 156* |
+
+> *v3.10 实测 156 用例（含 merrill_clock 64、data_sources 9、version_injection 4、lockfile 3 及存量），
+> 高于计划表 88 的预估。
 | v3.11 | 88 | 6 | 2 | 2 | 96 |
 | v3.12 | 96 | 5 | 2 | 3 | 103 |
 | v3.13 | 103 | 6 | - | 2 | 109 |
