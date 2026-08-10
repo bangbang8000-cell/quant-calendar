@@ -15,6 +15,8 @@
   重定向到临时文件，禁止污染 data/ 运行时数据
 - 不触发 AKShare 网络调用（始终显式传入 indicators）
 """
+import json
+import os
 from datetime import datetime, timedelta
 
 import pytest
@@ -409,3 +411,221 @@ def test_maturity_late(clock):
     clock.history['current_stage_start'] = (datetime.now() - timedelta(days=2000)).isoformat()
     info = clock.determine_stage(_recovery_indicators())
     assert info['timing']['maturity'] == '后期'
+
+
+# ===== TC-10.3 快照持久化 / 数据隔离 =====
+
+def test_snapshot_written_on_determine_stage(clock):
+    """determine_stage 后 SNAPSHOT_FILE 写入一条快照，字段完整"""
+    info = clock.determine_stage(_recovery_indicators())
+    assert os.path.exists(mc.SNAPSHOT_FILE)
+    snapshots = json.load(open(mc.SNAPSHOT_FILE, encoding='utf-8'))
+    assert len(snapshots) == 1
+    s = snapshots[0]
+    for key in ('timestamp', 'stage', 'stage_name', 'confidence', 'dimension_scores', 'timing'):
+        assert key in s, f'快照缺少字段 {key}'
+    assert s['stage'] == info['stage']
+    assert s['stage_name'] == info['name']
+    assert s['confidence'] == info['confidence']
+
+
+def test_snapshot_capped_at_100(clock):
+    """快照文件最多保留 100 条，新快照插在最前"""
+    with open(mc.SNAPSHOT_FILE, 'w', encoding='utf-8') as f:
+        json.dump([{'timestamp': f'2025-01-01T00:00:0{i:02d}', 'stage': 'recovery'}
+                   for i in range(100)], f)
+    clock.determine_stage(_recovery_indicators())
+    snapshots = json.load(open(mc.SNAPSHOT_FILE, encoding='utf-8'))
+    assert len(snapshots) == 100
+    assert snapshots[0]['stage'] == 'recovery'  # 最新快照在最前
+
+
+def test_snapshot_failure_tolerant(clock, tmp_path, monkeypatch):
+    """快照写入失败（目标为目录）不中断 determine_stage"""
+    monkeypatch.setattr(mc, 'SNAPSHOT_FILE', str(tmp_path))  # 目录，open 失败
+    info = clock.determine_stage(_recovery_indicators())
+    assert info['stage'] == 'recovery'
+
+
+def test_no_data_pollution(clock):
+    """TC-10.8: 测试期间真实 data/ 运行文件 mtime/大小不变"""
+    import paths
+    real_files = [os.path.join(paths.BASE_DIR, 'data', f'merrill_{n}.json')
+                  for n in ('cache', 'history', 'snapshots')]
+
+    def state():
+        return {p: (os.path.getmtime(p), os.path.getsize(p)) if os.path.exists(p) else None
+                for p in real_files}
+
+    before = state()
+    info = clock.determine_stage(_recovery_indicators())
+    clock._save_cache()
+    clock._save_history()
+    clock._save_snapshot(info)
+    assert state() == before
+
+
+def test_init_tolerates_corrupt_files(monkeypatch, tmp_path):
+    """损坏的缓存/历史文件 → 回退默认结构，不抛异常"""
+    (tmp_path / 'cache.json').write_text('{corrupt', encoding='utf-8')
+    (tmp_path / 'history.json').write_text('not json at all', encoding='utf-8')
+    monkeypatch.setattr(mc, 'CACHE_FILE', str(tmp_path / 'cache.json'))
+    monkeypatch.setattr(mc, 'HISTORY_FILE', str(tmp_path / 'history.json'))
+    monkeypatch.setattr(mc, 'SNAPSHOT_FILE', str(tmp_path / 'snapshots.json'))
+    c = mc.MerrillClock()
+    assert c.cache == {}
+    # 损坏 history → 默认结构 → 自动补默认复苏起点
+    assert c.history['current_stage'] == 'recovery'
+    assert c.history['current_stage_start']
+
+
+def test_save_cache_round_trip(clock):
+    """_save_cache 后重新加载内容一致"""
+    clock.cache['probe'] = {'k': 1}
+    clock._save_cache()
+    loaded = json.load(open(mc.CACHE_FILE, encoding='utf-8'))
+    assert loaded['probe'] == {'k': 1}
+
+
+# ===== TC-10.3 指标采集 / 缓存 =====
+
+def test_indicators_cached_within_day(clock, monkeypatch):
+    """当日缓存命中时不再重新采集（fetch 只调一次）"""
+    calls = []
+    monkeypatch.setattr(clock, '_fetch_real_macro_data',
+                        lambda: (calls.append(1), {'cpi': 7.7})[1])
+    ind1 = clock.get_economic_indicators()
+    ind2 = clock.get_economic_indicators()
+    assert len(calls) == 1
+    assert ind1 is ind2  # 同一缓存对象
+    assert ind1['cpi'] == 7.7
+
+
+def test_indicators_fallback_drift(clock, monkeypatch):
+    """AKShare 无数据时使用默认值 + 时间漂移"""
+    monkeypatch.setattr(clock, '_fetch_real_macro_data', lambda: None)
+    ind = clock.get_economic_indicators()
+    assert ind['pmi'] > 50.8          # 正向漂移（自 2024-09-24 已 22 个月）
+    assert ind['m2_growth'] < 9.8     # 负向漂移
+
+
+def test_indicators_real_data_merge(clock, monkeypatch):
+    """AKShare 有数据时合并覆盖，默认字段保留"""
+    monkeypatch.setattr(clock, '_fetch_real_macro_data', lambda: {'cpi': 9.9})
+    ind = clock.get_economic_indicators()
+    assert ind['cpi'] == 9.9
+    assert ind['pmi'] == 50.8  # 默认保留
+
+
+def test_indicator_drift_direction(clock):
+    """漂移方向：cpi/ppi 上行，m2/社融下行；不在漂移表的不变"""
+    base = {'cpi': 1.0, 'ppi': 1.0, 'm2_growth': 10.0, 'social_financing': 10.0,
+            'unrelated': 5.0}
+    out = clock._apply_indicator_drift(dict(base))
+    assert out['cpi'] > base['cpi']
+    assert out['ppi'] > base['ppi']
+    assert out['m2_growth'] < base['m2_growth']
+    assert out['social_financing'] < base['social_financing']
+    assert out['unrelated'] == 5.0
+
+
+# ===== TC-10.3 阶段维护 / 重评估 / 阶段详情 =====
+
+def test_set_stage_start_valid(clock):
+    res = clock.set_stage_start('2024-09-24', stage='recovery')
+    assert res['current_stage'] == 'recovery'
+    assert res['current_stage_start'] == '2024-09-24T00:00:00'
+    assert clock.history['current_stage'] == 'recovery'
+    assert clock.history['current_stage_start'] == '2024-09-24T00:00:00'
+
+
+def test_set_stage_start_invalid_stage(clock):
+    res = clock.set_stage_start('2024-09-24', stage='nonsense')
+    assert 'error' in res
+    assert clock.history['current_stage'] is None  # 未修改
+
+
+def test_set_stage_start_only_date(clock):
+    clock.history['current_stage'] = 'recovery'
+    res = clock.set_stage_start('2025-01-01')
+    assert res['current_stage'] == 'recovery'  # 阶段不变
+    assert res['current_stage_start'] == '2025-01-01T00:00:00'
+
+
+def test_seed_history_sets_current_stage(clock):
+    transitions = [
+        {'from_stage': 'stagflation', 'to_stage': 'recession', 'transition_date': '2024-01-15',
+         'from_name': '滞胀期', 'to_name': '衰退期'},
+        {'from_stage': 'recession', 'to_stage': 'recovery', 'transition_date': '2024-09-24',
+         'from_name': '衰退期', 'to_name': '复苏期'},
+    ]
+    clock.seed_history(transitions)
+    assert clock.history['current_stage'] == 'recession'  # 第一条的 to_stage
+    assert len(clock.history['transitions']) == 2
+    loaded = json.load(open(mc.HISTORY_FILE, encoding='utf-8'))
+    assert loaded['current_stage'] == 'recession'
+
+
+def test_seed_history_empty(clock):
+    clock.history['current_stage'] = 'overheat'
+    clock.seed_history([])
+    assert clock.history['current_stage'] == 'overheat'  # 空列表不改阶段
+
+
+def test_reevaluate_force_clears_cache(clock, monkeypatch):
+    today_key = f"indicators_{datetime.now().strftime('%Y%m%d')}"
+    clock.cache[today_key] = {'fetch_time': datetime.now().isoformat(), 'data': {'pmi': 1.0}}
+    calls = []
+    monkeypatch.setattr(clock, '_fetch_real_macro_data',
+                        lambda: (calls.append(1), {'cpi': 6.6})[1])
+    info = clock.reevaluate(force=True)
+    assert len(calls) == 1  # force 清缓存后触发重新采集
+    assert clock.cache[today_key]['data']['cpi'] == 6.6
+    assert info['stage']
+
+
+def test_reevaluate_no_force(clock, monkeypatch):
+    monkeypatch.setattr(clock, 'determine_stage', lambda indicators=None: {'stage': 'sentinel'})
+    assert clock.reevaluate(force=False) == {'stage': 'sentinel'}
+
+
+def test_get_stage_detail_invalid(clock):
+    assert clock.get_stage_detail('unknown') is None
+
+
+def test_get_stage_detail_known(clock):
+    info = clock.get_stage_detail('recovery')
+    assert info['criteria']['growth'] == '经济增长上行'
+    assert info['criteria']['inflation'] == '通胀水平下行'
+    assert len(info['case_studies']) > 0
+    assert info['_is_current'] is False  # fixture 中无当前阶段
+    assert info['_lastPeriod']['note'] == '暂无历史记录'
+
+
+def test_get_stage_detail_current_timing(clock):
+    clock.history['current_stage'] = 'recovery'
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=100)).isoformat()
+    info = clock.get_stage_detail('recovery')
+    assert info['_is_current'] is True
+    t = info['_current_timing']
+    assert 95 <= t['duration_days'] <= 101
+    assert t['maturity'] in ('早期', '中期', '晚期')
+    assert 'predicted_end' in t
+
+
+def test_get_stage_detail_noncurrent_history(clock):
+    clock.history['transitions'] = [
+        {'from_stage': 'overheat', 'to_stage': 'stagflation', 'transition_date': '2022-01-01',
+         'from_name': '过热期', 'to_name': '滞胀期', 'duration_days': 365, 'duration_months': 12.0},
+        {'from_stage': 'stagflation', 'to_stage': 'recession', 'transition_date': '2023-01-01',
+         'from_name': '滞胀期', 'to_name': '衰退期', 'duration_days': 365, 'duration_months': 12.0},
+    ]
+    clock.history['current_stage'] = 'recession'
+    info = clock.get_stage_detail('stagflation')
+    assert info['_is_current'] is False
+    assert len(info['_history']) == 1
+    h = info['_history'][0]
+    assert h['start'] == '2022-01-01'
+    assert h['end'] == '2023-01-01'
+    assert h['note'] == '过热期→滞胀期'
+    assert info['_lastPeriod'] == info['_history'][0]

@@ -11,6 +11,7 @@
 | 版本 | 日期 | 变更人 | 说明 |
 |------|------|--------|------|
 | v1.0 | 2026-08-11 | - | 基于 PRD v1.0 + DEV-PLAN v1.0 创建 |
+| v1.1 | 2026-08-11 | - | 任务 10.1/10.2/10.3 完成：64 用例全过，merrill 覆盖率 73% |
 
 ---
 
@@ -73,16 +74,19 @@
 
 ### 4.1 新增单元/接口测试
 
-| # | 用例 | 对应任务 | 类型 | 预期结果 |
-|:--:|------|:--:|------|------|
-| TC-10.1 | `test_merrill_four_quadrants` | 10.1 | 单元 | 四象限（复苏/过热/滞涨/衰退）各判定一次，阶段名正确 |
-| TC-10.2 | `test_merrill_confidence_levels` | 10.1 | 单元 | 高/中/低信心度边界值正确 |
-| TC-10.3 | `test_merrill_next_stage_prediction` | 10.1 | 单元 | 预测阶段在 `STAGES` 内，字段完整 |
-| TC-10.4 | `test_merrill_early_warnings` | 10.1 | 单元 | 临边界（proximity 高）时返回预警 |
-| TC-10.5 | `test_merrill_boundary_trigger` | 10.2 | 单元 | 正常切换 `trigger='boundary'`，`reason` 非空 |
-| TC-10.6 | `test_merrill_time_driven_trigger` | 10.2 | 单元 | 超期+临边界时 `trigger='time_driven'` |
-| TC-10.7 | `test_merrill_snapshot_persistence` | 10.3 | 单元 | snapshot 写入后读取内容一致 |
-| TC-10.8 | `test_merrill_no_data_pollution` | 10.3 | 单元 | 测试期间 `data/` 运行文件 mtime/内容不变 |
+| # | 用例 | 对应任务 | 类型 | 预期结果 | 结果 |
+|:--:|------|:--:|------|------|:--:|
+| TC-10.1 | `test_merrill_four_quadrants` | 10.1 | 单元 | 四象限（复苏/过热/滞涨/衰退）各判定一次，阶段名正确 | ✅ |
+| TC-10.2 | `test_merrill_confidence_levels` | 10.1 | 单元 | 高/中/低信心度边界值正确 | ✅ |
+| TC-10.3 | `test_merrill_next_stage_prediction` | 10.1 | 单元 | 预测阶段在 `STAGES` 内，字段完整 | ✅ |
+| TC-10.4 | `test_merrill_early_warnings` | 10.1 | 单元 | 临边界（proximity 高）时返回预警 | ✅ |
+| TC-10.5 | `test_merrill_boundary_trigger` | 10.2 | 单元 | 正常切换 `trigger='boundary'`，`reason` 非空 | ✅ |
+| TC-10.6 | `test_merrill_time_driven_trigger` | 10.2 | 单元 | 超期+临边界时 `trigger='time_driven'` | ✅ |
+| TC-10.7 | `test_merrill_snapshot_persistence` | 10.3 | 单元 | snapshot 写入后读取内容一致 | ✅ |
+| TC-10.8 | `test_merrill_no_data_pollution` | 10.3 | 单元 | 测试期间 `data/` 运行文件 mtime/内容不变 | ✅ |
+
+> **TC-10.6 附加**: 测试驱动发现时间驱动切换后 `stage_info['stage']` 未回写（切换前阶段），
+> 已修复并断言 `stage/name/next_stage_prediction/boundary_proximity` 与切换后阶段一致。
 | TC-10.9 | `test_lockfile_consistent` | 10.4 | 单元 | `requirements.lock` 与 `requirements.in` 无漂移 |
 | TC-10.10 | `test_data_source_health_metrics` | 10.5 | 接口 | `/api/system/metrics` 含各数据源成功率/延迟 |
 | TC-10.11 | `test_data_source_degraded_flag` | 10.5 | 单元 | 模拟连续失败后标记 `degraded=True` |
