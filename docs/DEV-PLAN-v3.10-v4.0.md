@@ -55,7 +55,7 @@
 > **10.2 附加修复**: 测试发现时间驱动切换后 `stage_info` 仍引用切换前阶段（API/UI/AI 问股读到旧阶段），已将切换块前移至阶段判定之后、stage_info 组装之前，保证下游字段一致。此为测试驱动发现的 P0 修复，纳入任务 10.2 一并提交。
 | 10.4 | 依赖锁定 (pip-tools) | FR-3.10.2 | `requirements.in`, `requirements.lock`, `Dockerfile` | 1h | 两次构建依赖哈希一致 | ⬜ |
 | 10.5 | 数据源健康监控层 | FR-3.10.3 | `backend/data_sources.py`, `backend/system.py` | 3h | metrics 含成功率/延迟; 失败标记 degraded | ⬜ |
-| 10.6 | CI 覆盖率门禁 | FR-3.10.4 | `.github/workflows/ci.yml` | 0.5h | 覆盖率<阈值 CI 红 | ⬜ |
+| 10.6 | CI 覆盖率门禁 | FR-3.10.4 | `.github/workflows/ci.yml`, `pyproject.toml` | 0.5h | 覆盖率<阈值 CI 红 | ✅ |
 | 10.7 | 版本号前后端统一 | FR-3.10.5 | `backend/main_new.py`, `frontend/index.html` | 1h | 前端资源版本号随 APP_VERSION | ⬜ |
 
 ### 4.2 验收清单
