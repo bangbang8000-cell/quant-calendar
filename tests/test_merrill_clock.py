@@ -288,3 +288,124 @@ def test_no_transition_when_stage_unchanged(clock):
     clock.history['transitions'] = []
     info = clock.determine_stage(_recovery_indicators())
     assert info['recent_transitions'] == []
+
+
+# ===== TC-10.2 时间驱动 / 边界切换 =====
+
+def test_time_driven_switch_trigger(clock, monkeypatch):
+    """超期(≥95%) + 临边界(<0.3σ) → 时间驱动切换到 next_stage"""
+    clock.history['current_stage'] = 'recession'
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=1200)).isoformat()
+    clock.history['transitions'] = []
+    # 计算阶段=recession，边界距离 0.1
+    monkeypatch.setattr(clock, '_determine_stage_from_scores',
+                        lambda dims: ('recession', 0.8, 0.1))
+    info = clock.determine_stage(_recession_indicators())
+    # 强制切换到 recession 的 next_stage = recovery
+    assert info['stage'] == 'recovery'
+    # 下游字段必须与切换后阶段一致（防止 stage_info/预测/预警引用切换前阶段）
+    assert info['name'] == mc.STAGES['recovery']['name']
+    assert info['next_stage_prediction']['next_stage'] == mc.STAGES['recovery']['historical_stats']['next_stage']
+    assert info['confidence']['boundary_proximity'] == 0.5  # 刚进入新阶段，边界距离重置
+    t = info['recent_transitions'][0]
+    assert t['trigger'] == 'time_driven'
+    assert '时间驱动' in t['reason']
+    assert t['from_stage'] == 'recession'
+    assert t['to_stage'] == 'recovery'
+    assert 'duration_days' in t and 'duration_months' in t
+
+
+def test_boundary_switch_trigger(clock, monkeypatch):
+    """近期开始 + 正常边界 → trigger=boundary，非时间驱动"""
+    clock.history['current_stage'] = 'recovery'
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=5)).isoformat()
+    clock.history['transitions'] = []
+    monkeypatch.setattr(clock, '_determine_stage_from_scores',
+                        lambda dims: ('recession', 0.8, 0.5))
+    info = clock.determine_stage(_recession_indicators())
+    assert info['stage'] == 'recession'  # 未被强制切换
+    t = info['recent_transitions'][0]
+    assert t['trigger'] == 'boundary'
+    assert t['reason'] == '边界/数据驱动切换'
+
+
+def test_time_driven_not_fired_when_not_overdue(clock, monkeypatch):
+    """临边界但未超期 → 不触发时间驱动"""
+    clock.history['current_stage'] = 'overheat'  # 与计算阶段不同，记录 boundary 切换
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=5)).isoformat()
+    clock.history['transitions'] = []
+    monkeypatch.setattr(clock, '_determine_stage_from_scores',
+                        lambda dims: ('recession', 0.8, 0.1))
+    info = clock.determine_stage(_recession_indicators())
+    assert info['stage'] == 'recession'
+    assert info['recent_transitions'][0]['trigger'] == 'boundary'
+
+
+def test_time_driven_not_fired_when_far_from_boundary(clock, monkeypatch):
+    """超期但远离边界 → 不触发时间驱动"""
+    clock.history['current_stage'] = 'overheat'  # 与计算阶段不同，记录 boundary 切换
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=1200)).isoformat()
+    clock.history['transitions'] = []
+    monkeypatch.setattr(clock, '_determine_stage_from_scores',
+                        lambda dims: ('recession', 0.8, 0.9))
+    info = clock.determine_stage(_recession_indicators())
+    assert info['stage'] == 'recession'
+    assert info['recent_transitions'][0]['trigger'] == 'boundary'
+
+
+def test_transition_history_capped_at_20(clock, monkeypatch):
+    """切换记录最多保留 20 条"""
+    clock.history['transitions'] = [{'to_stage': 'recovery'} for _ in range(25)]
+    clock.history['current_stage'] = 'overheat'
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=5)).isoformat()
+    monkeypatch.setattr(clock, '_determine_stage_from_scores',
+                        lambda dims: ('recession', 0.8, 0.5))
+    info = clock.determine_stage(_recession_indicators())
+    assert len(clock.history['transitions']) <= 20
+    assert len(info['recent_transitions']) <= 5  # API 只暴露前 5
+
+
+def test_transition_without_previous_stage(clock, monkeypatch):
+    """无既有阶段时切换：from_stage=None，不计算 duration"""
+    clock.history['current_stage'] = None
+    clock.history['current_stage_start'] = None
+    clock.history['transitions'] = []
+    monkeypatch.setattr(clock, '_determine_stage_from_scores',
+                        lambda dims: ('overheat', 0.8, 0.5))
+    info = clock.determine_stage(_overheat_indicators())
+    t = info['recent_transitions'][0]
+    assert t['from_stage'] is None
+    assert 'duration_days' not in t
+
+
+def test_elif_no_start_sets_default(clock, monkeypatch):
+    """阶段不变但 start 为空（极端）→ 设置默认起始日期"""
+    clock.history['current_stage'] = 'recovery'
+    clock.history['current_stage_start'] = None
+    clock.history['transitions'] = []
+    clock.determine_stage(_recovery_indicators())
+    assert clock.history['current_stage_start'] == datetime(2024, 9, 24).isoformat()
+
+
+def test_maturity_early(clock):
+    """阶段进度 <33% → 早期"""
+    clock.history['current_stage'] = 'recovery'
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=5)).isoformat()
+    info = clock.determine_stage(_recovery_indicators())
+    assert info['timing']['maturity'] == '早期'
+
+
+def test_maturity_mid(clock):
+    """阶段进度 33%~66% → 中期"""
+    clock.history['current_stage'] = 'recovery'
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=270)).isoformat()
+    info = clock.determine_stage(_recovery_indicators())
+    assert info['timing']['maturity'] == '中期'
+
+
+def test_maturity_late(clock):
+    """阶段进度 ≥66% → 后期"""
+    clock.history['current_stage'] = 'recovery'
+    clock.history['current_stage_start'] = (datetime.now() - timedelta(days=2000)).isoformat()
+    info = clock.determine_stage(_recovery_indicators())
+    assert info['timing']['maturity'] == '后期'
