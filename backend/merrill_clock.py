@@ -6,6 +6,7 @@
 """
 import json
 import os
+import time
 from datetime import datetime, timedelta
 import numpy as np
 import logging
@@ -468,7 +469,11 @@ class MerrillClock:
         }
 
         # === v3.0: 优先从 AKShare 获取真实数据 ===
+        _t0 = time.monotonic()
         real_data = self._fetch_real_macro_data()
+        # v3.10 (FR-3.10.3): 记录 akshare 健康指标（成功=返回非空数据，失败=空/异常降级）
+        from data_sources import record_call
+        record_call('akshare', bool(real_data), (time.monotonic() - _t0) * 1000)
         if real_data:
             # 合并真实数据（保留默认值中 AKShare 未覆盖的字段）
             indicators.update(real_data)
