@@ -21,6 +21,7 @@ import secrets
 from config import settings
 from rate_limit import setup_rate_limiter
 from api.v1.router import api_router
+from api.v1.errors import register_error_handlers
 
 # 配置日志 (v3.4.0-T6: 按日轮转 + 保留 30 天)
 import os
@@ -80,7 +81,6 @@ app = FastAPI(
 )
 
 # v3.3.0-T13: 统一错误码体系
-from api.v1.errors import register_error_handlers
 register_error_handlers(app)
 
 # CORS 安全配置
