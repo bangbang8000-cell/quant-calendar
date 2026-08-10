@@ -40,6 +40,9 @@
   --color-danger:  #C62828;  --color-info:    #1976d2;
   --color-up:      #E63946;  --color-down:    #457B9D;
   --color-neutral: #43a047;
+  /* v3.11 (FR-3.11.6): 补齐缺失语义色令牌 */
+  --color-ai:      #6366f1;  /* AI 品牌紫/靛蓝系（评估/模型徽标） */
+  --white:         #ffffff;  /* 强调色/渐变上的文字、白底 */
 
   /* ─── Badge / Label Colors ─── */
   --badge-success-bg:   #E8F5E9;  --badge-success-text: #2E7D32;
