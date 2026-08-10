@@ -14,7 +14,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: pip install -r requirements.txt pytest pytest-cov ruff
+      - name: 安装 uv
+        uses: astral-sh/setup-uv@v5
+      - name: 校验依赖锁文件未漂移 (FR-3.10.2)
+        run: |
+          uv pip compile --universal --python-version 3.11 requirements.in -o /tmp/check-runtime.lock
+          diff -u requirements.lock /tmp/check-runtime.lock
+          uv pip compile --universal --python-version 3.11 -c requirements.lock requirements-dev.in -o /tmp/check-dev.lock
+          diff -u requirements-dev.lock /tmp/check-dev.lock
+      - name: 按锁文件安装依赖
+        run: uv pip install --system -r requirements.lock -r requirements-dev.lock
       - name: Lint
         run: ruff check backend/ --select=E,F,W --ignore=E501
       - name: Test
