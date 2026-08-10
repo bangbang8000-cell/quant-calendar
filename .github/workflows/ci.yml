@@ -26,5 +26,8 @@ jobs:
         run: uv pip install --system -r requirements.lock -r requirements-dev.lock
       - name: Lint
         run: ruff check backend/ --select=E,F,W --ignore=E501
-      - name: Test
-        run: python -m pytest tests/ -v --tb=short
+      - name: 测试 + 总覆盖率护栏 (≥20%, FR-3.10.4)
+        run: python -m pytest tests/ -v --tb=short --cov=backend --cov-report=term --cov-fail-under=20
+      - name: 核心模块覆盖率门禁 (美林时钟 ≥70%)
+        run: python -m pytest tests/test_merrill_clock.py tests/test_data_sources.py \
+             --cov=merrill_clock --cov-report=term --cov-fail-under=70
