@@ -181,6 +181,80 @@ def test_merge_results_order_and_flat():
     assert out['flatLen'] == 3
 
 
+# ─── TC-11.4 全局搜索升级 ───────────────────────────
+
+@NEEDS_NODE
+def test_global_search_build_suggestions_menu_and_command():
+    """buildSearchSuggestions：菜单/指令命中并转建议形状；空查询不返回菜单/指令噪音之外的项"""
+    cmd_defs = [
+        {'key': 'refresh', 'label': '刷新当前页数据', 'icon': '🔄', 'keywords': 'reload'},
+        {'key': 'export', 'label': '导出当前 CSV', 'icon': '📥', 'keywords': 'csv'},
+    ]
+    out = _run_js(f"""
+        const menus = {json.dumps(MENU_DEFS)};
+        const sp = {json.dumps(SUB_PAGE_NAMES)};
+        const cmds = {json.dumps(cmd_defs)};
+        const menuHit = QCP.buildSearchSuggestions('美林', menus, sp, cmds);
+        const cmdHit = QCP.buildSearchSuggestions('刷新', menus, sp, cmds);
+        const cmdByKw = QCP.buildSearchSuggestions('csv', menus, sp, cmds);
+        return {{
+            menuTypes: menuHit.map(x => x.type),
+            menuHasLabel: menuHit.some(x => x.label === '美林时钟'),
+            cmdTypes: cmdHit.map(x => x.type),
+            cmdKey: cmdHit[0] && cmdHit[0].key,
+            byKwKey: cmdByKw[0] && cmdByKw[0].key,
+            menuValue: menuHit[0] && menuHit[0].value.includes('美林时钟'),
+            cmdValue: cmdHit[0] && cmdHit[0].value.includes('刷新当前页数据'),
+        }};
+    """)
+    assert out['menuTypes'] == ['menu']
+    assert out['menuHasLabel'] is True
+    assert out['cmdTypes'] == ['command']
+    assert out['cmdKey'] == 'refresh'
+    assert out['byKwKey'] == 'export'
+    assert out['menuValue'] is True
+    assert out['cmdValue'] is True
+
+
+@NEEDS_NODE
+def test_global_search_dispatch_stock_menu_command():
+    """dispatchSearchSelection：股票直达详情 / 菜单跳页 / 指令动作分派正确"""
+    out = _run_js("""
+        const stock = QCP.dispatchSearchSelection({ type:'stock', code:'600000.SH', name:'浦发银行' });
+        const menu = QCP.dispatchSearchSelection({ type:'menu', menuKey:'calendar', subPage:'daily' });
+        const cmd = QCP.dispatchSearchSelection({ type:'command', key:'refresh' });
+        const legacyStock = QCP.dispatchSearchSelection({ code:'000001.SZ', name:'平安银行' });
+        const nil = QCP.dispatchSearchSelection(null);
+        const unknown = QCP.dispatchSearchSelection({ type:'other', foo:1 });
+        return { stock, menu, cmd, legacyStock, nil, unknown };
+    """)
+    assert out['stock'] == {'action': 'stock', 'code': '600000.SH', 'name': '浦发银行'}
+    assert out['menu'] == {'action': 'menu', 'menuKey': 'calendar', 'subPage': 'daily'}
+    assert out['cmd'] == {'action': 'command', 'key': 'refresh'}
+    # 兼容旧结构（仅有 code/name，无 type 标记）
+    assert out['legacyStock'] == {'action': 'stock', 'code': '000001.SZ', 'name': '平安银行'}
+    assert out['nil'] is None
+    assert out['unknown'] is None
+
+
+@NEEDS_NODE
+def test_global_search_default_commands_schema():
+    """DEFAULT_COMMANDS 共享常量结构完整（key/label/icon/keywords）"""
+    out = _run_js("""
+        const cmds = QCP.DEFAULT_COMMANDS;
+        return {
+            count: cmds.length,
+            keys: cmds.map(c => c.key),
+            allHave: cmds.every(c => c.key && c.label && c.icon),
+            allHaveKeywords: cmds.every(c => typeof c.keywords === 'string'),
+        };
+    """)
+    assert out['count'] >= 5
+    assert 'refresh' in out['keys'] and 'sidebar' in out['keys']
+    assert out['allHave'] is True
+    assert out['allHaveKeywords'] is True
+
+
 # ─── TC-11.3 键盘导航 ───────────────────────────────
 
 @NEEDS_NODE

@@ -48,15 +48,9 @@
       const stockResults = ref([]);
       const inputEl = ref(null);
 
-      // ─── 指令定义（动作闭包引用 qcState）───
+      // ─── 指令定义（共享 core 常量，避免与全局搜索重复）───
       const commandDefs = computed(() => {
-        const defs = [
-          { key: 'refresh', label: '刷新当前页数据', icon: '🔄', keywords: 'reload refresh 刷新' },
-          { key: 'export', label: '导出当前 CSV', icon: '📥', keywords: 'csv export 导出' },
-          { key: 'batch', label: '批量 AI 评估', icon: '🤖', keywords: 'batch eval 批量 评估' },
-          { key: 'ai', label: '打开 AI 问股', icon: '💬', keywords: 'chat ask 问股' },
-          { key: 'sidebar', label: '折叠/展开侧边栏', icon: '📁', keywords: 'sidebar nav 侧边栏' },
-        ];
+        const defs = (QCP.DEFAULT_COMMANDS || []).map(function (c) { return Object.assign({}, c); });
         // 动态主题切换指令
         const themeKeys = Object.keys(state.themes.value || {});
         themeKeys.forEach(function (tk) {
