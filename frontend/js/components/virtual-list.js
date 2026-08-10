@@ -12,6 +12,7 @@
 //   - style/class 等非 prop attribute 自动落到根元素（Vue 3 单根 fallthrough）。
 (function () {
   const { ref, computed, onMounted, onBeforeUnmount } = Vue;
+  const VL = window.QuantVirtualList || {};
 
   window.__quantComponents = window.__quantComponents || {};
 
@@ -21,7 +22,7 @@
       items: { type: Array, default: () => [] },
       rowHeight: { type: Number, default: 56 },
       // 上下预渲染行缓冲（滚动时先行渲染，减少白屏）
-      buffer: { type: Number, default: 8 },
+      buffer: { type: Number, default: VL.DEFAULT_BUFFER || 8 },
     },
     template: `
         <div ref="scrollEl" class="qc-virtual-list" :style="{ overflowY: 'auto', WebkitOverflowScrolling: 'touch' }" @scroll.passive="onScroll">
@@ -39,9 +40,19 @@
       const scrollTop = ref(0);
       const viewportH = ref(400);
 
+      // 窗口计算委托 virtual-list-core.js（纯函数，pytest 可单测 TC-11.6）
+      const range = computed(() => {
+        const r = (VL.computeVisibleRange || function (st, vp, rh, total, buf) {
+          const h = rh > 0 ? rh : 1;
+          const bufN = buf >= 0 ? buf : 8;
+          const t = Math.max(0, total);
+          return { startIndex: Math.max(0, Math.floor(st / h) - bufN), endIndex: Math.min(t, Math.ceil((st + vp) / h) + bufN) };
+        })(scrollTop.value, viewportH.value, props.rowHeight, props.items.length, props.buffer);
+        return r;
+      });
       const totalHeight = computed(() => props.items.length * props.rowHeight);
-      const startIndex = computed(() => Math.max(0, Math.floor(scrollTop.value / props.rowHeight) - props.buffer));
-      const endIndex = computed(() => Math.min(props.items.length, Math.ceil((scrollTop.value + viewportH.value) / props.rowHeight) + props.buffer));
+      const startIndex = computed(() => range.value.startIndex);
+      const endIndex = computed(() => range.value.endIndex);
       const visibleItems = computed(() => props.items.slice(startIndex.value, endIndex.value));
 
       function onScroll() {
@@ -51,12 +62,7 @@
         if (scrollEl.value) viewportH.value = scrollEl.value.clientHeight || 400;
       }
       function keyOf(item, idx) {
-        if (item) {
-          if (item.code != null) return item.code;
-          if (item.id != null) return item.id;
-          if (item.ts_code != null) return item.ts_code;
-        }
-        return idx;
+        return VL.getRowKey ? VL.getRowKey(item, idx) : (item && item.code != null ? item.code : (item && item.id != null ? item.id : idx));
       }
 
       let ro = null;
