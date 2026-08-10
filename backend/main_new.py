@@ -70,10 +70,13 @@ async def lifespan(app: FastAPI):
     await scheduler.stop()
     logger.info("⏰ 定时任务调度器已停止")
 
+# 应用版本单一来源（与发布版本保持一致，用于健康检查与 OpenAPI 元数据）
+APP_VERSION = "3.8.2"
+
 # 创建 FastAPI 应用
 app = FastAPI(
-    title="量化选股日历 API v3.8.0",
-    version="3.8.0",
+    title=f"量化选股日历 API v{APP_VERSION}",
+    version=APP_VERSION,
     description="基于美林时钟的量化选股系统",
     docs_url="/docs",
     redoc_url="/redoc",
@@ -203,7 +206,7 @@ async def health_check():
     """健康检查"""
     return {
         "status": "ok",
-        "version": "3.8.0",
+        "version": APP_VERSION,
         "message": "量化选股日历服务运行中"
     }
 

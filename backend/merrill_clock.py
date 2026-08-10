@@ -787,6 +787,7 @@ class MerrillClock:
         # === v2.1: 时间驱动阶段切换 ===
         # 当阶段已严重超期（progress ≥ 95%）且距离下一象限边界很近（< 0.3σ），
         # 自动过渡到预测的下一阶段，避免时钟永久卡在当前阶段
+        switch_trigger = 'boundary'  # 本次切换的触发方式：默认边界/数据驱动
         if self.history.get('current_stage_start'):
             start_time = datetime.fromisoformat(self.history['current_stage_start'])
             duration_days = (today - start_time).days
@@ -797,6 +798,7 @@ class MerrillClock:
             if progress_pct >= 95 and boundary_proximity < 0.3:
                 forced_stage = stats['next_stage']
                 if forced_stage in STAGES:
+                    switch_trigger = 'time_driven'
                     logger.info(
                         f"⏰ 时间驱动切换: {stage} -> {forced_stage} "
                         f"(进度={progress_pct}%, 边界距离={boundary_proximity:.2f}, "
@@ -815,6 +817,9 @@ class MerrillClock:
                 'to_stage': stage,
                 'from_name': STAGES.get(previous_stage, {}).get('name') if previous_stage else None,
                 'to_name': STAGES[stage]['name'],
+                'trigger': switch_trigger,
+                'reason': '时间驱动切换（阶段严重超期且临近象限边界）' if switch_trigger == 'time_driven'
+                          else '边界/数据驱动切换',
                 'transition_time': today.isoformat(),
                 'transition_date': today.strftime('%Y-%m-%d')
             }
