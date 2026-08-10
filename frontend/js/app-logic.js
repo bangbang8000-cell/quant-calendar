@@ -1885,165 +1885,17 @@ const allMenuDefs = [
                     checklistItems.value = items;
                 }
 
-                // ===== AI评估 =====
-                const aiResult = ref(null);
-                const lastEvalTime = ref('');
-                const evalHistoryComparison = ref(null);  // {prevScore, currScore, diff}
-                const checklistItems = ref([]);  // [{icon, label}]
-                const aiHistory = ref([]);
-                const selectedHistoryIds = ref([]);
-                const expandedDates = ref([]);  // 已展开的日期 (YYYY-MM-DD)
-                const expandedMonths = ref([]);  // 已展开的月份 (YYYY-MM)
-                const expandedStocks = ref([]);  // 已展开的股票代码
-                const poolSignals = ref({});  // v3.7.11: 入池信号解读缓存
-
-                // 切换月份展开
-                function toggleMonthExpand(month) {
-                    const idx = expandedMonths.value.indexOf(month);
-                    if (idx >= 0) expandedMonths.value.splice(idx, 1);
-                    else expandedMonths.value.push(month);
-                }
-                const aiHistoryView = ref('date');  // date 或 stock
-                const selectedWatchlistCodes = ref([]);
-                const showAutoEvaluateSettings = ref(false);
-                const savingConfig = ref(false);
-                const autoEvaluateScope = ref('watchlist');  // v1.8.0: 默认自选
-
-                // ─── AI 模型管理 ──────────────────────────────────
-                const aiModels = ref([]);
-                const aiModelsError = ref('');
-                const testingAllModels = ref(false);
-                const savingAiModels = ref(false);
-
-                async function loadAiModels() {
-                    try {
-                        aiModelsError.value = '';
-                        const token = localStorage.getItem('quant_token');
-                        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-                        const res = await fetch('/api/ai/models', { headers });
-                        if (res.status === 401) {
-                            aiModelsError.value = '请先登录后再查看模型配置';
-                            return;
-                        }
-                        if (!res.ok) {
-                            aiModelsError.value = `服务器错误 (${res.status})`;
-                            return;
-                        }
-                        const data = await res.json();
-                        if (data.success) {
-                            aiModels.value = (data.data || []).map(m => ({ ...m, _expanded: false, _testing: false, testResult: undefined }));
-                            aiModelsError.value = '';
-                        } else {
-                            aiModelsError.value = data.message || '加载失败';
-                        }
-                    } catch(e) {
-                        aiModelsError.value = '网络错误: ' + e.message;
-                    }
-                }
-
-                function onModelToggle(model) {
-                    // 仅更新优先级，不重新排序（避免 v-for 渲染混乱）
-                    const enabled = aiModels.value.filter(m => m.enabled);
-                    enabled.forEach((m, i) => m.priority = i);
-                    const disabled = aiModels.value.filter(m => !m.enabled);
-                    disabled.forEach((m, i) => m.priority = enabled.length + i);
-                    // 排序延迟到保存时执行
-                }
-
-                async function testModel(model) {
-                    model._testing = true;
-                    try {
-                        const token = localStorage.getItem('quant_token');
-                        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-                        const res = await fetch(`/api/ai/models/test/${encodeURIComponent(model.id)}`, {
-                            method: 'POST', headers
-                        });
-                        const data = await res.json();
-                        model.testResult = data;
-                    } catch(e) {
-                        model.testResult = { success: false, message: e.message };
-                    }
-                    model._testing = false;
-                }
-
-                async function testAllModels() {
-                    testingAllModels.value = true;
-                    for (const m of aiModels.value) {
-                        if (m.api_key) {
-                            await testModel(m);
-                        } else {
-                            m.testResult = { success: false, message: '未配置 API Key' };
-                        }
-                    }
-                    testingAllModels.value = false;
-                    ElementPlus.ElMessage.success('全部探测完成');
-                }
-
-                async function saveAiModels() {
-                    savingAiModels.value = true;
-                    try {
-                        const token = localStorage.getItem('quant_token');
-                        const headers = { 'Content-Type': 'application/json' };
-                        if (token) headers['Authorization'] = `Bearer ${token}`;
-                        // Re-prioritize before save
-                        aiModels.value.forEach((m, i) => m.priority = i);
-                        const res = await fetch('/api/ai/models', {
-                            method: 'POST',
-                            headers,
-                            body: JSON.stringify({ models: aiModels.value.map(m => {
-                                const { _expanded, _testing, testResult, ...clean } = m;
-                                return clean;
-                            })})
-                        });
-                        const data = await res.json();
-                        if (data.success) {
-                    // 模型配置已静默保存
-                        } else {
-                            ElementPlus.ElMessage.error(data.message || '保存失败');
-                        }
-                    } catch(e) {
-                        ElementPlus.ElMessage.error('保存失败: ' + e.message);
-                    }
-                    savingAiModels.value = false;
-                }
-
-                function addModel() {
-                    const newId = 'new-model-' + Date.now();
-                    aiModels.value.push({
-                        id: newId,
-                        provider: '',
-                        model: '',
-                        base_url: '',
-                        api_key: '',
-                        enabled: false,
-                        priority: aiModels.value.length,
-                        timeout: 60,
-                        max_tokens: 4096,
-                        _expanded: false,
-                        _testing: false,
-                        testResult: undefined
-                    });
-                    ElementPlus.ElMessage.success('模型已添加');
-                }
-
-                function deleteModel(idx) {
-                    const m = aiModels.value[idx];
-                    if (!m) return;
-                    if (confirm('确定删除模型 "' + m.id + '"？')) {
-                        aiModels.value.splice(idx, 1);
-                        ElementPlus.ElMessage.success('已删除，请点击保存生效');
-                    }
-                }
-                const autoEvaluateConfig = ref({
-                    enabled: false,
-                    schedule_type: 'daily',
-                    schedule_time: '09:00',
-                    selected_strategies: [],
-                    selected_stocks: [],
-                    push_to_feishu: true,
-                    feishu_webhook: ''
-                });
-                // v1.8.0: 自选股
+                // ===== v3.11(11.3): AI 评估域 — 逻辑移至 js/ai.js 模块 =====
+                const __aiDomain = (window.__quantModules && window.__quantModules.ai)
+                    ? window.__quantModules.ai.create({})
+                    : {};
+                const { aiResult, lastEvalTime, evalHistoryComparison, checklistItems,
+                        aiHistory, selectedHistoryIds, expandedDates, expandedMonths, expandedStocks,
+                        poolSignals, toggleMonthExpand, aiHistoryView, selectedWatchlistCodes,
+                        showAutoEvaluateSettings, savingConfig, autoEvaluateScope,
+                        aiModels, aiModelsError, testingAllModels, savingAiModels,
+                        loadAiModels, onModelToggle, testModel, testAllModels, saveAiModels,
+                        addModel, deleteModel, autoEvaluateConfig } = __aiDomain;
                 const quickEvalStock = ref('');  // v1.10: 快捷评股下拉
                 const evalStrategy = ref('default');  // v1.10: 评估策略
                 const watchlistSort = ref('default');  // v1.10: 自选排序
