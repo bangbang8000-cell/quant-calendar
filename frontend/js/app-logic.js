@@ -1908,7 +1908,7 @@ const allMenuDefs = [
                         if (score !== undefined) {
                             items.push({
                                 icon: score >= rule.good ? '●' : score >= rule.warn ? '▲' : '✕',
-                                label: `${rule.label} ${score}分`
+                                label: `${rule.label} ${Math.round(score)}分`
                             });
                         }
                     }
@@ -3980,9 +3980,16 @@ const allMenuDefs = [
                     }
                 });
 
+                // v3.8.1: 通用数值格式化 (弹窗展示用, 最多保留 digits 位小数, null/NaN 回退 '--')
+                function fmtNum(v, digits = 2) {
+                    if (v == null || v === '' || isNaN(Number(v))) return '--';
+                    return Number(v).toFixed(digits);
+                }
+
                 // v3.6.0: 整个 setup 状态对象提升为 qcState, provide 给所有子组件 (T4+: System/Strategies/Calendar/AI 共用)
                 const qcState = {
                     currentPage, currentSubPage, sidebarCollapsed, menus,
+                    fmtNum,
                     currentUser, iconSystem, allMenuDefs,
                     currentPageName, subPageNames, searchQuery, searchStocks, onSearchSelect,
                     selectedDate, onDateChange, disabledDate, refreshCalendarData, exportCSV,
