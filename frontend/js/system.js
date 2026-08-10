@@ -2,7 +2,7 @@
 // 从 app-logic.js 拆出：AI/飞书/Tushare/多数据源配置、限流、配置导入导出、系统状态。
 // 工厂模式：window.__quantModules.system.create(deps) → 该域全部状态与函数。
 // deps（共享依赖，均为 ref/函数，由 app-logic 传入）:
-//   aiConfig aiLoading feishuConfig currentTheme changeTheme autoEvaluateConfig
+//   configChanged aiConfig aiLoading feishuConfig currentTheme changeTheme autoEvaluateConfig
 //   iconSystem researchMenuEnabled currentUser strategyFilter applyTheme
 //   dashboardData lastRefreshTime saveAiModels
 (function () {
@@ -11,12 +11,12 @@
   window.__quantModules.system = {
     create(deps) {
       const { ref, computed, watch } = Vue;
-      const { aiConfig, aiLoading, feishuConfig, currentTheme, changeTheme, autoEvaluateConfig,
+      const { configChanged, aiConfig, aiLoading, feishuConfig, currentTheme, changeTheme, autoEvaluateConfig,
               iconSystem, researchMenuEnabled, currentUser, strategyFilter, applyTheme,
               dashboardData, lastRefreshTime, saveAiModels } = deps;
 
 const configSaving = ref(false);
-const configChanged = ref(false);
+// configChanged: 由 app-logic 提升为共享 ref（AI 配置段与本域共用），此处不再定义
 // v1.3.0: 全局配置变更跟踪
 const globalConfigDirty = ref(false);
 const lastSavedTime = ref(null);

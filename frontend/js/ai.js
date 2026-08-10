@@ -8,6 +8,7 @@
   window.__quantModules.ai = {
     create(deps) {
       const { ref, computed } = Vue;
+      const { configChanged } = deps;
 
 // ===== AI评估 =====
 const aiResult = ref(null);
@@ -167,6 +168,72 @@ const autoEvaluateConfig = ref({
     push_to_feishu: true,
     feishu_webhook: ''
 });
+
+// ===== AI 评估配置（v3.11 从 app-logic 前段并入；configChanged 由 deps 共享）=====
+const aiLoading = ref(false);
+const aiEvalStage = ref('');  // '', 'fetching', 'calculating', 'analyzing'
+const showBatchEvaluate = ref(false);
+const batchStocks = ref('');
+const batchRunning = ref(false);
+const batchTotal = ref(0);
+const batchCompleted = ref(0);
+const batchCurrent = ref('');
+const batchStatuses = ref({});
+const batchResults = ref({});  // v1.10: 批量结果详情
+const aiConfig = ref({
+    provider: 'codingplan',
+    apiKey: '',
+    endpoint: '',
+    model: 'gpt-3.5-turbo'
+});
+const selectedPreset = ref('manual');
+const providerInfo = computed(() => {
+    const presets = {
+        deepseek: { name: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1', model: 'deepseek-chat', website: 'https://platform.deepseek.com' },
+        qwen: { name: '通义千问', endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', website: 'https://help.aliyun.com/zh/dashscope' },
+        glm: { name: '智谱 GLM', endpoint: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-plus', website: 'https://open.bigmodel.cn' },
+        ernie: { name: '百度文心 ERNIE', endpoint: 'https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat', model: 'ernie-4.0-8k-latest', website: 'https://yiyan.baidu.com' },
+        siliconflow: { name: '硅基流动', endpoint: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct', website: 'https://siliconflow.cn' },
+        volcengine: { name: '火山引擎', endpoint: 'https://ark.cn-beijing.volces.com/api/v3', model: 'ep-20250101000000-xxxxx', website: 'https://console.volcengine.com/ark' },
+        custom: { name: '自定义 API', endpoint: '', model: '', website: '' }
+    };
+    return presets[aiConfig.value.provider] || presets.custom;
+});
+const aiPresets = {
+    deepseek: { name: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+    qwen: { name: '通义千问', endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+    glm: { name: '智谱GLM', endpoint: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-plus' },
+    ernie: { name: '百度文心', endpoint: 'https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat', model: 'ernie-4.0' },
+    siliconflow: { name: '硅基流动', endpoint: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct' },
+    volcengine: { name: '火山引擎', endpoint: 'https://ark.cn-beijing.volces.com/api/v3', model: 'ep-20250101000000-xxxxx' }
+};
+function applyPreset(presetKey) {
+    if (presetKey === 'manual') return;
+    const preset = aiPresets[presetKey];
+    if (preset) {
+        aiConfig.value.endpoint = preset.endpoint;
+        aiConfig.value.model = preset.model;
+        configChanged.value = true;
+    }
+}
+function onProviderChange() {
+    configChanged.value = true;
+    // 选择预设时自动填充 endpoint 和 model
+    if (aiConfig.value.provider !== 'codingplan' && aiConfig.value.provider !== 'custom') {
+        const info = providerInfo.value;
+        if (info) {
+            aiConfig.value.endpoint = info.endpoint;
+            aiConfig.value.model = info.model;
+        }
+    } else if (aiConfig.value.provider === 'codingplan') {
+        if (!aiConfig.value.endpoint) {
+            aiConfig.value.endpoint = 'https://ark.cn-beijing.volces.com/api/coding/v3';
+        }
+        if (!aiConfig.value.model) {
+            aiConfig.value.model = 'ark-code-latest';
+        }
+    }
+}
 // v1.8.0: 自选股
 
       return {
@@ -177,6 +244,10 @@ const autoEvaluateConfig = ref({
         aiModels, aiModelsError, testingAllModels, savingAiModels,
         loadAiModels, onModelToggle, testModel, testAllModels, saveAiModels,
         addModel, deleteModel, autoEvaluateConfig,
+        aiLoading, aiEvalStage, showBatchEvaluate, batchStocks, batchRunning,
+        batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults,
+        aiConfig, selectedPreset, providerInfo, aiPresets,
+        applyPreset, onProviderChange,
       };
     }
   };

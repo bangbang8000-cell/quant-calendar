@@ -4,6 +4,8 @@
   window.createAppLogic = function () {
     const { ref, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
                 console.log('[DEBUG] setup() started');
+                // ===== v3.11(11.3): 共享配置脏标记（AI 配置段与系统配置域共用，提前声明避免 TDZ）=====
+                const configChanged = ref(false);
                 // ===== 导航菜单 =====
                                 // ===== 市场行情数据 =====
                 const marketData = ref({ indices: [], market_sentiment: null });
@@ -1151,72 +1153,6 @@ const allMenuDefs = [
                     { key: 'value', name: '价值投资' }
                 ]);
 
-                // ===== AI评估配置 =====
-                const aiLoading = ref(false);
-                const aiEvalStage = ref('');  // '', 'fetching', 'calculating', 'analyzing'
-                const showBatchEvaluate = ref(false);
-                const batchStocks = ref('');
-                const batchRunning = ref(false);
-                const batchTotal = ref(0);
-                const batchCompleted = ref(0);
-                const batchCurrent = ref('');
-                const batchStatuses = ref({});
-                const batchResults = ref({});  // v1.10: 批量结果详情
-                const aiConfig = ref({
-                    provider: 'codingplan',
-                    apiKey: '',
-                    endpoint: '',
-                    model: 'gpt-3.5-turbo'
-                });
-                const selectedPreset = ref('manual');
-                const providerInfo = computed(() => {
-                    const presets = {
-                        deepseek: { name: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1', model: 'deepseek-chat', website: 'https://platform.deepseek.com' },
-                        qwen: { name: '通义千问', endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', website: 'https://help.aliyun.com/zh/dashscope' },
-                        glm: { name: '智谱 GLM', endpoint: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-plus', website: 'https://open.bigmodel.cn' },
-                        ernie: { name: '百度文心 ERNIE', endpoint: 'https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat', model: 'ernie-4.0-8k-latest', website: 'https://yiyan.baidu.com' },
-                        siliconflow: { name: '硅基流动', endpoint: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct', website: 'https://siliconflow.cn' },
-                        volcengine: { name: '火山引擎', endpoint: 'https://ark.cn-beijing.volces.com/api/v3', model: 'ep-20250101000000-xxxxx', website: 'https://console.volcengine.com/ark' },
-                        custom: { name: '自定义 API', endpoint: '', model: '', website: '' }
-                    };
-                    return presets[aiConfig.value.provider] || presets.custom;
-                });
-                const aiPresets = {
-                    deepseek: { name: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-                    qwen: { name: '通义千问', endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
-                    glm: { name: '智谱GLM', endpoint: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-plus' },
-                    ernie: { name: '百度文心', endpoint: 'https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat', model: 'ernie-4.0' },
-                    siliconflow: { name: '硅基流动', endpoint: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct' },
-                    volcengine: { name: '火山引擎', endpoint: 'https://ark.cn-beijing.volces.com/api/v3', model: 'ep-20250101000000-xxxxx' }
-                };
-                function applyPreset(presetKey) {
-                    if (presetKey === 'manual') return;
-                    const preset = aiPresets[presetKey];
-                    if (preset) {
-                        aiConfig.value.endpoint = preset.endpoint;
-                        aiConfig.value.model = preset.model;
-                        configChanged.value = true;
-                    }
-                }
-                function onProviderChange() {
-                    configChanged.value = true;
-                    // 选择预设时自动填充 endpoint 和 model
-                    if (aiConfig.value.provider !== 'codingplan' && aiConfig.value.provider !== 'custom') {
-                        const info = providerInfo.value;
-                        if (info) {
-                            aiConfig.value.endpoint = info.endpoint;
-                            aiConfig.value.model = info.model;
-                        }
-                    } else if (aiConfig.value.provider === 'codingplan') {
-                        if (!aiConfig.value.endpoint) {
-                            aiConfig.value.endpoint = 'https://ark.cn-beijing.volces.com/api/coding/v3';
-                        }
-                        if (!aiConfig.value.model) {
-                            aiConfig.value.model = 'ark-code-latest';
-                        }
-                    }
-                }
-
                 // ===== v3.11(11.3): 用户/分组域 — 逻辑移至 js/users.js 模块 =====
                 const __usersDomain = (window.__quantModules && window.__quantModules.users)
                     ? window.__quantModules.users.create({ currentUser, applyTheme, allMenuDefs, loadGroupConfig })
@@ -1887,7 +1823,7 @@ const allMenuDefs = [
 
                 // ===== v3.11(11.3): AI 评估域 — 逻辑移至 js/ai.js 模块 =====
                 const __aiDomain = (window.__quantModules && window.__quantModules.ai)
-                    ? window.__quantModules.ai.create({})
+                    ? window.__quantModules.ai.create({ configChanged })
                     : {};
                 const { aiResult, lastEvalTime, evalHistoryComparison, checklistItems,
                         aiHistory, selectedHistoryIds, expandedDates, expandedMonths, expandedStocks,
@@ -1895,7 +1831,12 @@ const allMenuDefs = [
                         showAutoEvaluateSettings, savingConfig, autoEvaluateScope,
                         aiModels, aiModelsError, testingAllModels, savingAiModels,
                         loadAiModels, onModelToggle, testModel, testAllModels, saveAiModels,
-                        addModel, deleteModel, autoEvaluateConfig } = __aiDomain;
+                        addModel, deleteModel, autoEvaluateConfig,
+                        // v3.11: AI 评估配置（原 app-logic 前段并入本域）
+                        aiLoading, aiEvalStage, showBatchEvaluate, batchStocks, batchRunning,
+                        batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults,
+                        aiConfig, selectedPreset, providerInfo, aiPresets,
+                        applyPreset, onProviderChange } = __aiDomain;
                 const quickEvalStock = ref('');  // v1.10: 快捷评股下拉
                 const evalStrategy = ref('default');  // v1.10: 评估策略
                 const watchlistSort = ref('default');  // v1.10: 自选排序
@@ -2709,9 +2650,9 @@ const allMenuDefs = [
 
                 // ===== v3.11(11.3): 系统配置域 — 逻辑移至 js/system.js 模块 =====
                 const __systemDomain = (window.__quantModules && window.__quantModules.system)
-                    ? window.__quantModules.system.create({ aiConfig, aiLoading, feishuConfig, currentTheme, changeTheme, autoEvaluateConfig, iconSystem, researchMenuEnabled, currentUser, strategyFilter, applyTheme, dashboardData, lastRefreshTime, saveAiModels })
+                    ? window.__quantModules.system.create({ configChanged, aiConfig, aiLoading, feishuConfig, currentTheme, changeTheme, autoEvaluateConfig, iconSystem, researchMenuEnabled, currentUser, strategyFilter, applyTheme, dashboardData, lastRefreshTime, saveAiModels })
                     : {};
-                const { configSaving, configChanged, globalConfigDirty, lastSavedTime,
+                const { configSaving, globalConfigDirty, lastSavedTime,
                         feishuConfigOriginal, aiConfigOriginal, tushareConfigOriginal,
                         tushareConfig, tushareStatus, datasourceConfig, datasourceStatus,
                         syncingData, stockCount, tradeDateCount, aiStatus, appVersion, showImportDialog,
