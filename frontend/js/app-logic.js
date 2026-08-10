@@ -266,9 +266,11 @@
                         await nextTick();
                         const el = document.getElementById('stockKlineChart');
                         if (!el) return;
-                        if (stockKlineChart) { stockKlineChart.dispose(); stockKlineChart = null; }
-                        stockKlineChart = echarts.init(el);
-                        stockKlineChart.setOption(window.__quantModules.echartsTheme.getEChartsTheme());
+                        // v3.8.1: 切周期复用实例, 仅首次创建时 init + 主题
+                        if (!stockKlineChart) {
+                            stockKlineChart = echarts.init(el);
+                            stockKlineChart.setOption(window.__quantModules.echartsTheme.getEChartsTheme());
+                        }
                         renderKlineChart(stockKlineChart, data.data, period);
                     } catch (e) {
                         ElementPlus.ElMessage.error('K线加载失败');
@@ -379,8 +381,11 @@
                         await nextTick();
                         const el = document.getElementById('indexKlineChart');
                         if (!el) throw new Error('无法找到指数K线容器');
-                        if (indexKlineChart) { indexKlineChart.dispose(); indexKlineChart = null; }
-                        indexKlineChart = echarts.init(el);
+                        // v3.8.1: 切周期复用实例, 仅首次创建时 init + 主题
+                        if (!indexKlineChart) {
+                            indexKlineChart = echarts.init(el);
+                            indexKlineChart.setOption(window.__quantModules.echartsTheme.getEChartsTheme());
+                        }
                         renderKlineChart(indexKlineChart, data.data, period, true);
                     } catch (e) {
                         ElementPlus.ElMessage.error('指数K线加载失败');
