@@ -135,6 +135,45 @@
     return next;
   }
 
+  // ─── 全局搜索建议构建 (TC-11.4) ─────────────────────
+  // 菜单 + 指令域同步构建；股票域结果异步，由调用方拼接。
+  // 返回 [{ type:'menu',... } | { type:'command',... }]
+  function buildSearchSuggestions(query, menuDefs, subPageNames, commandDefs) {
+    const menus = searchMenus(query, menuDefs, subPageNames).map(function (m) {
+      return {
+        type: 'menu', menuKey: m.menuKey, subPage: m.subPage,
+        label: m.label, subLabel: m.subLabel, icon: m.icon,
+        value: m.icon + ' ' + m.label + ' · ' + m.subLabel,
+      };
+    });
+    const commands = searchCommands(query, commandDefs || []).map(function (c) {
+      return {
+        type: 'command', key: c.key, label: c.label, icon: c.icon, subLabel: '指令',
+        value: c.icon + ' ' + c.label,
+      };
+    });
+    return menus.concat(commands);
+  }
+
+  // ─── 搜索选中分派 (TC-11.4) ────────────────────────
+  // 返回 { action: 'menu'|'stock'|'command'|null, ...payload }；由调用方执行对应动作。
+  function dispatchSearchSelection(item) {
+    if (!item) return null;
+    if (item.type === 'menu') return { action: 'menu', menuKey: item.menuKey, subPage: item.subPage };
+    if (item.type === 'command') return { action: 'command', key: item.key };
+    if (item.type === 'stock' || (item.code && item.name)) return { action: 'stock', code: item.code, name: item.name };
+    return null;
+  }
+
+  // ─── 默认指令定义（命令面板与全局搜索共享，TC-11.4）──
+  const DEFAULT_COMMANDS = [
+    { key: 'refresh', label: '刷新当前页数据', icon: '🔄', keywords: 'reload refresh 刷新' },
+    { key: 'export', label: '导出当前 CSV', icon: '📥', keywords: 'csv export 导出' },
+    { key: 'batch', label: '批量 AI 评估', icon: '🤖', keywords: 'batch eval 批量 评估' },
+    { key: 'ai', label: '打开 AI 问股', icon: '💬', keywords: 'chat ask 问股' },
+    { key: 'sidebar', label: '折叠/展开侧边栏', icon: '📁', keywords: 'sidebar nav 侧边栏' },
+  ];
+
   return {
     normalize: normalize,
     createPaletteState: createPaletteState,
@@ -144,5 +183,8 @@
     filterStocksLocal: filterStocksLocal,
     mergeResults: mergeResults,
     moveIndex: moveIndex,
+    buildSearchSuggestions: buildSearchSuggestions,
+    dispatchSearchSelection: dispatchSearchSelection,
+    DEFAULT_COMMANDS: DEFAULT_COMMANDS,
   };
 });
