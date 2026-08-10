@@ -1309,28 +1309,6 @@ const allMenuDefs = [
                     fetchPoolSignals();
                 }
 
-                // v3.7.11: 获取入池/出池 AI 解读
-                async function fetchPoolSignals() {
-                    const items = consensus.value || [];
-                    const targets = items.filter(i => i.status === 'new' || i.status === 'out');
-                    for (const item of targets) {
-                        if (poolSignals.value[item.code]) continue; // 已有缓存
-                        try {
-                            const res = await fetch('/api/calendar/pool-signal', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ stock_code: item.code, stock_name: item.name, event_type: item.status === 'new' ? 'enter' : 'exit' })
-                            });
-                            const data = await res.json();
-                            if (data.success && data.signal) {
-                                poolSignals.value = { ...poolSignals.value, [item.code]: data.signal };
-                            }
-                        } catch (e) {
-                            // 静默失败
-                        }
-                    }
-                }
-
                 async function showStockDetail(stockCode) {
                     try {
                         const res = await fetch(`/api/calendar/stock/${stockCode}?date=${selectedDate.value}`);
@@ -1357,73 +1335,9 @@ const allMenuDefs = [
                     }
                 }
 
-                async function loadLastEvaluation(stockCode) {
-                    try {
-                        const token = localStorage.getItem('quant_token');
-                        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-                        const res = await fetch(`/api/ai/history/last/${encodeURIComponent(stockCode)}`, { headers });
-                        const data = await res.json();
-                        if (data.success && data.data) {
-                            aiResult.value = data.data;
-                            lastEvalTime.value = data.data.evaluate_time;
-                            // 加载历史对比
-                            updateEvalComparison(stockCode, data.data);
-                            // 生成操作检查清单
-                            updateChecklist(data.data);
-                        }
-                    } catch(e) {
-                        // 静默失败
-                    }
-                }
-
-                // 评估历史对比：比较本次与上次同一股票的评分
-                async function updateEvalComparison(stockCode, currentResult) {
-                    try {
-                        const token = localStorage.getItem('quant_token');
-                        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-                        const res = await fetch(`/api/ai/history?stock=${encodeURIComponent(stockCode)}&limit=2`, { headers });
-                        const data = await res.json();
-                        if (data.success && data.data && data.data.length >= 2) {
-                            const prev = data.data[1];  // 第二新的记录
-                            const currScore = currentResult.result?.total_score || 0;
-                            const prevScore = prev.result?.total_score || 0;
-                            if (currScore > 0 && prevScore > 0) {
-                                evalHistoryComparison.value = {
-                                    prevScore, currScore,
-                                    diff: currScore - prevScore
-                                };
-                            }
-                        }
-                    } catch(e) { console.warn('[refreshStrategyData] autoPoll failed:', e); }
-                }
-
-                // 操作检查清单：根据评估维度生成 ✅⚠️❌
-                function updateChecklist(result) {
-                    const dims = result.result?.dimensions || {};
-                    const items = [];
-                    const rules = [
-                        { key: '趋势强度', label: '趋势强度', good: 70, warn: 50 },
-                        { key: '均线排列', label: '均线排列', good: 70, warn: 50 },
-                        { key: '成交量', label: '量能配合', good: 70, warn: 50 },
-                        { key: '动能风险', label: '动能风险', good: 70, warn: 40 },
-                        { key: '指标共振', label: '指标共振', good: 70, warn: 50 },
-                        { key: '稳定性', label: '持仓稳定', good: 70, warn: 50 },
-                    ];
-                    for (const rule of rules) {
-                        const score = dims[rule.key];
-                        if (score !== undefined) {
-                            items.push({
-                                icon: score >= rule.good ? '●' : score >= rule.warn ? '▲' : '✕',
-                                label: `${rule.label} ${Math.round(score)}分`
-                            });
-                        }
-                    }
-                    checklistItems.value = items;
-                }
-
                 // ===== v3.11(11.3): AI 评估域 — 逻辑移至 js/ai.js 模块 =====
                 const __aiDomain = (window.__quantModules && window.__quantModules.ai)
-                    ? window.__quantModules.ai.create({ configChanged })
+                    ? window.__quantModules.ai.create({ configChanged, consensus })
                     : {};
                 const { aiResult, lastEvalTime, evalHistoryComparison, checklistItems,
                         aiHistory, selectedHistoryIds, expandedDates, expandedMonths, expandedStocks,
@@ -1436,7 +1350,9 @@ const allMenuDefs = [
                         aiLoading, aiEvalStage, showBatchEvaluate, batchStocks, batchRunning,
                         batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults,
                         aiConfig, selectedPreset, providerInfo, aiPresets,
-                        applyPreset, onProviderChange } = __aiDomain;
+                        applyPreset, onProviderChange,
+                        // v3.11: 数据加载域（原 app-logic 数据加载段并入）
+                        fetchPoolSignals, loadLastEvaluation } = __aiDomain;
                 // ===== v3.11(11.3): 自选/评估历史域 — 逻辑移至 js/watchlist.js 模块 =====
                 const __watchlistDomain = (window.__quantModules && window.__quantModules.watchlist)
                     ? window.__quantModules.watchlist.create({ currentUser, selectedDate, stockDetail, stockDetailTab, stockDetailVisible, stockKlineLoaded, viewCache, animateScoreEntrance, loadStockKline, refreshStockScore, aiHistory, aiLoading, aiEvalStage, autoEvaluateConfig, autoEvaluateScope, batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults, expandedDates, expandedStocks, savingConfig, selectedHistoryIds, selectedWatchlistCodes, showAutoEvaluateSettings, showBatchEvaluate })
