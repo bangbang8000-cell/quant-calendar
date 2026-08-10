@@ -50,6 +50,10 @@
     <script nonce="{{NONCE}}" src="/static/js/components/dialogs/change-password.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/components/dialogs/shortcut-help.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/components/dialogs/tour.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/components/dialogs/menu-config.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/components/dialogs/add-group.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/components/dialogs/add-user.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/components/dialogs/batch-evaluate.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/app-logic.js?v={{APP_VERSION}}"></script>
 <body>
     <div id="app">
@@ -423,133 +427,12 @@
             </div>
         </el-dialog>
 
-        <!-- 菜单配置弹窗 -->
-        <el-dialog v-model="menuConfigDialog" :title="'⚙️ ' + (allGroups[editingGroup]?.name || '') + ' — 菜单访问授权'" width="600px">
-            <div style="padding: 15px 0;">
-                <el-form label-width="60px" size="small">
-                    <el-form-item label="组名">
-                        <el-input v-model="groupEditForm.name" placeholder="组名" />
-                    </el-form-item>
-                    <el-form-item label="描述">
-                        <el-input v-model="groupEditForm.description" placeholder="组功能描述" />
-                    </el-form-item>
-                </el-form>
-                <div style="margin-bottom: 8px; font-weight: 600; font-size: var(--font-sm);">菜单访问授权</div>
-                <div v-for="menu in allMenuDefs" :key="menu.key" style="margin-bottom: 6px; border: 1px solid var(--border-light); border-radius: 8px; overflow: hidden;">
-                    <div @click="toggleSubPageSection(menu.key)" style="display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: var(--bg-hover); cursor: pointer; user-select: none; gap: 10px;">
-                        <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;">
-                            <el-switch v-model="groupEditForm.visible_menus[menu.key]" @change="onParentToggle(menu.key)" size="small" @click.stop />
-                            <span style="font-weight: 600; font-size: var(--font-sm); white-space: nowrap;">{{ menu.name }}</span>
-                            <span v-if="!groupEditForm.visible_menus[menu.key]" style="font-size: 10px; color: var(--text-tertiary); white-space: nowrap;">子项已关</span>
-                        </div>
-                        <span :style="{transform: subPageSectionExpanded[menu.key] ? 'rotate(180deg)' : '', transition: 'transform 0.2s', fontSize: '12px', flexShrink: 0}">▼</span>
-                    </div>
-                    <div v-if="subPageSectionExpanded[menu.key]" style="padding: 8px 14px 10px 40px; display: flex; gap: 8px; flex-wrap: wrap;"
-                        :style="{opacity: groupEditForm.visible_menus[menu.key] ? 1 : 0.4}">
-                        <el-switch v-for="sp in menu.subPages" :key="sp"
-                            v-model="groupEditForm.visible_sub_pages[menu.key + '.' + sp]"
-                            :active-text="subPageNames[sp] || sp"
-                            :disabled="!groupEditForm.visible_menus[menu.key]"
-                            size="small" />
-                    </div>
-                </div>
-            </div>
-            <template #footer>
-                <el-button @click="menuConfigDialog = false">取消</el-button>
-                <el-button type="primary" @click="saveMenuConfig" :loading="savingGroup">💾 保存</el-button>
-            </template>
-        </el-dialog>
-
-        <!-- v1.9.2: 新建分组弹窗 -->
-        <el-dialog v-model="showAddGroup" title="+ 新建分组" width="400px">
-            <el-form label-width="80px" style="padding: 15px 0 25px 0;">
-                <el-form-item label="组ID">
-                    <el-input v-model="addGroupForm.group_id" placeholder="英文标识，如：analyst" />
-                </el-form-item>
-                <el-form-item label="组名">
-                    <el-input v-model="addGroupForm.name" placeholder="如：分析师组" />
-                </el-form-item>
-                <el-form-item label="描述">
-                    <el-input v-model="addGroupForm.description" placeholder="组功能描述" />
-                </el-form-item>
-            </el-form>
-            <template #footer>
-                <el-button @click="showAddGroup = false">取消</el-button>
-                <el-button type="primary" @click="createGroup" :loading="savingGroup">创建</el-button>
-            </template>
-        </el-dialog>
-
-        <!-- 添加/编辑用户弹窗 -->
-        <el-dialog v-model="showAddUser" :title="editingUser ? '编辑用户' : '添加用户'" width="400px">
-            <el-form label-width="80px" style="padding: 15px 0 25px 0;">
-                <el-form-item label="用户名">
-                    <el-input v-model="userForm.username" :disabled="!!editingUser" placeholder="输入用户名" />
-                </el-form-item>
-                <el-form-item label="密码">
-                    <el-input v-model="userForm.password" type="password" placeholder="留空则不修改" show-password />
-                </el-form-item>
-                <el-form-item label="角色">
-                    <el-select v-model="userForm.role" style="width: 100%;">
-                        <el-option label="管理员" value="admin" />
-                        <el-option label="普通用户" value="user" />
-                    </el-select>
-                </el-form-item>
-                <el-form-item label="所属组">
-                    <el-select v-model="userForm.group" style="width: 100%;">
-                        <el-option v-for="(g, gid) in allGroups" :key="gid" :label="g.name" :value="gid" :disabled="userForm.username === 'admin' || userForm.username === 'guest'" />
-                    </el-select>
-                </el-form-item>
-                <el-form-item label="默认主题">
-                    <el-select v-model="userForm.theme" style="width: 100%;">
-                        <el-option v-for="(theme, key) in themes" :key="key" :label="theme.name" :value="key" />
-                    </el-select>
-                </el-form-item>
-            </el-form>
-            <template #footer>
-                <el-button @click="showAddUser = false">取消</el-button>
-                <el-button type="primary" @click="saveUser" :loading="savingUser">保存</el-button>
-            </template>
-        </el-dialog>
-
-        <!-- 批量评估弹窗 -->
-        <el-dialog v-model="showBatchEvaluate" title="🤖 批量AI评估" width="95%" style="max-width:520px;">
-            <div style="padding: 15px 0 15px 0;">
-                <el-form label-width="100px" v-if="!batchRunning">
-                    <el-form-item label="股票列表">
-                        <el-input
-                            v-model="batchStocks"
-                            type="textarea"
-                            :rows="5"
-                            placeholder="输入股票代码，多个用换行或空格分隔&#10;例如：&#10;600000.SH&#10;000001.SZ"
-                        />
-                    </el-form-item>
-                </el-form>
-                <!-- 评估进度 -->
-                <div v-if="batchRunning" style="padding: 10px 0;">
-                    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:var(--font-sm);color:var(--text-secondary);">
-                        <span>评估中 {{ batchCompleted }}/{{ batchTotal }}</span>
-                        <span v-if="batchCurrent" style="color:var(--color-primary);font-weight:var(--font-semibold);">{{ batchCurrent }}</span>
-                    </div>
-                    <div style="height:6px;background:var(--border-light);border-radius:3px;overflow:hidden;">
-                        <div :style="{width:(batchTotal>0?batchCompleted/batchTotal*100:0)+'%',height:'100%',background:'var(--gradient-brand)',borderRadius:'3px',transition:'width 0.4s ease'}"></div>
-                    </div>
-                    <div style="margin-top:12px;max-height:240px;overflow-y:auto;">
-                        <div v-for="(status,code) in batchStatuses" :key="code" style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:var(--font-sm);">
-                            <span v-if="status==='running'" style="color:var(--color-primary);">⏳</span>
-                            <span v-else-if="status==='success'" style="color:var(--el-success);">●</span>
-                            <span v-else-if="status==='error'" style="color:var(--el-danger);">✕</span>
-                            <span v-else style="color:var(--text-tertiary);">⏸</span>
-                            <span style="color:var(--text-primary);flex:1;">{{ code }}</span>
-                            <span v-if="status==='success' && batchResults[code] && batchResults[code].result" style="font-weight:var(--font-bold);font-size:var(--font-sm);" :style="{color:batchResults[code].result.level_color||'var(--text-primary)'}">{{ batchResults[code].result.total_score }}分</span>
-                        </div>
-                    </div>
-                </div>
-                <div style="text-align: right; margin-top: 20px;">
-                    <el-button @click="showBatchEvaluate = false" :disabled="batchRunning">取消</el-button>
-                    <el-button type="primary" @click="doBatchEvaluate" :loading="batchRunning" :disabled="batchRunning">开始评估</el-button>
-                </div>
-            </div>
-        </el-dialog>
+        <!-- v3.11 (FR-3.11.2): 对话框组件化 — 逻辑移至 components/dialogs/ -->
+        <!-- 注意：in-DOM 模板必须用成对标签（HTML 解析器不认自闭合自定义元素） -->
+        <qc-menu-config-dialog></qc-menu-config-dialog>
+        <qc-add-group-dialog></qc-add-group-dialog>
+        <qc-add-user-dialog></qc-add-user-dialog>
+        <qc-batch-evaluate-dialog></qc-batch-evaluate-dialog>
 
         <!-- 指数详情弹窗 -->
         <el-dialog v-model="indexDetailVisible" title="📈 指数详情分析" width="800px" class="kline-dialog">
@@ -998,9 +881,9 @@
         </el-dialog>
 
         <!-- v3.11 (FR-3.11.2): 对话框组件化 — 逻辑移至 components/dialogs/ -->
-        <qc-change-password-dialog />
-        <qc-shortcut-help-dialog />
-        <qc-tour-dialog />
+        <qc-change-password-dialog></qc-change-password-dialog>
+        <qc-shortcut-help-dialog></qc-shortcut-help-dialog>
+        <qc-tour-dialog></qc-tour-dialog>
 
         <!-- v3.2.0-T13: 浮动 AI 按钮 -->
         <div class="ai-fab" v-if="!aiFabHidden" @click="openAiFab" title="AI 智能问股">
