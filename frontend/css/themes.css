@@ -847,6 +847,11 @@
             font-size: var(--font-3xl);
             color: var(--white);
         }
+        .login-input-icon {
+            width: var(--sp-4);
+            height: var(--sp-4);
+            color: var(--text-tertiary);
+        }
         /* 详情弹窗 */
         .detail-header {
             background: var(--gradient);
