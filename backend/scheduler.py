@@ -278,6 +278,59 @@ class Scheduler:
                 logger.info(f"定时刷新任务异常: {e}")
                 await asyncio.sleep(60)
 
+    async def tushare_pull_task(self):
+        """定时 Tushare 日线拉取任务 (FR-3.12.1)
+
+        依据 data_refresh_config 的 pull_enabled/pull_time/pull_frequency
+        定时拉取日线快照 → 触发解析器刷新 (自动入库)。
+        """
+        last_pull_date = None
+        while self.running:
+            try:
+                from data_refresh_config import load_config, pull_should_run
+                config = load_config()
+                if not config.get('pull_enabled', False):
+                    await asyncio.sleep(3600)
+                    continue
+
+                now = datetime.now()
+                pull_time = config.get('pull_time', '22:30')
+                target_hour, target_minute = map(int, pull_time.split(':'))
+                target = now.replace(hour=target_hour, minute=target_minute, second=0, microsecond=0)
+                if target <= now:
+                    target += timedelta(days=1)
+                await asyncio.sleep(max((target - now).total_seconds(), 10))
+                if not self.running:
+                    break
+
+                today = datetime.now().strftime('%Y-%m-%d')
+                if last_pull_date != today and pull_should_run(config, datetime.now()):
+                    last_pull_date = today
+                    logger.info(f"📥 定时拉取启动: {today}")
+                    try:
+                        from data_pipeline import run_daily_pull
+                        # 阻塞式拉取放线程, 不阻塞事件循环
+                        result = await asyncio.to_thread(run_daily_pull)
+                        from data_refresh_config import update_refresh_status
+                        ok = result.get("failed", 1) == 0
+                        update_refresh_status(ok, (
+                            f"日线拉取 {result.get('pulled', 0)}/{result.get('total', 0)} 成功, "
+                            f"最新日期 {result.get('latest_date')}"
+                        ))
+                        # 拉取成功后刷新解析器/视图 (自动入库)
+                        if ok:
+                            parser.reload()
+                            views_aggregator.reload()
+                        logger.info(f"✅ 定时拉取完成: {result}")
+                    except Exception as e:
+                        logger.error(f"定时拉取失败: {e}")
+                        from data_refresh_config import update_refresh_status
+                        update_refresh_status(False, f"定时拉取失败: {e}")
+                await asyncio.sleep(60)
+            except Exception as e:
+                logger.info(f"定时拉取任务异常: {e}")
+                await asyncio.sleep(60)
+
     async def file_watch_task(self):
         """文件变动监听任务（轮询 CSV 文件 mtime）"""
         import os
@@ -458,6 +511,7 @@ class Scheduler:
         asyncio.create_task(self.weekly_report_task())
         asyncio.create_task(self.auto_evaluate_task())
         asyncio.create_task(self.data_refresh_task())
+        asyncio.create_task(self.tushare_pull_task())
         asyncio.create_task(self.file_watch_task())
         asyncio.create_task(self.daily_backup_task())
         asyncio.create_task(self.health_check_task())

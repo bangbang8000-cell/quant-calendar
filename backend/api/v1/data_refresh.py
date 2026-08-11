@@ -45,3 +45,32 @@ async def trigger_reload():
     except Exception as e:
         update_refresh_status(False, str(e))
         return {"success": False, "error": str(e)}
+
+
+@router.post("/pull")
+async def trigger_pull(data: Dict[str, Any] = None):
+    """手动触发 Tushare 日线拉取 (FR-3.12.1)
+
+    可选 body: {"stock_pool": ["000001.SZ", ...], "date": "YYYY-MM-DD"}
+    """
+    data = data or {}
+    try:
+        from data_pipeline import run_daily_pull
+        import asyncio
+        result = await asyncio.to_thread(
+            run_daily_pull,
+            pool=data.get("stock_pool"),
+            date=data.get("date"),
+        )
+        # 拉取成功后刷新解析器/视图 (自动入库)
+        from data_refresh_config import update_refresh_status
+        if result.get("failed", 1) == 0:
+            parser.reload()
+            views_aggregator.reload()
+            update_refresh_status(True, f"手动拉取 {result.get('pulled', 0)}/{result.get('total', 0)}")
+        else:
+            update_refresh_status(False, f"手动拉取部分失败: {result.get('errors', [])[:3]}")
+        return {"success": True, "result": result}
+    except Exception as e:
+        update_refresh_status(False, str(e))
+        return {"success": False, "error": str(e)}
