@@ -61,6 +61,7 @@ AKSHARE_STOCK_COLUMN_MAP = {
 # 输出到 /api/system/metrics 供运维可见。v3.11 数据自动化将消费该指标。
 
 DEGRADE_THRESHOLD = 3  # 连续失败次数达到该值 → degraded
+FRESHNESS_STALE_HOURS = 24  # v3.12 (FR-3.12.2): 距上次成功拉取超过该小时数 → stale 超期标黄
 
 _health_lock = threading.Lock()
 _health = {}
@@ -104,10 +105,37 @@ def record_call(source, success, elapsed_ms):
     return s
 
 
-def get_health_metrics():
-    """返回各数据源健康指标快照（供 /api/system/metrics 输出）"""
+def _age_hours(iso_ts, now=None):
+    """ISO 时间戳 → 距今小时数; 为空/无法解析 → None (v3.12/FR-3.12.2 新鲜度)"""
+    if not iso_ts:
+        return None
+    try:
+        dt = datetime.fromisoformat(iso_ts)
+    except (TypeError, ValueError):
+        return None
+    now = now or datetime.now()
+    return round((now - dt).total_seconds() / 3600.0, 1)
+
+
+def get_health_metrics(now=None):
+    """返回各数据源健康指标快照（供 /api/system/metrics 输出）。
+
+    v3.12 (FR-3.12.2): 附加新鲜度字段
+    - data_age_hours: 距 last_success 小时数 (从未成功 → None)
+    - stale: 从未成功 或 data_age_hours > FRESHNESS_STALE_HOURS → True
+    - last_fetch: 最近成功拉取时间 (与 last_success 一致)
+    """
+    now = now or datetime.now()
     with _health_lock:
-        return [dict(v) for v in _health.values()]
+        out = []
+        for v in _health.values():
+            slot = dict(v)
+            age = _age_hours(slot.get('last_success'), now)
+            slot['data_age_hours'] = age
+            slot['stale'] = age is None or age > FRESHNESS_STALE_HOURS
+            slot['last_fetch'] = slot.get('last_success')
+            out.append(slot)
+        return out
 
 
 def reset_health():

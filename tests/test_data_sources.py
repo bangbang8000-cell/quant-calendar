@@ -120,3 +120,38 @@ def test_metrics_api_includes_data_sources():
     assert 'data_sources' in metrics
     names = {m['name'] for m in metrics['data_sources']}
     assert 'akshare' in names
+
+
+def test_freshness_api(now=None):
+    """TC-12.5: 各源 last_success/data_age_hours/last_fetch 计算正确"""
+    ds.record_call('akshare', True, 10.0)
+    m = {x['name']: x for x in ds.get_health_metrics()}['akshare']
+    assert m['last_success']  # ISO 时间戳
+    assert m['last_fetch'] == m['last_success']  # PRD: last_fetch = 最近成功拉取
+    assert isinstance(m['data_age_hours'], float)
+    assert m['data_age_hours'] >= 0
+
+
+def test_freshness_stale_flag():
+    """TC-12.6: 超期数据返回 stale 标志 (含从未成功)"""
+    from datetime import datetime as dt
+    now = dt(2026, 8, 12, 12, 0, 0)
+    # 从未成功 → stale=True, data_age_hours=None
+    ds.record_call('tushare', False, 5.0)
+    m = {x['name']: x for x in ds.get_health_metrics(now=now)}['tushare']
+    assert m['stale'] is True
+    assert m['data_age_hours'] is None
+    # 回拨 last_success 到 3 天前 → 超期 stale
+    ds.record_call('akshare', True, 10.0)
+    with ds._health_lock:
+        ds._health['akshare']['last_success'] = '2026-08-09T10:00:00'
+    m = {x['name']: x for x in ds.get_health_metrics(now=now)}['akshare']
+    assert m['stale'] is True
+    assert m['data_age_hours'] == pytest.approx(74.0, abs=0.5)
+    # 1 小时前成功 → 新鲜, stale=False
+    ds.record_call('sxsc_tushare', True, 5.0)
+    with ds._health_lock:
+        ds._health['sxsc_tushare']['last_success'] = '2026-08-12T11:00:00'
+    m = {x['name']: x for x in ds.get_health_metrics(now=now)}['sxsc_tushare']
+    assert m['stale'] is False
+    assert m['data_age_hours'] == pytest.approx(1.0, abs=0.1)
