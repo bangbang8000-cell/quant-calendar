@@ -71,3 +71,52 @@ def test_no_pinggu_leftover_in_active_sources():
                 hits.append((os.path.relpath(path, BASE), ln, raw.strip()))
     assert not hits, f'「评股」残留 {len(hits)} 处:\n' + '\n'.join(
         f'  {p}:{ln}  {s[:100]}' for p, ln, s in hits)
+
+
+def _themes_js_names():
+    """前端 themes.js 的 主题key → 显示名 (v3.13 规范名)"""
+    import re
+    path = os.path.join(BASE, 'frontend', 'js', 'themes.js')
+    out = {}
+    for raw in open(path, encoding='utf-8'):
+        m = re.search(r"'([\w-]+)':\s*\{\s*name:\s*'([^']+)'", raw)
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def _backend_themes_names():
+    """后端 user_manager.THEMES (GET /api/themes, 顶部主题菜单数据源) 的 主题key → 显示名"""
+    import re
+    path = os.path.join(BASE, 'backend', 'user_manager.py')
+    text = open(path, encoding='utf-8').read()
+    out = {}
+    for km in re.finditer(r'"([\w-]+)":\s*\{', text):
+        key = km.group(1)
+        if key in ('THEMES',):
+            continue
+        # 取该块内第一个 "name"
+        nm = re.search(r'"name":\s*"([^"]+)"', text[km.end():])
+        if nm:
+            out[key] = nm.group(1)
+    return out
+
+
+def test_theme_names_consistent_frontend_backend():
+    """TC-13.2 回归守卫: 前端 themes.js 与后端 user_manager.THEMES 的主题显示名必须一致
+
+    v3.13 冒烟发现: 顶部主题菜单 (GET /api/themes ← user_manager.THEMES)
+    仍显示旧名 (专业蓝/土豪金/经典白（红）等), 与前端 themes.js 规范名不一致。
+    两处必须同步维护, 防止回归。
+    """
+    js = _themes_js_names()
+    bk = _backend_themes_names()
+    assert js, '无法解析 frontend/js/themes.js 主题名'
+    assert bk, '无法解析 backend/user_manager.py THEMES 主题名'
+    # 前端 7 个主题在后端都有同名条目
+    missing = sorted(set(js) - set(bk))
+    assert not missing, f'后端 THEMES 缺少主题: {missing}'
+    # 同 key 显示名一致
+    diff = [(k, js[k], bk[k]) for k in js if js[k] != bk[k]]
+    assert not diff, f'前后端主题显示名不一致 (key, 前端, 后端):\n' + '\n'.join(
+        f'  {k}: 前端={a} 后端={b}' for k, a, b in diff)
