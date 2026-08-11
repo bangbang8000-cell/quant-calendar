@@ -634,32 +634,6 @@
             }
         }
 
-        /* ===== 面包屑导航 ===== */
-        .breadcrumb {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 8px 0;
-            margin-bottom: 8px;
-            font-size: var(--font-sm);
-        }
-        .breadcrumb-item {
-            color: var(--text-tertiary);
-            cursor: pointer;
-            transition: color 0.2s;
-        }
-        .breadcrumb-item:hover {
-            color: var(--primary-color);
-        }
-        .breadcrumb-item.active {
-            color: var(--text-primary);
-            font-weight: var(--font-medium);
-            cursor: default;
-        }
-        .breadcrumb-sep {
-            color: var(--text-tertiary);
-        }
-
         /* ===== 移动端底部导航 ===== */
         .mobile-nav {
             display: none;
