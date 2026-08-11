@@ -491,7 +491,7 @@
         /* K-line chart — 白底 → 暗色背景 */
         /* Sidebar — 浅灰渐变 → 暗色 */
         /* Stock group card — 浅灰边框+渐变头 → 暗色 */
-        /* 智能评股：统计卡片 + 详情评分 */ 
+        /* 智能评估：统计卡片 + 详情评分 */
 
         /* v1.10: hover 微升效果 */
         .hover-lift:hover {
@@ -1617,7 +1617,7 @@
             }
         }
 
-        /* ===== 智能评股界面新样式 ===== */
+        /* ===== 智能评估界面新样式 ===== */
         /* v1.10: 自选列表 */
         .watchlist-search-results {
             background: var(--bg-card-header);
