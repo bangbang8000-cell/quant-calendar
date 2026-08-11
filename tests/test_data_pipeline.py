@@ -51,6 +51,8 @@ def _fin(ts_code, roe=12.5):
 def _patch_source_manager(monkeypatch, ds):
     import data_sources as ds_mod
     monkeypatch.setattr(ds_mod, 'data_source_manager', ds, raising=False)
+    # v3.12 (FR-3.12.3): 重试退避 sleep 置空, 避免空数据股票触发真实等待
+    monkeypatch.setattr(dp, 'PULL_RETRY_SLEEP', lambda _s: None, raising=False)
 
 
 def test_run_daily_pull_success(monkeypatch, tmp_path):

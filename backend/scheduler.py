@@ -303,6 +303,7 @@ class Scheduler:
         定时拉取日线快照 → 触发解析器刷新 (自动入库)。
         """
         last_pull_date = None
+        consecutive_failures = 0  # v3.12 (FR-3.12.3): 连续失败计数, 达阈值告警入队
         while self.running:
             try:
                 from data_refresh_config import load_config, pull_should_run
@@ -335,12 +336,25 @@ class Scheduler:
                             f"日线拉取 {result.get('pulled', 0)}/{result.get('total', 0)} 成功, "
                             f"最新日期 {result.get('latest_date')}"
                         ))
-                        # 拉取成功后刷新解析器/视图 (自动入库)
+                        # v3.12 (FR-3.12.3): 连续失败计数 → 达阈值告警入队
                         if ok:
+                            consecutive_failures = 0
+                            # 拉取成功后刷新解析器/视图 (自动入库)
                             parser.reload()
                             views_aggregator.reload()
+                        else:
+                            consecutive_failures += 1
+                            from data_sources import record_batch_failure
+                            record_batch_failure(
+                                'data_pipeline', consecutive_failures,
+                                f"日线拉取 {result.get('pulled', 0)}/{result.get('total', 0)} 成功, "
+                                f"失败 {result.get('failed', 0)}"
+                            )
                         logger.info(f"✅ 定时拉取完成: {result}")
                     except Exception as e:
+                        consecutive_failures += 1
+                        from data_sources import record_batch_failure
+                        record_batch_failure('data_pipeline', consecutive_failures, f"定时拉取异常: {e}")
                         logger.error(f"定时拉取失败: {e}")
                         from data_refresh_config import update_refresh_status
                         update_refresh_status(False, f"定时拉取失败: {e}")

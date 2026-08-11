@@ -19,6 +19,9 @@ from paths import DATA_DIR, EXTERNAL_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
+# v3.12 (FR-3.12.3): 逐股重试的 sleep 实现 (测试可注入为 no-op 避免真实等待)
+PULL_RETRY_SLEEP = time.sleep
+
 MAX_RETRIES = 3
 RETRY_DELAY = 5  # 秒
 
@@ -141,14 +144,19 @@ def run_daily_pull(pool: list = None, date: str = None) -> dict:
         stats["message"] = "股票池为空"
         return stats
 
-    from data_sources import data_source_manager, record_call
+    from data_sources import data_source_manager, record_call, retry_with_backoff
     snapshot = {}
     for ts_code in pool:
         try:
-            kline = data_source_manager.get_kline_data(ts_code, period='daily', limit=2)
-            if not kline or not kline.get('data'):
+            # v3.12 (FR-3.12.3): 逐源 fallback 之上再做指数退避重试 (最多 3 次)
+            kline, pull_err = retry_with_backoff(
+                lambda c=ts_code: data_source_manager.get_kline_data(c, period='daily', limit=2),
+                ok_check=lambda k: bool(k and k.get('data')),
+                sleep_fn=PULL_RETRY_SLEEP,
+            )
+            if pull_err is not None or not kline:
                 stats["failed"] += 1
-                stats["errors"].append(f"{ts_code}: 无日线数据")
+                stats["errors"].append(f"{ts_code}: 无日线数据 ({pull_err})")
                 continue
             rows = kline['data']
             latest = rows[-1] if isinstance(rows, list) else rows

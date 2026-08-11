@@ -144,6 +144,72 @@ def reset_health():
         _health.clear()
 
 
+# ==================== 拉取失败补偿 + 告警队列 (v3.12 / FR-3.12.3) ====================
+# 指数退避重试最多 MAX_RETRIES 次; 批次连续失败达阈值写入告警队列, 供 v3.13 通知通道消费。
+
+MAX_RETRIES = 3  # 最多尝试次数 (含首次)
+BACKOFF_BASE_SECONDS = 2.0  # 指数退避基数: 第 n 次失败后等待 base*2^(n-1) 秒
+PULL_FAILURE_ALERT_THRESHOLD = 3  # 连续失败达到该值 → 告警入队
+
+_alert_lock = threading.Lock()
+ALERT_QUEUE = []  # 简单列表模拟队列 (front 旧), 上限 ALERT_QUEUE_MAX
+ALERT_QUEUE_MAX = 200
+
+
+def enqueue_alert(level, source, message):
+    """写入告警队列 (供 v3.13 通知通道消费)"""
+    with _alert_lock:
+        ALERT_QUEUE.append({
+            'level': level, 'source': source, 'message': message,
+            'created_at': datetime.now().isoformat(),
+        })
+        if len(ALERT_QUEUE) > ALERT_QUEUE_MAX:
+            del ALERT_QUEUE[:len(ALERT_QUEUE) - ALERT_QUEUE_MAX]
+    return ALERT_QUEUE[-1]
+
+
+def get_alerts(limit=100):
+    """读取最近告警 (新→旧)"""
+    with _alert_lock:
+        return list(ALERT_QUEUE)[-limit:][::-1]
+
+
+def clear_alerts():
+    """清空告警队列（测试用）"""
+    with _alert_lock:
+        ALERT_QUEUE.clear()
+
+
+def retry_with_backoff(fn, *, attempts=MAX_RETRIES, base_delay=BACKOFF_BASE_SECONDS,
+                       sleep_fn=time.sleep, ok_check=None):
+    """指数退避重试: 最多 attempts 次 (含首次), 第 n 次失败后等待 base*2^(n-1) 秒。
+
+    - ok_check(result) 可判定“软失败” (如返回 None/空): 不满足则视为失败重试
+    - 返回 (result, None) 或 (None, last_error)
+    - sleep_fn 可注入 (测试用), 默认 time.sleep
+    """
+    last = None
+    for i in range(attempts):
+        try:
+            result = fn()
+            if ok_check is None or ok_check(result):
+                return result, None
+            last = result
+        except Exception as e:
+            last = e
+        if i < attempts - 1:
+            sleep_fn(base_delay * (2 ** i))
+    return None, last
+
+
+def record_batch_failure(source, consecutive_failures, message='', threshold=PULL_FAILURE_ALERT_THRESHOLD):
+    """批次连续失败达阈值 → 告警入队; 返回是否触发告警 (v3.12/FR-3.12.3)"""
+    if consecutive_failures >= threshold:
+        enqueue_alert('error', source, message or f"{source} 连续 {consecutive_failures} 次拉取失败")
+        return True
+    return False
+
+
 def timed_record(source, fn, *args, **kwargs):
     """带健康记录的调用封装：记录耗时与成功/失败，异常原样抛出"""
     t0 = time.monotonic()
