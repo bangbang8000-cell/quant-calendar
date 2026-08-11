@@ -128,6 +128,16 @@ def timed_record(source, fn, *args, **kwargs):
         raise
 
 
+def _safe_float(value, default=None):
+    """安全转 float, 无法转换返回 default"""
+    try:
+        if value is None or (isinstance(value, float) and value != value):  # NaN
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def _ts_code_to_akshare_index(ts_code):
     """tushare指数代码 → akshare 指数符号
     000001.SH → sh000001, 399001.SZ → sz399001
@@ -526,6 +536,64 @@ class DataSourceManager:
                 df = _map_akshare_columns(df, AKSHARE_STOCK_COLUMN_MAP)
                 return df.tail(limit)
 
+        return None
+
+    def _fetch_financial(self, src_name, ts_code):
+        """各数据源获取财务指标 (FR-3.12.1: 财务数据拉取)
+
+        字段: roe / netprofit_yoy / grossprofit_margin / debt_to_assets
+        (tushare fina_indicator 最近一期)
+        """
+        try:
+            if src_name in ('sxsc_tushare', 'tushare'):
+                api = self._clients.get(src_name)
+                if not api:
+                    return None
+                if src_name == 'sxsc_tushare':
+                    df = api.query('fina_indicator', ts_code=ts_code, limit=1)
+                else:
+                    df = api.fina_indicator(ts_code=ts_code, limit=1)
+                if df is None or len(df) == 0:
+                    return None
+                row = df.iloc[0].to_dict()
+                return {
+                    'ts_code': ts_code,
+                    'ann_date': row.get('ann_date'),
+                    'end_date': row.get('end_date'),
+                    'roe': _safe_float(row.get('roe')),
+                    'netprofit_yoy': _safe_float(row.get('netprofit_yoy')),
+                    'grossprofit_margin': _safe_float(row.get('grossprofit_margin')),
+                    'debt_to_assets': _safe_float(row.get('debt_to_assets')),
+                    'eps': _safe_float(row.get('eps')),
+                    'bps': _safe_float(row.get('bps')),
+                }
+            elif src_name == 'akshare':
+                # akshare 无统一财务接口, 退化为 daily_basic 中的 pe/pb
+                return None
+        except Exception as e:
+            logger.warning(f"{src_name} _fetch_financial({ts_code}) 失败: {e}")
+            return None
+        return None
+
+    def get_financial_data(self, ts_code):
+        """获取财务指标（带 fallback）— FR-3.12.1 财务数据拉取"""
+        for src_name in SOURCE_ORDER:
+            src_cfg = self._get_source_config(src_name)
+            if not src_cfg.get('enabled', True):
+                continue
+            _t0 = time.monotonic()
+            try:
+                result = self._fetch_financial(src_name, ts_code)
+                _elapsed = (time.monotonic() - _t0) * 1000
+                if result:
+                    result['data_source'] = src_name
+                    record_call(src_name, True, _elapsed)
+                    return result
+                record_call(src_name, False, _elapsed)
+            except Exception as e:
+                logger.warning(f"{src_name} get_financial_data({ts_code}) 失败: {e}")
+                self._errors[src_name] = str(e)
+                record_call(src_name, False, (time.monotonic() - _t0) * 1000)
         return None
 
     def _fetch_daily_basic(self, src_name, ts_code, limit):

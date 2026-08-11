@@ -207,6 +207,72 @@ def load_daily_snapshot() -> dict:
         return {}
 
 
+# ==================== 财务数据拉取 (FR-3.12.1 / task 12.2) ====================
+FINANCIAL_SNAPSHOT_FILE = os.path.join(DATA_DIR, "financial_snapshot.json")
+
+
+def run_financial_pull(pool: list = None) -> dict:
+    """
+    拉取股票池财务指标 (FR-3.12.1):
+    roe / netprofit_yoy / grossprofit_margin / debt_to_assets / eps / bps
+    落盘 data/financial_snapshot.json (供个股页 / AI 评估消费)
+    """
+    pool = resolve_stock_pool(pool)
+    stats = {"total": len(pool), "pulled": 0, "failed": 0, "errors": []}
+    if not pool:
+        stats["message"] = "股票池为空"
+        return stats
+
+    from data_sources import data_source_manager
+    snapshot = {}
+    for ts_code in pool:
+        try:
+            fin = data_source_manager.get_financial_data(ts_code)
+            if not fin:
+                stats["failed"] += 1
+                stats["errors"].append(f"{ts_code}: 无财务数据")
+                continue
+            snapshot[ts_code] = fin
+            stats["pulled"] += 1
+        except Exception as e:
+            stats["failed"] += 1
+            stats["errors"].append(f"{ts_code}: {e}")
+            logger.warning(f"拉取财务数据失败 {ts_code}: {e}")
+
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        payload = {
+            "generated_at": datetime.now().isoformat(),
+            "total": stats["total"],
+            "pulled": stats["pulled"],
+            "failed": stats["failed"],
+            "stocks": snapshot,
+        }
+        tmp = FINANCIAL_SNAPSHOT_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, FINANCIAL_SNAPSHOT_FILE)
+        stats["snapshot"] = FINANCIAL_SNAPSHOT_FILE
+    except Exception as e:
+        logger.error(f"财务快照落盘失败: {e}")
+        stats["errors"].append(f"snapshot: {e}")
+
+    logger.info(f"📊 财务拉取完成: {stats['pulled']}/{stats['total']} 成功")
+    return stats
+
+
+def load_financial_snapshot() -> dict:
+    """读取财务快照（个股页/AI 评估消费）"""
+    try:
+        if not os.path.exists(FINANCIAL_SNAPSHOT_FILE):
+            return {}
+        with open(FINANCIAL_SNAPSHOT_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        logger.warning("读取财务快照失败", exc_info=True)
+        return {}
+
+
 if __name__ == "__main__":
     import json
     print(json.dumps(run_pipeline(force=True), ensure_ascii=False, indent=2))
