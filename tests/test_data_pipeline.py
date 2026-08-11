@@ -6,6 +6,8 @@
 - run_daily_pull: 失败容错 (单股失败不影响整体)
 - load_daily_snapshot: 快照读取 / 无文件返回空
 - pull_should_run: daily 每天触发, weekly 按周几触发
+- run_financial_pull (12.2): 财务指标拉取 → 快照落盘 / 字段映射 (TC-12.3)
+- get_financial_data: fallback + _safe_float 健壮性 (TC-12.3)
 """
 import os
 import pytest
@@ -16,20 +18,32 @@ import data_pipeline as dp
 # ── run_daily_pull ─────────────────────────────────────────────
 
 class FakeDataSource:
-    """模拟 data_sources.data_source_manager.get_kline_data"""
+    """模拟 data_sources.data_source_manager"""
 
-    def __init__(self, data_map):
+    def __init__(self, data_map, fin_map=None):
         self.data_map = data_map  # ts_code -> kline dict
+        self.fin_map = fin_map or {}  # ts_code -> financial dict
 
     def get_kline_data(self, ts_code, period='daily', limit=60):
         if ts_code in self.data_map:
             return self.data_map[ts_code]
         return {'data': []}  # 无数据
 
+    def get_financial_data(self, ts_code):
+        return self.fin_map.get(ts_code)
+
 
 def _kline(date, close, pct_chg=0.5):
     return {
         'data': [{'trade_date': date, 'close': close, 'pct_chg': pct_chg}],
+        'data_source': 'tushare',
+    }
+
+
+def _fin(ts_code, roe=12.5):
+    return {
+        'ts_code': ts_code, 'roe': roe, 'netprofit_yoy': 8.1,
+        'grossprofit_margin': 30.0, 'debt_to_assets': 45.0,
         'data_source': 'tushare',
     }
 
@@ -140,3 +154,78 @@ def test_get_stock_pool_from_config():
     from data_refresh_config import get_stock_pool
     assert get_stock_pool({'stock_pool': ['000001.SZ']}) == ['000001.SZ']
     assert get_stock_pool({'stock_pool': []}) == []
+
+
+# ── run_financial_pull (12.2 / TC-12.3) ────────────────────────
+
+def test_run_financial_pull_maps_fields(monkeypatch, tmp_path):
+    ds = FakeDataSource({}, fin_map={'000001.SZ': _fin('000001.SZ')})
+    _patch_source_manager(monkeypatch, ds)
+    monkeypatch.setattr(dp, 'FINANCIAL_SNAPSHOT_FILE', str(tmp_path / 'fin.json'))
+
+    stats = dp.run_financial_pull(pool=['000001.SZ'])
+
+    assert stats['pulled'] == 1
+    assert stats['failed'] == 0
+    snap = dp.load_financial_snapshot()
+    assert snap['stocks']['000001.SZ']['roe'] == 12.5
+    assert snap['stocks']['000001.SZ']['netprofit_yoy'] == 8.1
+    assert 'grossprofit_margin' in snap['stocks']['000001.SZ']
+
+
+def test_run_financial_pull_partial_failure(monkeypatch, tmp_path):
+    ds = FakeDataSource({}, fin_map={'000001.SZ': _fin('000001.SZ')})
+    _patch_source_manager(monkeypatch, ds)
+    monkeypatch.setattr(dp, 'FINANCIAL_SNAPSHOT_FILE', str(tmp_path / 'fin.json'))
+
+    stats = dp.run_financial_pull(pool=['000001.SZ', '999999.XS'])
+    assert stats['pulled'] == 1
+    assert stats['failed'] == 1
+    assert any('999999.XS' in e for e in stats['errors'])
+
+
+def test_load_financial_snapshot_missing(tmp_path):
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(dp, 'FINANCIAL_SNAPSHOT_FILE', str(tmp_path / 'nope.json'))
+    try:
+        assert dp.load_financial_snapshot() == {}
+    finally:
+        monkeypatch.undo()
+
+
+# ── get_financial_data fallback + _safe_float (TC-12.3) ────────
+
+def test_safe_float_nan_and_bad_values():
+    from data_sources import _safe_float
+    assert _safe_float(12.5) == 12.5
+    assert _safe_float('8.1') == 8.1
+    assert _safe_float(float('nan')) is None
+    assert _safe_float('abc') is None
+    assert _safe_float(None) is None
+    assert _safe_float('abc', default=0) == 0
+
+
+def test_get_financial_data_fallback_success(monkeypatch):
+    """第一个源失败 → 第二个源成功 → 返回 + 健康记录"""
+    import data_sources as ds_mod
+    from data_sources import data_source_manager as mgr
+    ds_mod.reset_health()
+
+    real_fetch = mgr._fetch_financial
+    def fake_fetch(src, ts_code):
+        if src == 'sxsc_tushare':
+            return None  # 第一源无数据
+        if src == 'tushare':
+            return {'ts_code': ts_code, 'roe': 15.0, 'data_source': src}
+        return None  # akshare 不支持
+    monkeypatch.setattr(mgr, '_fetch_financial', fake_fetch)
+
+    result = mgr.get_financial_data('000001.SZ')
+    assert result is not None
+    assert result['roe'] == 15.0
+    assert result['data_source'] == 'tushare'
+    h = {m['name']: m for m in ds_mod.get_health_metrics()}
+    # 记录过 sxsc_tushare 失败 + tushare 成功
+    assert h['sxsc_tushare']['failures'] >= 1
+    assert h['tushare']['successes'] >= 1
+    monkeypatch.undo()
