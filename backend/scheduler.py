@@ -6,6 +6,7 @@
 
 import asyncio
 import logging
+import os
 from datetime import datetime, timedelta
 from data_parser import parser
 from feishu_push import FeishuPusher
@@ -16,6 +17,23 @@ from db import backup_db
 from report_generator import generate_weekly_report
 
 logger = logging.getLogger(__name__)
+
+
+def detect_csv_changes(prev_mtimes: dict, current_mtimes: dict):
+    """检测 CSV 文件变动 (FR-3.12.1 / task 12.3, 纯函数可测)
+
+    返回 (changed, description); changed=True 表示有 变动/新增/删除。
+    """
+    for fpath, mtime in current_mtimes.items():
+        if fpath in prev_mtimes and prev_mtimes[fpath] != mtime:
+            return True, f"文件变动: {os.path.basename(fpath)}"
+    for fpath in current_mtimes:
+        if fpath not in prev_mtimes:
+            return True, f"新文件: {os.path.basename(fpath)}"
+    for fpath in prev_mtimes:
+        if fpath not in current_mtimes:
+            return True, f"文件删除: {os.path.basename(fpath)}"
+    return False, "无变动"
 
 
 class Scheduler:
@@ -367,31 +385,10 @@ class Scheduler:
 
                 current_mtimes = scan_files()
 
-                # 检测变动
-                changed = False
-                for fpath, mtime in current_mtimes.items():
-                    if fpath not in file_mtimes or file_mtimes[fpath] != mtime:
-                        changed = True
-                        logger.info(f"📁 检测到文件变动: {os.path.basename(fpath)}")
-                        break
-
-                # 检测新增文件
-                if not changed:
-                    for fpath in current_mtimes:
-                        if fpath not in file_mtimes:
-                            changed = True
-                            logger.info(f"📁 检测到新文件: {os.path.basename(fpath)}")
-                            break
-
-                # 检测删除文件
-                if not changed:
-                    for fpath in file_mtimes:
-                        if fpath not in current_mtimes:
-                            changed = True
-                            logger.info(f"📁 检测到文件删除: {os.path.basename(fpath)}")
-                            break
-
+                # 检测变动 (纯函数)
+                changed, change_desc = detect_csv_changes(file_mtimes, current_mtimes)
                 if changed:
+                    logger.info(f"📁 检测到{change_desc}")
                     logger.info("🔄 触发文件变动刷新...")
                     try:
                         parser.reload()
