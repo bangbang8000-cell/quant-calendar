@@ -170,6 +170,17 @@ async def test_ai_api(_: Dict = Depends(get_current_active_user)):
 
 # ─── 模型管理 API (v3.14 厂商化) ──────────────────────────────
 
+def _coerce_timeout(req: Dict[str, Any]):
+    """body 里的 timeout 可能是 JSON 数字或字符串, 统一转 int (FastAPI 不强制, 直接经字典读取)"""
+    raw = req.get("timeout")
+    if raw in (None, ""):
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
 @router.get("/models")
 async def get_models():
     """获取厂商模型配置 (v3.14: {"vendors":[...]}, 无需登录)"""
@@ -191,23 +202,29 @@ async def save_models(req: Dict[str, Any]):
 
 
 @router.post("/models/test")
-async def test_vendor_model(req: Dict[str, str]):
-    """探测厂商下指定模型连接 (body 传参, 模型名可含 /)"""
+async def test_vendor_model(req: Dict[str, Any]):
+    """探测厂商下指定模型连接 (body 传参, 模型名可含 /; 未保存厂商支持内联 base_url/api_key)"""
     try:
         vendor_key = req.get("vendor_key", "")
         model_name = req.get("model", "")
-        result = ai_evaluator.test_vendor_model(vendor_key, model_name)
+        result = ai_evaluator.test_vendor_model(
+            vendor_key, model_name,
+            base_url=req.get("base_url"), api_key=req.get("api_key"), timeout=_coerce_timeout(req),
+        )
         return result
     except Exception as e:
         return {"success": False, "message": str(e)}
 
 
 @router.post("/models/list")
-async def list_vendor_models(req: Dict[str, str]):
-    """调 {base_url}/models 拉取厂商可用模型名列表"""
+async def list_vendor_models(req: Dict[str, Any]):
+    """调 {base_url}/models 拉取厂商可用模型名列表 (未保存厂商支持内联 base_url/api_key)"""
     try:
         vendor_key = req.get("vendor_key", "")
-        result = ai_evaluator.list_vendor_models(vendor_key)
+        result = ai_evaluator.list_vendor_models(
+            vendor_key,
+            base_url=req.get("base_url"), api_key=req.get("api_key"), timeout=_coerce_timeout(req),
+        )
         return result
     except Exception as e:
         return {"success": False, "message": str(e)}

@@ -120,8 +120,48 @@ class TestTestRoute:
         assert "不在厂商" in r["message"]
 
 
+    def test_unsaved_vendor_inline_test(self, isolated_evaluator):
+        """未保存的新厂商: 内联 base_url/api_key 直接探测 (跳过模型归属校验)"""
+        import ai_evaluator
+        mock_post = MagicMock()
+        mock_post.status_code = 200
+        mock_post.text = ""
+        with patch("ai_evaluator.requests.post", return_value=mock_post) as mock_requests_post:
+            r = asyncio.run(ai_router.test_vendor_model({
+                "vendor_key": "custom-new",
+                "model": "brand-new-model",
+                "base_url": "https://mock.example.com/v1",
+                "api_key": "sk-inline",
+            }))
+        assert r["success"] is True
+        # 探测请求打到内联 base_url
+        mock_requests_post.assert_called_once()
+        url = mock_requests_post.call_args[0][0]
+        assert url == "https://mock.example.com/v1/chat/completions"
+        # Bearer 用内联 key
+        headers = mock_requests_post.call_args[1].get("headers", {})
+        assert headers.get("Authorization") == "Bearer sk-inline"
+
+
 class TestListRoute:
     """POST /models/list — 拉取厂商可用模型"""
+
+    def test_unsaved_vendor_inline_list(self, isolated_evaluator):
+        """未保存的新厂商: 内联 base_url/api_key 直接拉模型列表 (无需先保存)"""
+        import ai_evaluator
+        mock_get = MagicMock()
+        mock_get.status_code = 200
+        mock_get.json.return_value = {"data": [{"id": "model-x"}, {"id": "model-y"}]}
+        with patch("ai_evaluator.requests.get", return_value=mock_get) as mock_requests_get:
+            r = asyncio.run(ai_router.list_vendor_models({
+                "vendor_key": "custom-new",
+                "base_url": "https://mock.example.com/v1",
+                "api_key": "sk-inline",
+            }))
+        assert r["success"] is True
+        assert r["models"] == ["model-x", "model-y"]
+        mock_requests_get.assert_called_once()
+        assert mock_requests_get.call_args[0][0] == "https://mock.example.com/v1/models"
 
     def test_fetch_and_parse(self, isolated_evaluator):
         import ai_evaluator
@@ -191,3 +231,54 @@ class TestCatalogRoute:
         r = asyncio.run(ai_router.get_vendor_catalog())
         assert r["success"] is True
         assert r["data"]["vendors"] == VENDOR_CATALOG
+
+
+class TestHttpRequestValidation:
+    """FastAPI 请求层校验: body 里 timeout 为 JSON 数字(前端真实发送)不 422
+    (回归: req 曾声明 Dict[str,str], 数字 timeout 直接 422 → 前端永远拿不到 success)"""
+
+    def test_list_numeric_timeout_via_http(self, isolated_evaluator):
+        import ai_evaluator
+        from unittest.mock import patch, MagicMock
+        from fastapi import FastAPI
+        from starlette.testclient import TestClient
+
+        app = FastAPI()
+        app.include_router(ai_router.router)
+        mock_get = MagicMock()
+        mock_get.status_code = 200
+        mock_get.json.return_value = {"data": [{"id": "model-x"}, {"id": "model-y"}]}
+        with patch("ai_evaluator.requests.get", return_value=mock_get):
+            with TestClient(app) as c:
+                r = c.post("/ai/models/list", json={
+                    "vendor_key": "custom-new",
+                    "base_url": "https://mock.example.com/v1",
+                    "api_key": "sk-inline",
+                    "timeout": 60,  # JSON 数字, 前端 v.timeout 真实发送形态
+                })
+        assert r.status_code == 200, r.text
+        assert r.json()["success"] is True
+        assert r.json()["models"] == ["model-x", "model-y"]
+
+    def test_test_numeric_timeout_via_http(self, isolated_evaluator):
+        import ai_evaluator
+        from unittest.mock import patch, MagicMock
+        from fastapi import FastAPI
+        from starlette.testclient import TestClient
+
+        app = FastAPI()
+        app.include_router(ai_router.router)
+        mock_post = MagicMock()
+        mock_post.status_code = 200
+        mock_post.text = ""
+        with patch("ai_evaluator.requests.post", return_value=mock_post):
+            with TestClient(app) as c:
+                r = c.post("/ai/models/test", json={
+                    "vendor_key": "custom-new",
+                    "model": "brand-new-model",
+                    "base_url": "https://mock.example.com/v1",
+                    "api_key": "sk-inline",
+                    "timeout": 60,
+                })
+        assert r.status_code == 200, r.text
+        assert r.json()["success"] is True

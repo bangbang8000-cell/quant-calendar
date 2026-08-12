@@ -669,15 +669,30 @@ class AIEvaluator:
             locked=m.locked,
         )
 
-    def test_vendor_model(self, vendor_key: str, model_name: str) -> Dict:
-        """探测厂商下指定模型连接（v3.14: body 传参, 模型名可含 /）"""
-        vendors = self._load_models()
-        vendor = next((v for v in vendors if v.vendor_key == vendor_key), None)
+    def _resolve_vendor(self, vendor_key: str, base_url: str = None, api_key: str = None, timeout: int = None) -> VendorConfig:
+        """按 vendor_key 取厂商；未保存的新厂商可经 base_url/api_key/timeout 内联覆盖（探测/拉取模型列表前无需先保存）"""
+        vendor = next((v for v in self._load_models() if v.vendor_key == vendor_key), None)
+        if base_url:
+            if vendor is None:
+                vendor = VendorConfig(vendor_key=vendor_key, name=vendor_key, kind="自定义", base_url=base_url)
+            else:
+                vendor.base_url = base_url
+        if api_key is not None and vendor is not None:
+            vendor.api_key = api_key
+        if timeout is not None and vendor is not None:
+            vendor.timeout = timeout
+        return vendor
+
+    def test_vendor_model(self, vendor_key: str, model_name: str, base_url: str = None, api_key: str = None, timeout: int = None) -> Dict:
+        """探测厂商下指定模型连接（v3.14: body 传参, 模型名可含 /; 未保存厂商支持内联 base_url/api_key）"""
+        vendor = self._resolve_vendor(vendor_key, base_url, api_key, timeout)
         if not vendor:
             return {"success": False, "message": f"厂商 {vendor_key} 不存在"}
-        model = next((m for m in vendor.models if m.name == model_name), None)
-        if not model:
-            return {"success": False, "message": f"模型 {model_name} 不在厂商 {vendor.name} 下"}
+        # 内联覆盖（未保存新厂商）时模型名尚未落盘, 跳过归属校验, 直接按名探测
+        if not base_url:
+            model = next((m for m in vendor.models if m.name == model_name), None)
+            if not model:
+                return {"success": False, "message": f"模型 {model_name} 不在厂商 {vendor.name} 下"}
         if not vendor.api_key:
             return {"success": False, "message": "未配置 API Key"}
 
@@ -712,10 +727,9 @@ class AIEvaluator:
                     return self.test_vendor_model(v.vendor_key, m.name)
         return {"success": False, "message": f"模型 {model_id} 不存在"}
 
-    def list_vendor_models(self, vendor_key: str) -> Dict:
+    def list_vendor_models(self, vendor_key: str, base_url: str = None, api_key: str = None, timeout: int = None) -> Dict:
         """调 {base_url}/models 获取厂商可用模型名列表（OpenAI 兼容, 供前端「获取模型列表」）"""
-        vendors = self._load_models()
-        vendor = next((v for v in vendors if v.vendor_key == vendor_key), None)
+        vendor = self._resolve_vendor(vendor_key, base_url, api_key, timeout)
         if not vendor:
             return {"success": False, "message": f"厂商 {vendor_key} 不存在"}
         if not vendor.api_key:
