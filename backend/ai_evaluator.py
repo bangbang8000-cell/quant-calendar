@@ -765,38 +765,6 @@ class AIEvaluator:
             logger.warning(f"生成入池信号失败 ({stock_code}): {e}")
             return ''
 
-    def test_model_connection(self, model_id: str) -> Dict:
-        """探测单个模型连接"""
-        models = self._load_models()
-        model = next((m for m in models if m.id == model_id), None)
-        if not model:
-            return {"success": False, "message": f"模型 {model_id} 不存在"}
-        if not model.api_key:
-            return {"success": False, "message": "未配置 API Key"}
-
-        start = time.time()
-        try:
-            endpoint = model.base_url.rstrip("/") + "/chat/completions"
-            headers = {
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {model.api_key}"
-            }
-            payload = {
-                "model": model.model,
-                "messages": [{"role": "user", "content": "ping"}],
-                "max_tokens": 5,
-            }
-            resp = requests.post(endpoint, headers=headers, json=payload, timeout=15)
-            latency = round((time.time() - start) * 1000)
-            if resp.status_code == 200:
-                return {"success": True, "message": f"连接正常 ({latency}ms)", "latency_ms": latency}
-            else:
-                return {"success": False, "message": f"HTTP {resp.status_code}: {resp.text[:200]}", "latency_ms": latency}
-        except requests.Timeout:
-            return {"success": False, "message": "连接超时 (15s)", "latency_ms": 15000}
-        except Exception as e:
-            return {"success": False, "message": str(e)[:200], "latency_ms": round((time.time() - start) * 1000)}
-
     def _load_history(self) -> List:
         """加载评估历史（已废弃，保留向后兼容）"""
         return self._load_history_for('default')
