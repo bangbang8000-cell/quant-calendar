@@ -609,8 +609,9 @@ class AIEvaluator:
             # 厂商级 locked 保留
             if v.vendor_key in existing:
                 v.locked = existing[v.vendor_key].locked
-            # 模型级 locked 保留（按 name）
-            existing_models = {m.name: m.locked for m in existing.get(v.vendor_key, []).models}
+            # 模型级 locked 保留（按 name；新厂商无既有状态则用客户端值）
+            existing_vendor = existing.get(v.vendor_key)
+            existing_models = {m.name: m.locked for m in existing_vendor.models} if existing_vendor else {}
             for m in v.models:
                 if m.name in existing_models:
                     m.locked = existing_models[m.name]
