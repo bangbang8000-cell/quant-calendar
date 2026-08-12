@@ -573,23 +573,42 @@ class AIEvaluator:
             groups.setdefault(key, []).append(m)
         # 组间按组内最小 priority 升序 → 完整保留原全局链顺序
         vendors = []
+        used_keys = set()  # 防目录 key 碰撞: 同名共享 base_url 的独立 provider 不得复占同一 key
         for key, ms in sorted(groups.items(), key=lambda kv: min(x.priority for x in kv[1])):
             # 目录匹配: 名(去空白)优先, base_url 唯一命中兜底; 用户已有模型名一律原样保留（风险#6）
             entry = self._match_catalog(key, ms[0].base_url)
+            # 名匹配(或 base_url 命中且 key 未被占用)才算"真是该目录厂商"; 碰撞则视为独立自定义厂商
+            name_match = entry is not None and any(
+                self._normalize_name(c["name"]) == self._normalize_name(key) for c in VENDOR_CATALOG
+            )
+            adopt_catalog = entry is not None and (name_match or entry["vendor_key"] not in used_keys)
+            if adopt_catalog:
+                desired = entry["vendor_key"]
+            else:
+                # 纯 name slug（不复用 _vendor_key_for_provider, 避免再次命中 base_url 撞回已占 key）
+                base = key or ms[0].base_url or "custom"
+                desired = re.sub(r'[^\w-]+', '-', base.strip()).strip('-').lower() or 'custom'
+            vk = desired
+            if vk in used_keys:  # slug 同样可能碰撞（如 "DeepSeek-R1" 与 "DeepSeek R1"）→ 追加序号
+                n = 2
+                while f"{vk}-{n}" in used_keys:
+                    n += 1
+                vk = f"{vk}-{n}"
+            used_keys.add(vk)
             models = [
                 VendorModel(name=x.model, enabled=x.enabled, locked=x.locked, max_tokens=x.max_tokens)
                 for x in ms
             ]
             vendors.append(VendorConfig(
-                vendor_key=entry["vendor_key"] if entry else self._vendor_key_for_provider(key, ms[0].base_url),
+                vendor_key=vk,
                 name=key,
-                kind=entry["kind"] if entry else "自定义",
+                kind=entry["kind"] if adopt_catalog else "自定义",
                 base_url=ms[0].base_url,
                 api_key=ms[0].api_key,
                 timeout=ms[0].timeout,
-                tier=entry.get("tier", "") if entry else "",
-                website=entry.get("website", "") if entry else "",
-                locked=entry.get("locked", False) if entry else False,
+                tier=entry.get("tier", "") if adopt_catalog else "",
+                website=entry.get("website", "") if adopt_catalog else "",
+                locked=entry.get("locked", False) if adopt_catalog else False,
                 models=models,
             ))
         return vendors

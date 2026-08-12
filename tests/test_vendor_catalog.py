@@ -1,6 +1,6 @@
 """v3.14: 厂商目录 (VENDOR_CATALOG) 与厂商化数据模型测试"""
 import pytest
-from ai_evaluator import AIEvaluator, VENDOR_CATALOG, VendorConfig, VendorModel
+from ai_evaluator import AIEvaluator, VENDOR_CATALOG, VendorConfig, VendorModel, ModelProvider
 
 
 class TestVendorCatalog:
@@ -101,3 +101,75 @@ class TestSeedDefaultVendors:
             assert v.kind == entry["kind"] and v.base_url == entry["base_url"]
             assert v.locked is True and v.api_key == ""
             assert [m.name for m in v.models] == entry["models"]
+
+
+class TestV1Migration:
+    """legacy v1 平铺模型 → v2 厂商迁移（含 base_url 共享 key 碰撞）"""
+
+    def _mk(self, model, provider, base_url, enabled=True, priority=0):
+        return ModelProvider(
+            id=model, provider=provider, model=model, base_url=base_url,
+            api_key="", enabled=enabled, priority=priority,
+        )
+
+    def test_migrate_groups_by_provider_preserves_order(self):
+        """按 provider 分组 + 组间最小 priority 升序（保留原全局链）"""
+        e = AIEvaluator()
+        legacy = [
+            self._mk("deepseek-chat", "DeepSeek", "https://api.deepseek.com/v1", priority=0),
+            self._mk("glm-4", "智谱GLM", "https://open.bigmodel.cn/api/paas/v4", priority=1),
+            self._mk("deepseek-v4-pro", "DeepSeek", "https://api.deepseek.com/v1", priority=2),
+        ]
+        vendors = e._migrate_v1_to_v2(legacy)
+        assert [v.vendor_key for v in vendors] == ["deepseek", "zhipu"]
+        ds = vendors[0]
+        assert [m.name for m in ds.models] == ["deepseek-chat", "deepseek-v4-pro"]
+        assert ds.kind == "国内" and ds.locked is True and ds.website != ""
+
+    def test_migrate_base_url_shared_key_collision(self):
+        """同名 base_url 的独立 provider 不得复占目录 key（回归: DeepSeek vs DeepSeek R1）"""
+        e = AIEvaluator()
+        legacy = [
+            self._mk("deepseek-v4-pro", "DeepSeek", "https://api.deepseek.com/v1", priority=0),
+            self._mk("deepseek-reasoner", "DeepSeek R1", "https://api.deepseek.com/v1", priority=1),
+        ]
+        vendors = e._migrate_v1_to_v2(legacy)
+        keys = [v.vendor_key for v in vendors]
+        assert len(keys) == len(set(keys)), f"迁移后 vendor_key 重复: {keys}"
+        by_name = {v.name: v for v in vendors}
+        assert by_name["DeepSeek"].vendor_key == "deepseek"
+        r1 = by_name["DeepSeek R1"]
+        # 碰撞方回退为独立自定义厂商（可删，非目录锁定）
+        assert r1.vendor_key == "deepseek-r1"
+        assert r1.locked is False and r1.kind == "自定义"
+        assert [m.name for m in r1.models] == ["deepseek-reasoner"]
+
+    def test_migrate_slug_collision_gets_suffix(self):
+        """slug 碰撞（同名不同写法、非目录 base_url）追加序号"""
+        e = AIEvaluator()
+        legacy = [
+            self._mk("m1", "DeepSeek-R1", "https://api.example.com/v1", priority=0),
+            self._mk("m2", "DeepSeek R1", "https://api.example.com/v1", priority=1),
+        ]
+        vendors = e._migrate_v1_to_v2(legacy)
+        keys = [v.vendor_key for v in vendors]
+        assert len(keys) == len(set(keys)) == 2
+        assert "deepseek-r1" in keys and "deepseek-r1-2" in keys
+
+    def test_migrate_idempotent_version2(self):
+        """v2 哨兵: 二次加载直接解析不再迁移"""
+        import json, os
+        from paths import DATA_DIR
+        e = AIEvaluator()
+        vendors = e._migrate_v1_to_v2([self._mk("m", "DeepSeek", "https://api.deepseek.com/v1")])
+        payload = {"version": 2, "vendors": [v.to_dict() for v in vendors]}
+        tmp = os.path.join(DATA_DIR, "ai_models_migrate_test.json")
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(payload, f)
+            e._models_file = tmp
+            loaded = e._load_models()
+            assert [v.vendor_key for v in loaded] == ["deepseek"]
+            assert os.path.exists(tmp)  # 不重写盘（v2 哨兵直接解析）
+        finally:
+            os.remove(tmp)
