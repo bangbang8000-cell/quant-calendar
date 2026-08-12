@@ -210,7 +210,7 @@
 - [x] 厂商目录 12 项：国内 7 + CodingPlan 3 + 国外 2；目录为后端唯一事实源（`GET /api/ai/catalog`），不含 api_key
 - [x] 模型名含 `/`（如 `Qwen/Qwen3.5-72B-Instruct`）经 body 传参探测/拉取，不 404
 - [x] 厂商/模型两级 locked 保留；`POST /models/test`（vendor_key+model）、`POST /models/list`（拉取模型名）
-- [x] pytest 全量通过（**267** 用例）；`test_tokens_no_hardcode.py` 绿（新模板零硬编码 hex，全 `var(--...)`）
+- [x] pytest 全量通过（**269** 用例，v3.14.1 评估修复补丁 +2 回归）；`test_tokens_no_hardcode.py` 绿（新模板零硬编码 hex，全 `var(--...)`）
 - [ ] Git commit + tag `v3.14.0`；dev:8001 / ops:8000 两端 `/api/health` 返回 3.14.0
 
 ---
