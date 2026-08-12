@@ -123,12 +123,15 @@ async function testVendorModel(v, m) {
     m._testing = true;
     try {
         const token = localStorage.getItem('quant_token');
-        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-        // body 传参（模型名可含 /）
+        // 必须显式 Content-Type: application/json (缺省 text/plain 会被 FastAPI 422 拒绝)
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        // body 传参（模型名可含 /）+ 内联 base_url/api_key: 未保存厂商也能直接探测
         const res = await fetch('/api/ai/models/test', {
             method: 'POST',
             headers,
-            body: JSON.stringify({ vendor_key: v.vendor_key, model: m.name }),
+            // body 传参（模型名可含 /）+ 内联 base_url/api_key: 未保存厂商也能直接探测
+            body: JSON.stringify({ vendor_key: v.vendor_key, model: m.name, base_url: v.base_url, api_key: v.api_key, timeout: v.timeout }),
         });
         m.testResult = await res.json();
     } catch (e) {
@@ -161,7 +164,8 @@ async function fetchVendorModels(v) {
         const res = await fetch('/api/ai/models/list', {
             method: 'POST',
             headers,
-            body: JSON.stringify({ vendor_key: v.vendor_key }),
+            // 内联 base_url/api_key: 未保存的新厂商也能直接拉取模型列表
+            body: JSON.stringify({ vendor_key: v.vendor_key, base_url: v.base_url, api_key: v.api_key, timeout: v.timeout }),
         });
         const data = await res.json();
         if (data.success && Array.isArray(data.models)) {
