@@ -6,6 +6,16 @@ from unittest.mock import patch, MagicMock
 from ai_evaluator import AIEvaluator, ModelProvider
 
 
+@pytest.fixture
+def isolated_data_dir(tmp_path):
+    """隔离 DATA_DIR 到独立临时目录, 用完恢复 (避免缓存/配置写入污染会话级数据)"""
+    import paths
+    old = paths.DATA_DIR
+    paths.DATA_DIR = str(tmp_path)
+    yield
+    paths.DATA_DIR = old
+
+
 class TestModelProvider:
     """ModelProvider dataclass tests"""
 
@@ -190,3 +200,37 @@ class TestAIEvaluation:
         result = asyncio.run(evaluator.evaluate_stock('000001.SZ', '平安银行', stock_data=sample_data))
         assert 'result' in result
         assert 'total_score' in result['result']
+
+    def test_cache_hit_returns_record_shape(self, isolated_data_dir):
+        """v3.14fix 回归: 缓存命中统一返回 record 形状 (含 result 包装 + stock_code),
+        不再返回扁平 result — 前端弹窗读 aiResult.result.total_score 不再落空"""
+        evaluator = AIEvaluator()
+        evaluator._set_cached('000001.SZ', 'default', {'total_score': 88, 'level': '推荐', 'provider': 'DeepSeek'})
+        rec = asyncio.run(evaluator.evaluate_stock('000001.SZ', '平安银行'))
+        # record 形状
+        assert rec['stock_code'] == '000001.SZ'
+        assert rec['from_cache'] is True
+        assert 'result' in rec
+        assert rec['result']['total_score'] == 88
+        assert rec['result']['level'] == '推荐'
+        assert rec['result']['provider'] == 'DeepSeek'
+        assert rec['model_provider'] == 'DeepSeek'
+
+    def test_batch_evaluate_uniform_shape(self, isolated_data_dir):
+        """v3.14fix 回归: 批量评估统一返回 {stock_code, success, result} —
+        前端批量弹窗依赖 r.success / r.stock_code / r.result, 缓存命中/失败两态一致"""
+        evaluator = AIEvaluator()
+        evaluator._set_cached('000001.SZ', 'default', {'total_score': 88, 'level': '推荐'})
+        evaluator._set_cached('000002.SZ', 'default', {'total_score': 0, 'level': '评估失败'})
+        results = asyncio.run(evaluator.batch_evaluate(['000001.SZ', '000002.SZ'], None, 2, 'default'))
+        assert len(results) == 2
+        # 缓存命中成功项: stock_code + success=True + result 嵌套
+        ok = results[0]
+        assert ok['stock_code'] == '000001.SZ'
+        assert ok['success'] is True
+        assert ok['result']['total_score'] == 88
+        assert ok['from_cache'] is True
+        # 失败项: success=False
+        fail = results[1]
+        assert fail['stock_code'] == '000002.SZ'
+        assert fail['success'] is False

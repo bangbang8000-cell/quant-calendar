@@ -987,10 +987,24 @@ class AIEvaluator:
             market_data = await loop.run_in_executor(None, self._fetch_stock_data, stock_code)
 
         # v3.5.0-T6: 同题缓存 — 同日同策略直接返回缓存结果 (省 LLM 调用)
+        # v3.14fix: 缓存命中统一返回 record 形状 (与全新评估一致), 修复前端读 result.result 落空
         cached = self._get_cached(stock_code, strategy)
         if cached:
+            cached = dict(cached)
             cached["from_cache"] = True
-            return cached
+            return {
+                "id": hashlib.md5(f"{stock_code}{strategy}cached".encode()).hexdigest()[:12],
+                "stock_code": stock_code,
+                "stock_name": stock_name,
+                "evaluate_time": datetime.now().isoformat(),
+                "result": cached,
+                "model_used": None,
+                "model_provider": cached.get("provider", ""),
+                "llm_latency_ms": 0,
+                "llm_raw_response": None,
+                "market_data_snapshot": None,
+                "from_cache": True,
+            }
 
         # 2) 遍历启用模型，按优先级尝试
         enabled_models = self.get_enabled_models()
@@ -1855,14 +1869,28 @@ class AIEvaluator:
     # ─── 批量评估 ───────────────────────────────────────────────
 
     async def batch_evaluate(self, stock_codes: List[str], stock_info_map: Dict = None, max_workers: int = 5, username: str = 'default') -> List[Dict]:
-        """批量并行评估 — 异步版，使用 asyncio.gather 替代 ThreadPoolExecutor"""
+        """批量并行评估 — 异步版，使用 asyncio.gather 替代 ThreadPoolExecutor
+        v3.14fix: 统一返回 {stock_code, success, result, ...} 形状 — 前端批量弹窗依赖
+        r.success / r.stock_code / r.result (缓存命中/全新评估/失败三态一致)"""
         semaphore = asyncio.Semaphore(max_workers)
 
         async def _evaluate_one(code: str) -> Dict:
             async with semaphore:
                 try:
                     name = (stock_info_map or {}).get(code, code)
-                    return await self.evaluate_stock(code, name, None, username)
+                    rec = await self.evaluate_stock(code, name, None, username)
+                    rec = rec if isinstance(rec, dict) else {}
+                    result = rec.get("result", {})
+                    success = result.get("level") not in ("评估失败", "无可用模型")
+                    return {
+                        "stock_code": rec.get("stock_code", code),
+                        "success": success,
+                        "result": result,
+                        "model_used": rec.get("model_used"),
+                        "model_provider": rec.get("model_provider"),
+                        "llm_latency_ms": rec.get("llm_latency_ms"),
+                        "from_cache": bool(rec.get("from_cache")),
+                    }
                 except Exception as e:
                     logger.warning(f"批量评估 {code} 失败: {e}")
                     return {"stock_code": code, "success": False, "error": str(e)}
