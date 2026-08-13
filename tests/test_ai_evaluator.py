@@ -234,3 +234,72 @@ class TestAIEvaluation:
         fail = results[1]
         assert fail['stock_code'] == '000002.SZ'
         assert fail['success'] is False
+
+
+class TestV3142Regression:
+    """v3.14.2 回归测试: 推理模型 reasoning_content 兜底 + 股票名解析"""
+
+    @patch('ai_evaluator.requests.post')
+    def test_call_llm_reasoning_content_fallback(self, mock_post, sample_stock_data):
+        """推理模型 (deepseek-v4-flash/pro) content 为空时, 从 reasoning_content 提取 JSON"""
+        reasoning_json = json.dumps({"total_score": 82, "level": "推荐"})
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "choices": [{"message": {"content": "", "reasoning_content": f"先思考… {reasoning_json}"}}]
+        }
+        mock_post.return_value = mock_resp
+        model = ModelProvider(id='m', provider='DeepSeek', model='deepseek-v4-flash',
+                              base_url='https://api.deepseek.com/v1', api_key='sk-test')
+        evaluator = AIEvaluator()
+        parsed, raw = evaluator._call_llm(model, '000001.SZ', '平安银行', sample_stock_data)
+        assert parsed['total_score'] == 82
+        assert parsed['level'] == '推荐'
+        assert parsed['provider'] == 'DeepSeek'  # provider 注入
+        assert reasoning_json in raw
+
+    @patch('ai_evaluator.requests.post')
+    def test_call_llm_reasoning_content_no_json_raises(self, mock_post, sample_stock_data):
+        """content 空且 reasoning_content 无 JSON → 明确报错 (不再静默返回空串)"""
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "choices": [{"message": {"content": "", "reasoning_content": "我无法给出答案"}}]
+        }
+        mock_post.return_value = mock_resp
+        model = ModelProvider(id='m', provider='DeepSeek', model='deepseek-v4-flash',
+                              base_url='https://api.deepseek.com/v1', api_key='sk-test')
+        evaluator = AIEvaluator()
+        with pytest.raises(ValueError, match="无法解析为 JSON"):
+            evaluator._call_llm(model, '000001.SZ', '平安银行', sample_stock_data)
+
+    def test_resolve_stock_name(self):
+        """_resolve_stock_name: 真实名保留 / 空名解析 / ==代码解析 / 裸代码后缀推断"""
+        evaluator = AIEvaluator()
+        # 传入真实中文名 → 保留
+        assert evaluator._resolve_stock_name('600085.SH', '同仁堂') == '同仁堂'
+        # 空名 → stock_manager 解析
+        assert evaluator._resolve_stock_name('600085.SH', '') == '同仁堂'
+        # 传入名 == 代码 → 解析
+        assert evaluator._resolve_stock_name('600085.SH', '600085.SH') == '同仁堂'
+        # 裸代码(无后缀) → 补 .SZ/.SH 解析
+        assert evaluator._resolve_stock_name('000002', '') == '万科A'
+        # 无法解析 → 返回原代码
+        assert evaluator._resolve_stock_name('999999.XY', '') == '999999.XY'
+
+    def test_batch_evaluate_resolves_names(self, isolated_data_dir):
+        """批量评估: 缺失名称经 _resolve_stock_name 解析 (含裸代码) 后传给 evaluate_stock"""
+        evaluator = AIEvaluator()
+        seen = {}
+
+        async def fake_evaluate(code, name, stock_data, username, strategy='default'):
+            seen[code] = name
+            return {"stock_code": code, "result": {"level": "推荐", "total_score": 88}}
+
+        with patch.object(AIEvaluator, 'evaluate_stock', side_effect=fake_evaluate):
+            results = asyncio.run(evaluator.batch_evaluate(['600085.SH', '000002'], None, 2, 'default'))
+
+        assert seen['600085.SH'] == '同仁堂'
+        assert seen['000002'] == '万科A'
+        assert results[0]['success'] is True
+        assert results[0]['result']['total_score'] == 88

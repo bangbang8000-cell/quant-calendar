@@ -971,6 +971,30 @@ class AIEvaluator:
 
     # ─── 评估入口 ───────────────────────────────────────────────
 
+    @staticmethod
+    def _resolve_stock_name(stock_code: str, stock_name: str = "") -> str:
+        """解析股票中文名 — 传入名缺失或 == 代码时, 用 stock_manager 解析 (v3.14.2)
+
+        修复"评估历史只有代码没名字": 批量/自选只传代码时也能落真实名称。
+        裸代码(无 .SZ/.SH 后缀)时尝试补后缀解析 (旧历史数据常见)。
+        """
+        if stock_name and stock_name.strip() and stock_name.strip() != stock_code:
+            return stock_name.strip()
+        try:
+            from stock_info import stock_manager
+            resolved = stock_manager.get_name(stock_code)
+            if resolved and resolved != stock_code:
+                return resolved
+            if "." not in stock_code:
+                for suffix in (".SZ", ".SH"):
+                    cand = stock_code + suffix
+                    resolved = stock_manager.get_name(cand)
+                    if resolved and resolved != cand:
+                        return resolved
+        except Exception:
+            logger.debug(f"stock_manager 解析 {stock_code} 名称失败", exc_info=True)
+        return stock_name or stock_code
+
     async def evaluate_stock(self, stock_code: str, stock_name: str, stock_data: Dict = None, username: str = 'default', strategy: str = 'default') -> Dict:
         """
         评估单只股票 — 串行遍历启用模型，成功即返回；全部失败报错
@@ -979,6 +1003,8 @@ class AIEvaluator:
         strategy: 'default' | 'trend' | 'value' | 'short_term'
         """
         loop = asyncio.get_event_loop()
+        # v3.14.2: 名称兜底 — 传入空/代码时解析真实中文名 (自选/批量常见)
+        stock_name = self._resolve_stock_name(stock_code, stock_name)
 
         # 1) 获取真实数据 (v3.3.0: 支持外部传入 stock_data 跳过数据获取, 便于测试)
         if stock_data is not None:
@@ -1168,8 +1194,25 @@ class AIEvaluator:
         resp = requests.post(endpoint, headers=headers, json=payload, timeout=model.timeout)
         resp.raise_for_status()
         result = resp.json()
-        content = result["choices"][0]["message"]["content"]
+        message = result["choices"][0]["message"]
+        content = message.get("content") or ""
         raw_response = content
+
+        # v3.14.2: 推理型模型 (deepseek-v4-flash/pro 等) 的最终答案可能不在 content 而在 reasoning_content,
+        # 且 max_tokens 偏小时 content 常为空 → 从 reasoning_content 提取 JSON 兜底
+        if not content.strip():
+            reasoning = message.get("reasoning_content") or ""
+            raw_response = reasoning
+            json_match = re.search(r'\{.*\}', reasoning, re.DOTALL)
+            if json_match:
+                try:
+                    llm_result = json.loads(json_match.group())
+                    if "provider" not in llm_result:
+                        llm_result["provider"] = model.provider
+                    return llm_result, raw_response
+                except json.JSONDecodeError:
+                    pass
+            raise ValueError(f"LLM 返回无法解析为 JSON: {reasoning[:200]}")
 
         # 解析 JSON 响应
         json_match = re.search(r'\{.*\}', content, re.DOTALL)
@@ -1877,7 +1920,8 @@ class AIEvaluator:
         async def _evaluate_one(code: str) -> Dict:
             async with semaphore:
                 try:
-                    name = (stock_info_map or {}).get(code, code)
+                    # v3.14.2: 名称兜底 — stock_info_map 缺失/无名字时经 stock_manager 解析
+                    name = self._resolve_stock_name(code, (stock_info_map or {}).get(code, ""))
                     rec = await self.evaluate_stock(code, name, None, username)
                     rec = rec if isinstance(rec, dict) else {}
                     result = rec.get("result", {})
