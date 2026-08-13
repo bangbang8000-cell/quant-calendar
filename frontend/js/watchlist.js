@@ -16,7 +16,7 @@
       const { ref, computed, watch } = Vue;
       const { currentUser, selectedDate, stockDetail, stockDetailTab, stockDetailVisible,
                stockKlineLoaded, viewCache, animateScoreEntrance, loadStockKline, refreshStockScore, disposeStockKline,
-               aiHistory, aiLoading, aiEvalStage, aiResult, autoEvaluateConfig, autoEvaluateScope,
+               aiHistory, aiLoading, aiEvalStage, aiEvalElapsed, aiEvalError, aiResult, autoEvaluateConfig, autoEvaluateScope,
                batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses,
                batchResults, batchEvalErrors, expandedDates, expandedStocks, savingConfig, selectedHistoryIds,
                selectedWatchlistCodes, showAutoEvaluateSettings, showBatchEvaluate } = deps;
@@ -89,18 +89,14 @@ async function doAiEvaluate() {
     if (!stockDetail.value) return;
     aiLoading.value = true;
     aiResult.value = null;
-    
-    // 阶段动画 — 模拟前后端分离的进度
-    const STAGE_DELAY = 1800;  // ms per stage
-    
+    aiEvalError.value = '';
+    // v3.15: 诚实进度 — 移除假阶段定时器, 阶段文案与真实 await 联动 + 实时已用秒数
     aiEvalStage.value = 'fetching';
-    const stageTimer1 = setTimeout(() => {
-        if (aiLoading.value) aiEvalStage.value = 'calculating';
-    }, STAGE_DELAY);
-    const stageTimer2 = setTimeout(() => {
-        if (aiLoading.value) aiEvalStage.value = 'analyzing';
-    }, STAGE_DELAY * 2);
-    
+    aiEvalElapsed.value = 0;
+    const t0 = Date.now();
+    const elapsedTimer = setInterval(() => {
+        if (aiLoading.value) aiEvalElapsed.value = Math.round((Date.now() - t0) / 1000);
+    }, 500);
     try {
         const token = localStorage.getItem('quant_token');
         const res = await fetch('/api/ai/evaluate', {
@@ -112,21 +108,32 @@ async function doAiEvaluate() {
                 strategy: evalStrategy.value
             })
         });
+        aiEvalStage.value = 'calculating';  // 响应已到达, 解析中
         const data = await res.json();
+        aiEvalStage.value = 'analyzing';  // 整理结果中
         if (data.success) {
+            await nextTick();
             aiResult.value = data.data;
             stockDetailTab.value = 'ai';  // auto-switch to AI tab
             loadAiHistory();
         } else {
-            ElementPlus.ElMessage.error(data.message || '评估失败');
+            aiEvalError.value = data.message || '评估失败';
+            ElementPlus.ElMessage.error(aiEvalError.value);
         }
     } catch (e) {
-        ElementPlus.ElMessage.error('评估失败');
+        aiEvalError.value = (e && e.message && !String(e.message).includes('Failed to fetch'))
+            ? e.message : '网络异常或后端不可用，评估失败';
+        ElementPlus.ElMessage.error(aiEvalError.value);
     } finally {
-        clearTimeout(stageTimer1);
-        clearTimeout(stageTimer2);
+        clearInterval(elapsedTimer);
         aiLoading.value = false;
-        aiEvalStage.value = '';
+        aiEvalElapsed.value = 0;
+        if (aiEvalError.value) {
+            aiEvalStage.value = '';
+        } else {
+            aiEvalStage.value = 'done';  // 完成即跳 done, 短暂停留后复位
+            setTimeout(() => { if (aiEvalStage.value === 'done') aiEvalStage.value = ''; }, 800);
+        }
     }
 }
 
@@ -423,6 +430,8 @@ async function watchlistEvaluate(code, name) {
     // v1.10: 始终触发新评估，弹窗展示完整结果
     aiLoading.value = true;
     aiResult.value = null;
+    aiEvalError.value = '';
+    aiEvalStage.value = 'fetching';
     stockKlineLoaded.value = false;
     disposeStockKline();
     const today = new Date().toISOString().split('T')[0];
@@ -449,12 +458,15 @@ async function watchlistEvaluate(code, name) {
             aiResult.value = evalData.data;
             loadAiHistory();
         } else {
-            ElementPlus.ElMessage.error(evalData.message || '评估失败');
+            aiEvalError.value = evalData.message || '评估失败';
+            ElementPlus.ElMessage.error(aiEvalError.value);
         }
     } catch(e) {
-        ElementPlus.ElMessage.error('评估失败');
+        aiEvalError.value = '网络异常或后端不可用，评估失败';
+        ElementPlus.ElMessage.error(aiEvalError.value);
     } finally {
         aiLoading.value = false;
+        aiEvalStage.value = '';
     }
     // 加载K线
     setTimeout(async () => { await loadStockKline('daily'); refreshStockScore(); }, 500);
@@ -639,6 +651,8 @@ async function quickEvaluate() {
     if (!stock) return;
     aiLoading.value = true;
     aiResult.value = null;
+    aiEvalError.value = '';
+    aiEvalStage.value = 'fetching';
     try {
         stockDetail.value = { stock: stock.code, name: stock.name, total_days: 0 };
         stockDetailVisible.value = true;
@@ -657,12 +671,15 @@ async function quickEvaluate() {
             loadAiHistory();
             quickEvalStock.value = '';
         } else {
-            ElementPlus.ElMessage.error(data.message || '评估失败');
+            aiEvalError.value = data.message || '评估失败';
+            ElementPlus.ElMessage.error(aiEvalError.value);
         }
     } catch (e) {
-        ElementPlus.ElMessage.error('评估失败');
+        aiEvalError.value = '网络异常或后端不可用，评估失败';
+        ElementPlus.ElMessage.error(aiEvalError.value);
     } finally {
         aiLoading.value = false;
+        aiEvalStage.value = '';
     }
 }
 
