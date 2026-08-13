@@ -270,6 +270,7 @@ const batchCompleted = ref(0);
 const batchCurrent = ref('');
 const batchStatuses = ref({});
 const batchResults = ref({});  // v1.10: 批量结果详情
+const batchEvalErrors = ref({});  // v3.15: 批量评估失败原因 (code → error)
 const aiConfig = ref({
     provider: 'codingplan',
     apiKey: '',
@@ -423,7 +424,7 @@ function updateChecklist(result) {
         addVendorFromCatalog, addCustomVendor, addVendorModel,
         removeVendorModel, removeVendor, autoEvaluateConfig,
         aiLoading, aiEvalStage, showBatchEvaluate, batchStocks, batchRunning,
-        batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults,
+        batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults, batchEvalErrors,
         aiConfig, selectedPreset, providerInfo, aiPresets,
         applyPreset, onProviderChange,
         // v3.11: 数据加载域（原 app-logic 数据加载段并入）

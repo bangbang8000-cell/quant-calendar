@@ -18,7 +18,7 @@
                stockKlineLoaded, viewCache, animateScoreEntrance, loadStockKline, refreshStockScore, disposeStockKline,
                aiHistory, aiLoading, aiEvalStage, aiResult, autoEvaluateConfig, autoEvaluateScope,
                batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses,
-               batchResults, expandedDates, expandedStocks, savingConfig, selectedHistoryIds,
+               batchResults, batchEvalErrors, expandedDates, expandedStocks, savingConfig, selectedHistoryIds,
                selectedWatchlistCodes, showAutoEvaluateSettings, showBatchEvaluate } = deps;
 
 const quickEvalStock = ref('');  // v1.10: 快捷评估下拉
@@ -797,73 +797,132 @@ async function doBatchEvaluate() {
     }
     const stockCodes = batchStocks.value.split(/[,，\s]+/).filter(s => s.trim());
     if (stockCodes.length === 0) return;
-    
+
     batchRunning.value = true;
     batchTotal.value = stockCodes.length;
     batchCompleted.value = 0;
     batchCurrent.value = '';
     batchStatuses.value = {};
     batchResults.value = {};
+    batchEvalErrors.value = {};
     stockCodes.forEach(c => { batchStatuses.value[c] = 'pending'; batchResults.value[c] = null; });
-    
+
     const token = localStorage.getItem('quant_token');
-    // v1.10: 使用后端批量API并发评估
+    const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+
+    // v3.15: SSE 流式 — 后端逐只完成后实时推送, 进度条真实推进 (替代一次性响应 0→N 瞬跳)
+    let successCount = 0, failCount = 0, streamUsed = false;
     try {
-        const res = await fetch('/api/ai/batch-evaluate', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`},
-            body: JSON.stringify({ stock_codes: stockCodes })
+        const res = await fetch('/api/ai/batch-evaluate/stream', {
+            method: 'POST', headers, body: JSON.stringify({ stock_codes: stockCodes })
         });
-        const data = await res.json();
-        if (data.success && data.data) {
-            for (const r of data.data) {
-                batchCompleted.value++;
-                batchCurrent.value = r.stock_code;
-                if (r.success) {
-                    batchStatuses.value[r.stock_code] = 'success';
-                    batchResults.value[r.stock_code] = r;
-                } else {
-                    batchStatuses.value[r.stock_code] = 'error';
+        if (res.ok && res.body) {
+            streamUsed = true;
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buf = '', done = false;
+            while (!done) {
+                const { value, done: rd } = await reader.read();
+                done = rd;
+                buf += decoder.decode(value || new Uint8Array(), { stream: !done });
+                let idx;
+                while ((idx = buf.indexOf('\n\n')) >= 0) {
+                    const chunk = buf.slice(0, idx);
+                    buf = buf.slice(idx + 2);
+                    const line = chunk.split('\n').find(l => l.startsWith('data: '));
+                    if (!line) continue;
+                    let evt;
+                    try { evt = JSON.parse(line.slice(6)); } catch { continue; }
+                    if (evt.type === 'start') {
+                        if (evt.total) batchTotal.value = evt.total;
+                    } else if (evt.type === 'item') {
+                        batchCompleted.value++;
+                        batchCurrent.value = evt.stock_code;
+                        if (evt.success) {
+                            batchStatuses.value[evt.stock_code] = 'success';
+                            batchResults.value[evt.stock_code] = evt;
+                            successCount++;
+                        } else {
+                            batchStatuses.value[evt.stock_code] = 'error';
+                            batchEvalErrors.value[evt.stock_code] = evt.error || '评估失败';
+                            failCount++;
+                        }
+                    } else if (evt.type === 'done') {
+                        if (typeof evt.success === 'number') successCount = evt.success;
+                        if (typeof evt.fail === 'number') failCount = evt.fail;
+                    }
                 }
             }
-        } else {
-            // 降级：单只逐个评估
-            for (const code of stockCodes) {
-                batchCurrent.value = code;
-                batchStatuses.value[code] = 'running';
-                try {
-                    const sr = await fetch('/api/ai/evaluate', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`},
-                        body: JSON.stringify({ stock_code: code.trim(), stock_name: code.trim() })
-                    });
-                    const sd = await sr.json();
-                    if (sd.success) {
-                        batchStatuses.value[code] = 'success';
-                        batchResults.value[code] = sd.data;
-                    } else {
-                        batchStatuses.value[code] = 'error';
-                    }
-                } catch (e) {
-                    batchStatuses.value[code] = 'error';
+            // 尾部残留缓冲 (末次 chunk 可能无 \n\n 结尾)
+            if (buf.trim()) {
+                const line = buf.split('\n').find(l => l.startsWith('data: '));
+                if (line) {
+                    try {
+                        const evt = JSON.parse(line.slice(6));
+                        if (evt.type === 'item') {
+                            batchCompleted.value++;
+                            batchCurrent.value = evt.stock_code;
+                            if (evt.success) {
+                                batchStatuses.value[evt.stock_code] = 'success';
+                                batchResults.value[evt.stock_code] = evt;
+                                successCount++;
+                            } else {
+                                batchStatuses.value[evt.stock_code] = 'error';
+                                batchEvalErrors.value[evt.stock_code] = evt.error || '评估失败';
+                                failCount++;
+                            }
+                        } else if (evt.type === 'done') {
+                            if (typeof evt.success === 'number') successCount = evt.success;
+                            if (typeof evt.fail === 'number') failCount = evt.fail;
+                        }
+                    } catch { }
                 }
-                batchCompleted.value++;
             }
         }
     } catch (e) {
-        // 网络失败：标记全部为错误
-        stockCodes.forEach(c => {
-            batchStatuses.value[c] = 'error';
-            batchCompleted.value++;
-        });
+        streamUsed = false;
     }
-    
+
+    // SSE 不可用/失败 → 降级: 单只逐个评估 (串行), 保留失败原因 (v3.15)
+    if (!streamUsed) {
+        successCount = 0; failCount = 0;
+        batchCompleted.value = 0;
+        for (const code of stockCodes) {
+            batchCurrent.value = code;
+            batchStatuses.value[code] = 'running';
+            try {
+                const sr = await fetch('/api/ai/evaluate', {
+                    method: 'POST', headers,
+                    body: JSON.stringify({ stock_code: code.trim(), stock_name: code.trim() })
+                });
+                const sd = await sr.json();
+                if (sd.success) {
+                    batchStatuses.value[code] = 'success';
+                    batchResults.value[code] = sd.data;
+                    successCount++;
+                } else {
+                    batchStatuses.value[code] = 'error';
+                    batchEvalErrors.value[code] = (sd.message && sd.message !== 'success') ? sd.message : '评估失败';
+                    failCount++;
+                }
+            } catch (e) {
+                batchStatuses.value[code] = 'error';
+                batchEvalErrors.value[code] = '网络错误: ' + (e && e.message ? e.message : e);
+                failCount++;
+            }
+            batchCompleted.value++;
+        }
+    }
+
     batchCurrent.value = '';
     await loadAiHistory();
-    
-    const successCount = Object.values(batchStatuses.value).filter(s => s === 'success').length;
+    const total = stockCodes.length;
     setTimeout(() => {
-        ElementPlus.ElMessage.success(`评估完成 ${successCount}/${stockCodes.length}`);
+        if (failCount === 0) {
+            ElementPlus.ElMessage.success(`评估完成 成功 ${successCount}/${total}`);
+        } else {
+            ElementPlus.ElMessage.warning(`评估完成 成功 ${successCount}/${total} · 失败 ${failCount}`);
+        }
         batchRunning.value = false;
     }, 500);
 }
