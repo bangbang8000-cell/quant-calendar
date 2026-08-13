@@ -21,6 +21,10 @@
                batchResults, batchEvalErrors, expandedDates, expandedStocks, savingConfig, selectedHistoryIds,
                selectedWatchlistCodes, showAutoEvaluateSettings, showBatchEvaluate } = deps;
 
+// v3.15 (15.4): 运行时读 CSS 令牌 — ECharts canvas 无法解析 var(), 令牌优先字面量兜底
+// qc-allow-hardcode: 以下 #hex 为显式运行时兜底, 非静态硬编码
+const getCSSVar = (n) => (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim();
+
 const quickEvalStock = ref('');  // v1.10: 快捷评估下拉
 const evalStrategy = ref('default');  // v1.10: 评估策略
 const watchlistSort = ref('default');  // v1.10: 自选排序
@@ -633,8 +637,8 @@ const scoreDistribution = computed(() => {
     if (total === 0) return [];
     const bins = [
         { label: '90+', min: 90, max: 100, color: 'var(--el-success)' },
-        { label: '80-89', min: 80, max: 89, color: '#67c23a' },
-        { label: '70-79', min: 70, max: 79, color: '#b3e19d' },
+        { label: '80-89', min: 80, max: 89, color: 'var(--color-success)' },
+        { label: '70-79', min: 70, max: 79, color: 'color-mix(in srgb, var(--color-success) 55%, var(--bg-card))' },
         { label: '60-69', min: 60, max: 69, color: 'var(--el-warning)' },
         { label: '<60', min: 0, max: 59, color: 'var(--el-danger)' },
     ];
@@ -740,8 +744,10 @@ function toggleSelectStock(code) {
 
 // v3.7.14: 评估历史趋势图
 const _trendChartCache = {};
+const _trendChartData = {};  // v3.15: 主题重绘数据缓存 (code → {el, records})
 function registerTrendChart(el, code, records) {
     if (!el) return; // dispose
+    if (records) _trendChartData[code] = { el, records };
     if (_trendChartCache[code] === el) return; // same element
     // dispose old instance if exists
     Object.keys(_trendChartCache).forEach(key => {
@@ -754,32 +760,58 @@ function registerTrendChart(el, code, records) {
     const dates = sorted.map(r => (r.evaluate_time || '').split('T')[0]);
     const scores = sorted.map(r => r.result?.total_score ?? null);
     const levels = sorted.map(r => r.result?.level ?? '');
+    // v3.15: 主题感知色 — 渲染时读令牌, 暗色下轴/文字不糊
+    // qc-allow-hardcode: 下方 #hex 为 ECharts 运行时兜底字面量
+    const themeColors = {
+        primary: getCSSVar('--primary-color') || '#2563eb',
+        textPrimary: getCSSVar('--text-primary') || '#1f2937',
+        textSecondary: getCSSVar('--text-secondary') || '#6b7280',
+        border: getCSSVar('--border-light') || '#e5e7eb',
+        up: getCSSVar('--color-success') || '#67c23a',
+        down: getCSSVar('--color-danger') || '#f56c6c',
+    };
     // find significant changes (>20 pts between consecutive evals)
     const markPoints = [];
     for (let i = 1; i < scores.length; i++) {
         if (scores[i] != null && scores[i - 1] != null && Math.abs(scores[i] - scores[i - 1]) >= 15) {
-            markPoints.push({ name: '大幅变化', coord: [dates[i], scores[i]], value: (scores[i] - scores[i - 1] > 0 ? '↑' : '↓') + Math.abs(scores[i] - scores[i - 1]), symbol: 'pin', symbolSize: 32, itemStyle: { color: scores[i] - scores[i - 1] > 0 ? '#67c23a' : '#f56c6c' } });
+            markPoints.push({ name: '大幅变化', coord: [dates[i], scores[i]], value: (scores[i] - scores[i - 1] > 0 ? '↑' : '↓') + Math.abs(scores[i] - scores[i - 1]), symbol: 'pin', symbolSize: 32, itemStyle: { color: scores[i] - scores[i - 1] > 0 ? themeColors.up : themeColors.down } });
         }
     }
     const chart = echarts.init(el);
     chart.setOption({
-        tooltip: { trigger: 'axis', formatter: function (params) {
+        tooltip: { trigger: 'axis', backgroundColor: getCSSVar('--bg-card') || '#ffffff', borderColor: themeColors.border, textStyle: { color: themeColors.textPrimary }, formatter: function (params) {
             const idx = params[0]?.dataIndex;
             const level = idx != null ? levels[idx] : '';
             return dates[idx] + '<br/>得分: ' + scores[idx] + (level ? ' (' + level + ')' : '');
         }},
         grid: { left: 40, right: 16, top: 16, bottom: 24 },
-        xAxis: { type: 'category', data: dates, axisLabel: { fontSize: 10, rotate: 30 }, boundaryGap: false },
-        yAxis: { type: 'value', min: 0, max: 100, axisLabel: { fontSize: 10 } },
+        xAxis: { type: 'category', data: dates, axisLabel: { fontSize: 10, rotate: 30, color: themeColors.textSecondary }, axisLine: { lineStyle: { color: themeColors.border } }, boundaryGap: false },
+        yAxis: { type: 'value', min: 0, max: 100, axisLabel: { fontSize: 10, color: themeColors.textSecondary }, splitLine: { lineStyle: { color: themeColors.border } } },
         series: [{
             data: scores, type: 'line', smooth: true,
-            lineStyle: { color: '#409EFF', width: 2 },
-            itemStyle: { color: '#409EFF' },
-            areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(64,158,255,0.3)' }, { offset: 1, color: 'rgba(64,158,255,0.02)' }]) },
+            lineStyle: { color: themeColors.primary, width: 2 },
+            itemStyle: { color: themeColors.primary },
+            areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: getCSSVar('--primary-rgb') ? 'rgba(' + getCSSVar('--primary-rgb') + ',0.3)' : 'rgba(64,158,255,0.3)' }, { offset: 1, color: getCSSVar('--primary-rgb') ? 'rgba(' + getCSSVar('--primary-rgb') + ',0.02)' : 'rgba(64,158,255,0.02)' }]) },
             markPoint: markPoints.length > 0 ? { data: markPoints } : undefined,
         }],
     });
     _trendChartCache[code] = chart;
+}
+// v3.15 (15.4): 趋势图随主题重绘 — dispose 后按缓存数据重建
+function _refreshTrendCharts() {
+    Object.keys(_trendChartData).forEach(code => {
+        const entry = _trendChartData[code];
+        if (!entry || !entry.el) return;
+        if (_trendChartCache[code]) {
+            try { _trendChartCache[code].dispose(); } catch (e) { /* ignore */ }
+            delete _trendChartCache[code];
+        }
+        registerTrendChart(entry.el, code, entry.records);
+    });
+}
+if (window.__quantModules && window.__quantModules.echartsTheme && !window.__quantModules.echartsTheme.__watchlistTrendRegistered) {
+    window.__quantModules.echartsTheme.__watchlistTrendRegistered = true;
+    window.__quantModules.echartsTheme.registerChart(_refreshTrendCharts);
 }
 
 async function viewAiResult(item) {
