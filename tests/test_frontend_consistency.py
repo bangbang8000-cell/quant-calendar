@@ -18,6 +18,14 @@ def _read(rel: str) -> str:
         return f.read()
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _read_backend(rel: str) -> str:
+    with open(os.path.join(ROOT, "backend", rel.replace("/", os.sep)), encoding="utf-8") as f:
+        return f.read()
+
+
 def _extract_qcstate_keys(src: str) -> list:
     """提取 qcState 对象字面量的全部键（支持一行多键与 saveAiModels: saveAiVendors 别名）"""
     m = re.search(r"const qcState = \{([\s\S]*?)\n\s*\};[\s\S]*?return qcState", src)
@@ -46,9 +54,9 @@ def test_qcstate_no_duplicate_keys():
 
 
 def test_qcstate_key_count_stable():
-    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 417（16.6 +2, 16.7 +5: isOnline/aiHistoryLoading/aiHistoryError/chatHistoryLoading/chatHistoryError）"""
+    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 418（16.6 +2, 16.7 +5, 16.10-fix +1: stockDetailLoading）"""
     keys = _extract_qcstate_keys(_read("js/app-logic.js"))
-    assert len(set(keys)) == 417, f"qcState 唯一键数异常: {len(set(keys))} (期望 417)"
+    assert len(set(keys)) == 418, f"qcState 唯一键数异常: {len(set(keys))} (期望 418)"
 
 
 def test_watch_currentpage_single():
@@ -358,3 +366,36 @@ def test_history_record_script_loaded():
     assert "components/history-record.js" in idx, "index.html 应加载 history-record.js"
     assert idx.index("history-record.js") < idx.index("app-logic.js"), \
         "history-record.js 应早于 app-logic.js 加载"
+
+
+# ─── v3.16 (16.10-fix / 详情弹窗性能优化) 回归 ──────────────────────────
+
+def test_stock_detail_immediate_open():
+    """16.10-fix: 点击股票立即弹窗（加载态），数据异步填充，不被行情接口阻塞"""
+    app = _read("js/app-logic.js")
+    seg = app[app.index("async function showStockDetail"):]
+    seg = seg[:seg.index("// v3.16 (16.6): 详情弹窗关闭后焦点归还触发器")]
+    # 弹窗显示须在 await fetch 之前
+    open_pos = seg.index("stockDetailVisible.value = true")
+    fetch_pos = seg.index("await fetch(`/api/calendar/stock/")
+    assert open_pos < fetch_pos, "showStockDetail 应先弹窗再拉数据"
+    assert "stockDetailLoading" in seg, "showStockDetail 应维护加载态"
+    assert "stockDetailLoading.value = true" in seg, "应置加载态"
+    assert "stockDetailLoading.value = false" in seg, "应结束加载态"
+    # 弹窗组件应含加载态视图
+    sd = _read("js/components/dialogs/stock-detail.js")
+    assert "正在加载股票详情" in sd, "弹窗应显示加载态视图"
+    # 自选入口同样立即弹窗
+    wl = _read("js/watchlist.js")
+    assert wl.index("stockDetailVisible.value = true") < wl.index("await fetch(`/api/calendar/stock/"), \
+        "showStockKline 应先弹窗再拉数据"
+
+
+def test_quote_data_backend_cache():
+    """16.10-fix: 后端行情/均线接口应带 TTL 缓存（避免重复拉 tushare 阻塞）"""
+    src = _read_backend("stock_info.py")
+    assert "QUOTE_CACHE_TTL" in src, "StockInfoManager 应定义缓存 TTL"
+    assert "self._quote_cache" in src, "应初始化行情缓存"
+    assert "def _cache_get" in src and "def _cache_set" in src, "应有缓存读写"
+    assert "f\"daily|{ts_code}|{trade_date}\"" in src, "get_daily_data 应按股+日缓存"
+    assert "f\"ma|{ts_code}|{end_date}|{days}\"" in src, "get_ma_data 应按股+日+周期缓存"

@@ -56,6 +56,7 @@
 | 16.8 | 池信号并发 + 问股历史惰性加载 + 研究页占位处理 | FR-3.16.6 | `frontend/js/ai.js`, `ai-chat.js`, `components/research-page.js` | 3h | 大池提速且可取消；历史首屏无 N 连发 | ✅ |
 | 16.9 | 登录页品牌化 + ai-page 聚合模板去重 + inline style 治理 | FR-3.16.7 | `frontend/index.html`, `components/ai-page.js`, `components/system-page.js`, `css/*.css` | 4h | 7 主题无回归；重复模板收敛；TC-11.9 绿 | ✅ |
 | 16.10 | 质量护栏：一致性/无障碍回归测试 + 视觉回归基线更新 | FR-3.16.8 | `tests/test_frontend_consistency.py`(新), `tests/test_theme_walkthrough.py`, `tests/e2e/*` | 2h | 新增用例全绿；视觉回归报告无异常 | ✅ |
+| 16.10-fix | 股票详情弹窗性能优化：点击立即弹窗(加载态)+后端行情/均线 TTL 缓存 | FR-3.16.9 | `app-logic.js`, `watchlist.js`, `dialogs/stock-detail.js`, `backend/stock_info.py` | 2h | 弹窗即时出现；同股同日二次请求走缓存 | ✅ |
 
 ### 4.2 任务依赖与并行
 

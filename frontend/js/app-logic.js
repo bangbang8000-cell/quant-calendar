@@ -909,8 +909,10 @@ const allMenuDefs = [
                 // ===== v3.11(11.3): AI 问股域 — 逻辑移至 js/ai-chat.js 模块 =====
                 // stockDetail* 为共享状态（前置，供 ai-chat 域 deps 与后续 K线/评分/自选段引用）
                 const stockDetailVisible = ref(false);
-                const stockDetailTab = ref('kline');  // 'kline' | 'ai'
+                const stockDetailTab = ref('kline');  // 'kline' | 'ai' | 'chat'
                 const stockDetail = ref(null);
+                // v3.16 (16.10-fix): 详情数据加载态 — 弹窗立即打开，数据异步填充
+                const stockDetailLoading = ref(false);
                 const __aiChatDomain = (window.__quantModules && window.__quantModules['ai-chat'])
                     ? window.__quantModules['ai-chat'].create({ stockKlineLoaded, stockDetailVisible, stockDetailTab, stockDetail, disposeStockKline })
                     : {};
@@ -1462,26 +1464,33 @@ const allMenuDefs = [
 
                 async function showStockDetail(stockCode) {
                     rememberDialogTrigger(); // v3.16 (16.6): 记录打开前焦点，关闭后归还
+                    // v3.16 (16.10-fix): 立即弹窗（加载态），数据异步填充 —
+                    // 原实现先 await 行情接口（tushare 同步拉取可长达 10s）再弹窗，导致点击后迟迟无响应
+                    aiResult.value = null;
+                    currentKlinePeriod.value = 'daily';
+                    stockKlineLoaded.value = false;
+                    stockDetailTab.value = 'kline';
+                    stockDetail.value = null;
+                    stockDetailLoading.value = true;
+                    // 先销毁旧图表（实例生命周期下沉 charts.js）
+                    window.__quantModules.charts.disposeKline('stockKlineChart');
+                    stockDetailVisible.value = true;
+                    nextTick(() => animateScoreEntrance());
                     try {
                         const res = await fetch(`/api/calendar/stock/${stockCode}?date=${selectedDate.value}`);
                         stockDetail.value = await res.json();
-                        aiResult.value = null;
-                        currentKlinePeriod.value = 'daily';
-                        stockKlineLoaded.value = false;
-                        stockDetailTab.value = 'kline';
-                        // 先销毁旧图表（实例生命周期下沉 charts.js）
-                        window.__quantModules.charts.disposeKline('stockKlineChart');
-                        stockDetailVisible.value = true;
-                        nextTick(() => animateScoreEntrance());
-                        // 弹窗打开后加载K线
-                        setTimeout(async () => {
-                            await loadStockKline('daily');
-                            refreshStockScore();
-                        }, 500);
-                        loadLastEvaluation(stockCode);
                     } catch (e) {
                         ElementPlus.ElMessage.error('加载失败');
+                        stockDetail.value = { stock: stockCode, name: '', total_days: 0 };
+                    } finally {
+                        stockDetailLoading.value = false;
                     }
+                    // 数据就绪后加载K线
+                    setTimeout(async () => {
+                        await loadStockKline('daily');
+                        refreshStockScore();
+                    }, 500);
+                    loadLastEvaluation(stockCode);
                 }
                 // v3.16 (16.6): 详情弹窗关闭后焦点归还触发器
                 watch([stockDetailVisible, indexDetailVisible], ([sv, iv]) => {
@@ -1510,7 +1519,7 @@ const allMenuDefs = [
                         fetchPoolSignals, cancelPoolSignals, loadLastEvaluation } = __aiDomain;
                 // ===== v3.11(11.3): 自选/评估历史域 — 逻辑移至 js/watchlist.js 模块 =====
                 const __watchlistDomain = (window.__quantModules && window.__quantModules.watchlist)
-                    ? window.__quantModules.watchlist.create({ currentUser, selectedDate, stockDetail, stockDetailTab, stockDetailVisible, stockKlineLoaded, viewCache, animateScoreEntrance, loadStockKline, refreshStockScore, disposeStockKline, aiHistory, aiLoading, aiEvalStage, aiEvalElapsed, aiEvalError, aiResult, autoEvaluateConfig, autoEvaluateScope, batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults, batchEvalErrors, expandedDates, expandedStocks, savingConfig, selectedHistoryIds, selectedWatchlistCodes, showAutoEvaluateSettings, showBatchEvaluate })
+                    ? window.__quantModules.watchlist.create({ currentUser, selectedDate, stockDetail, stockDetailTab, stockDetailVisible, stockDetailLoading, stockKlineLoaded, viewCache, animateScoreEntrance, loadStockKline, refreshStockScore, disposeStockKline, aiHistory, aiLoading, aiEvalStage, aiEvalElapsed, aiEvalError, aiResult, autoEvaluateConfig, autoEvaluateScope, batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults, batchEvalErrors, expandedDates, expandedStocks, savingConfig, selectedHistoryIds, selectedWatchlistCodes, showAutoEvaluateSettings, showBatchEvaluate })
                     : {};
                 const { quickEvalStock, evalStrategy, watchlistSort, watchlist, watchlistCodes, sortedWatchlist,
                         getWatchlistScore, getLatestScore, addSearchResult, evaluatedCodes, klineLoadedCodes,
@@ -1852,7 +1861,7 @@ const allMenuDefs = [
                     dashboardData,
                     // v1.10
                     loadingView, dates, consensus, searchKeyword,
-                    stockDetailVisible, stockDetailTab, stockDetail,
+                    stockDetailVisible, stockDetailTab, stockDetail, stockDetailLoading,
                     aiLoading, aiEvalStage, aiEvalElapsed, aiEvalError, showBatchEvaluate, batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults, batchEvalErrors, aiConfig,
                     userList, showAddUser, editingUser, userForm, savingUser,
                     userSearch, filteredUsers, groupFilter, userPageTab, expandedGroups, addMemberGroupMap,

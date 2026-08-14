@@ -11,7 +11,13 @@
     name: 'qc-stock-detail-dialog',
     template: `
         <el-dialog v-model="stockDetailVisible" title="📈 股票详情分析" width="800px" class="kline-dialog">
-            <div v-if="stockDetail">
+            <!-- v3.16 (16.10-fix): 数据未就绪时显示加载态（弹窗已立即打开，避免接口慢导致延迟） -->
+            <div v-if="stockDetailLoading && !stockDetail" class="empty-state" style="padding: 48px 0;">
+                <div style="font-size: 44px; margin-bottom: 14px;">⏳</div>
+                <div style="font-size: var(--font-md); font-weight: var(--font-medium); color: var(--text-primary);">正在加载股票详情...</div>
+                <div style="font-size: var(--font-sm); color: var(--text-tertiary); margin-top: 8px;">行情数据拉取中，请稍候</div>
+            </div>
+            <div v-else-if="stockDetail">
                 <div class="detail-header">
                     <div>
                         <h3 style="font-size: var(--font-xl); margin: 0 0 4px 0; font-weight: var(--font-semibold);">{{ stockDetail.stock }} <span style="font-size: var(--font-md); opacity: 0.85; font-weight: normal;">{{ stockDetail.name }}</span></h3>

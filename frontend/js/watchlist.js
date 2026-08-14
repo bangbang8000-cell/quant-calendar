@@ -14,7 +14,7 @@
   window.__quantModules.watchlist = {
     create(deps) {
       const { ref, computed, watch } = Vue;
-      const { currentUser, selectedDate, stockDetail, stockDetailTab, stockDetailVisible,
+      const { currentUser, selectedDate, stockDetail, stockDetailTab, stockDetailVisible, stockDetailLoading,
                stockKlineLoaded, viewCache, animateScoreEntrance, loadStockKline, refreshStockScore, disposeStockKline,
                aiHistory, aiLoading, aiEvalStage, aiEvalElapsed, aiEvalError, aiResult, autoEvaluateConfig, autoEvaluateScope,
                batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses,
@@ -404,15 +404,20 @@ async function showStockKline(code, name) {
     // v1.8.0: 先获取完整股票详情（含今日行情+均线+评分）
     const today = new Date().toISOString().split('T')[0];
     const date = selectedDate.value || today;
+    // v3.16 (16.10-fix): 立即弹窗（加载态），数据异步填充 — 避免行情接口慢导致弹窗延迟
+    stockDetail.value = null;
+    stockDetailLoading.value = true;
+    stockKlineLoaded.value = false;
+    stockDetailVisible.value = true;
+    nextTick(() => animateScoreEntrance());
     try {
         const res = await fetch(`/api/calendar/stock/${encodeURIComponent(code)}?date=${date}`);
         stockDetail.value = await res.json();
     } catch(e) {
         stockDetail.value = { stock: code, name, total_days: 0 };
+    } finally {
+        stockDetailLoading.value = false;
     }
-    stockKlineLoaded.value = false;
-    stockDetailVisible.value = true;
-    nextTick(() => animateScoreEntrance());
     await nextTick();
     await loadStockKline('daily');
     refreshStockScore();
