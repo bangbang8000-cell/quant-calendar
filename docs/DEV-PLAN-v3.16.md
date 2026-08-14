@@ -48,7 +48,7 @@
 |---|------|---------|------|:--:|----------|:--:|
 | 16.1 | 系统配置完备化 — 通用操作栏（保存全部/重置/导出/导入） | FR-3.16.1 | `frontend/js/components/system-page.js`, `frontend/js/system.js`, `frontend/js/components/dialogs/import-config.js`(新) | 4h | grep 8 函数均有 UI 引用；导入非法 JSON 被拒；浏览器逐项 | ✅ |
 | 16.2 | 系统配置完备化 — 数据同步/AI 测试/飞书推送入口 | FR-3.16.1 | `frontend/js/components/system-page.js`, `frontend/js/system.js` | 3h | 浏览器实测三入口；飞书测试发送回调 | ✅ |
-| 16.3 | qcState 去重 + watch 合并 + 主题单一实现 + fetch 鉴权统一 | FR-3.16.2 | `frontend/js/app-logic.js`, `core.js`, `themes.js`, `index.html` | 4h | 脚本断言无重复键/watch 唯一；主题三入口一致；全量 pytest | ⬜ |
+| 16.3 | qcState 去重 + watch 合并 + 主题单一实现 + fetch 鉴权统一 | FR-3.16.2 | `frontend/js/app-logic.js`, `core.js`, `themes.js`, `index.html` | 4h | 脚本断言无重复键/watch 唯一；主题三入口一致；全量 pytest | ✅ |
 | 16.4 | K线下沉 charts.js + 删除空壳占位模块 | FR-3.16.2 | `frontend/js/app-logic.js`, `charts.js`, `index.html` | 3h | K线十字线/MA/周期不回归；浏览器冒烟 0 pageerror | ⬜ |
 | 16.5 | 涨跌色语义统一 + 对比度达标 + confirm 统一 + 帮助面板同步 | FR-3.16.3 | `css/tokens.css`, `css/themes.css`, `frontend/js/app-logic.js`, `users.js`, `ai.js` | 3h | grep 断言涨跌色一致；对比度脚本 ≥4.5:1；帮助面板 8 快捷键 | ⬜ |
 | 16.6 | 无障碍：键盘可达 + aria 补齐 + focus-trap + v-html sanitize | FR-3.16.4 | `components/global-header.js`, `calendar-page.js`, `ai-page.js`, `menu-config.js`, `watchlist.js`, `ai-chat.js`, `index-detail.js`, `stock-detail.js` | 4h | 纯键盘完成切页/切主题/筛选/收藏/折叠；sanitize 注入测试 | ⬜ |

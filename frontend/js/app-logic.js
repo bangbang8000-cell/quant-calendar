@@ -1620,6 +1620,19 @@ const allMenuDefs = [
                                 consensus.value = strategyFilterCounts.value.day || [];
                             }
                         }
+                        // v3.16 (16.3): 合并原「监听设置页」watch — admin 进入配置页加载全部配置 + Tushare 定时检测
+                        if (currentUser.value?.role === 'admin') {
+                            await loadUsers();
+                            await loadFeishuConfig();
+                            await loadTushareConfig();
+                            await loadSystemStatus();
+                            await loadAiConfig();
+                            await loadRateLimit();
+                            checkTushareConnection();
+                            if (!window._tushareCheckTimer) {
+                                window._tushareCheckTimer = setInterval(checkTushareConnection, 3600000);
+                            }
+                        }
                     }
                 });
 
@@ -1732,23 +1745,6 @@ const allMenuDefs = [
                 onUnmounted(() => {
                     if (strategyPollTimer) clearInterval(strategyPollTimer);
                     window.removeEventListener('keydown', handleGlobalKeydown);
-                });
-
-                // 监听设置页
-                watch(currentPage, async (val) => {
-                    if (val === 'system' && currentUser.value?.role === 'admin') {
-                        await loadUsers();
-                        await loadFeishuConfig();
-                        await loadTushareConfig();
-                        await loadSystemStatus();
-                        await loadAiConfig();
-                        await loadRateLimit();
-                        // 进入配置页时检测 Tushare 连接，并启动定时检测
-                        checkTushareConnection();
-                        if (!window._tushareCheckTimer) {
-                            window._tushareCheckTimer = setInterval(checkTushareConnection, 3600000);
-                        }
-                    }
                 });
 
                 // ===== v1.5.0: 子页面切换同步 =====
@@ -1873,14 +1869,11 @@ const allMenuDefs = [
                     showMerrillDetail, merrillDetailData, showStageDetail, getCharLabel, getAssetName, getRankColor,
                     timelineStages, getStageAngle, getCycleProgress, getCurrentStageMonths, getStageTotalMonths, isStageCompleted,
                     stages, indicatorList, dimensionScoreList, confidenceColor,
-                    menus, currentPage,
                     views, currentView, statusFilter,
-                    currentUser, loginForm, logining, guestLogining,
-                    themes, currentTheme,
+                    loginForm, logining, guestLogining,
                     dashboardData,
                     // v1.10
-                    searchQuery, searchStocks, onSearchSelect,
-                    loading, loadingView, dates, selectedDate, lastLoadTime, consensus, searchKeyword,
+                    loadingView, dates, consensus, searchKeyword,
                     stockDetailVisible, stockDetailTab, stockDetail,
                     aiLoading, aiEvalStage, aiEvalElapsed, aiEvalError, showBatchEvaluate, batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults, batchEvalErrors, aiConfig,
                     userList, showAddUser, editingUser, userForm, savingUser,
@@ -1895,8 +1888,8 @@ const allMenuDefs = [
                     selectAllHistory, selectAllWatchlist,
                     batchRemoveWatchlist, batchEvaluateSelected, batchReevaluateHistory, batchAddToWatchlist,
                     viewUnit, datePickerType, dateFormat, canNavPrev, canNavNext,
-                    handleLogin, handleGuestLogin, handleLogout, changeTheme, switchView, onDateChange, navigateDate, disabledDate, navigateTo,
-                    loadDashboardData, loadConsensusData, refreshCalendarData, exportCSV, showStockDetail,
+                    handleLogin, handleGuestLogin, switchView, navigateDate, navigateTo,
+                    loadDashboardData, loadConsensusData, showStockDetail,
                     doAiEvaluate, doBatchEvaluate, loadAiHistory, loadLastEvaluation, lastEvalTime, viewAiResult, saveAiConfig, testAiApi, exportConfig, importConfig, configSaving, configChanged,
                     // v1.8.0: 自选股
                     watchlist, watchlistCodes, watchlistSearch, watchlistResults, watchlistSearching,
@@ -1932,11 +1925,11 @@ const allMenuDefs = [
                     // v1.11: 策略总览增强
                     poolChangeBadge, timeBarPercent, timeSinceRefresh, navigateToStrategyFilter,
                     // v1.5.0
-                    currentSubPage, currentPageName, showUserMenu, subPageNames,
+                    showUserMenu,
                     // v1.9.2: 图标系统
-                    iconSystem, switchIconSystem, ICON_MAPS,
+                    switchIconSystem, ICON_MAPS,
                     // v3.0: 侧边栏折叠
-                    sidebarCollapsed, toggleSidebar,
+                    toggleSidebar,
                     // v1.9.2: 策略研究菜单
                     researchMenuEnabled, toggleResearchMenu,
                     // v1.9.2: 用户组配置
@@ -1947,11 +1940,11 @@ const allMenuDefs = [
                     subPageSectionExpanded, toggleSubPageSection,
                     getGroupMemberCount, getMenuEnabledCount, groupCount,
                     openMemberManager, loadGroupMembers, addMemberToGroup, removeMemberFromGroup, availableUsersForGroup,
-                    subPageCache, onParentToggle, allMenuDefs,
+                    subPageCache, onParentToggle,
                     openMenuConfig, saveMenuConfig, deleteGroupConfig, createGroup,
-                    showChangePassword, changePasswordForm, changingPassword, doChangePassword,
+                    changePasswordForm, changingPassword, doChangePassword,
                     // v2.2: 初始化向导
-                    showSetupWizard, setupForm, setupStep, checkSetupWizard, completeSetupWizard, resetSetupWizard,
+                    showSetupWizard, setupForm, setupStep, checkSetupWizard, completeSetupWizard,
                     // v2.4: AI 问股
                     chatSessions, chatHistoryView, selectedChatIds,
                     expandedChatDates, expandedChatMonths, expandedChatStocks,

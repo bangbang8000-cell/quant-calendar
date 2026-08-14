@@ -7,11 +7,11 @@
   const { ref, computed, watch, onMounted, nextTick } = VueRef;
 
   // ─── API Fetch 封装 ─────────────────────────────────
+  // v3.16 (16.3): 鉴权统一 —— Token 由 index.html 全局 fetch 拦截器统一注入（所有 /api 请求），
+  // 此处仅负责默认 Content-Type 与 401 处理，不再重复拼接 Authorization（避免双头/双源）。
   async function apiFetch(url, options = {}) {
-    const token = localStorage.getItem('quant_token');
     const headers = {
       'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       ...options.headers
     };
 
