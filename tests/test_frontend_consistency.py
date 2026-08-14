@@ -306,3 +306,55 @@ def test_inline_style_governance():
     assert 'class="count-badge" style="background: var(--primary-color)' not in src, \
         "ai-page 不应残留 primary 色 count-badge 内联样式"
     assert src.count("class=\"count-badge-sm\"") >= 6, "count-badge-sm 应应用 6 处"
+
+
+# ─── v3.16 (16.10 / FR-3.16.8) 质量护栏回归 ─────────────────────────────
+
+def test_seven_themes_defined():
+    """FR-3.16.8 (16.10): 主题数量应为 7（前端 themes.css 数据主题块）"""
+    css = _read("css/themes.css")
+    themes = re.findall(r'data-theme="([^"]+)"', css)
+    assert len(set(themes)) == 7, f"应恰有 7 个主题，当前 {len(set(themes))}: {sorted(set(themes))}"
+
+
+def test_state_panel_four_states():
+    """FR-3.16.8 (16.10): 状态面板四态齐全且错误/离线可重试"""
+    core = _read("js/state-panel-core.js")
+    for v in ('empty', 'loading', 'error', 'offline'):
+        assert f"{v}: {{" in core, f"state-panel-core 应含 {v} 态"
+    m = re.search(r"error: \{[\s\S]*?retry: (true|false)", core)
+    assert m and m.group(1) == 'true', "error 态应可重试"
+    m2 = re.search(r"offline: \{[\s\S]*?retry: (true|false)", core)
+    assert m2 and m2.group(1) == 'true', "offline 态应可重试"
+
+
+def test_keyboard_reach_extended():
+    """FR-3.16.8 (16.10): 16.6 补齐 menu-config 键盘可达；逻辑模块不要求模板键"""
+    checks = {
+        "js/components/dialogs/menu-config.js": ["tabindex=\"0\"", "keyClick", "role=\"button\""],
+    }
+    for rel, markers in checks.items():
+        src = _read(rel)
+        for m in markers:
+            assert m in src, f"{rel} 缺少 {m}"
+    # watchlist / ai-chat 为逻辑域模块，其模板面（ai-page / stock-detail）已在
+    # test_keyboard_reach_in_components 覆盖，此处仅验证两者仍被前端加载引用
+    idx = _read("index.html")
+    assert "js/watchlist.js" in idx and "js/ai-chat.js" in idx, "watchlist/ai-chat 应加载"
+
+
+def test_virtual_list_infrastructure():
+    """FR-3.16.8 (16.10): 虚拟滚动基建（core 纯函数 + 组件）齐备"""
+    core = _read("js/virtual-list-core.js")
+    assert "computeVisibleRange" in core, "virtual-list-core 应提供 computeVisibleRange"
+    comp = _read("js/components/virtual-list.js")
+    assert "qc-virtual-list" in comp, "VirtualList 组件应存在"
+    assert "QuantVirtualList" in comp, "组件应消费 QuantVirtualList core"
+
+
+def test_history_record_script_loaded():
+    """FR-3.16.8 (16.10): history-record.js 已注册到入口 HTML"""
+    idx = _read("index.html")
+    assert "components/history-record.js" in idx, "index.html 应加载 history-record.js"
+    assert idx.index("history-record.js") < idx.index("app-logic.js"), \
+        "history-record.js 应早于 app-logic.js 加载"
