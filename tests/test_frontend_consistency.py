@@ -46,9 +46,9 @@ def test_qcstate_no_duplicate_keys():
 
 
 def test_qcstate_key_count_stable():
-    """FR-3.16.2 (16.4): qcState 唯一键数量应为当前基线 410（16.4 移除已下沉的 stockKlineChart/indexKlineChart）"""
+    """FR-3.16.2/3.16.4: qcState 唯一键数量应为当前基线 412（16.4 -2，16.6 +2: sanitizeHtml/keyClick）"""
     keys = _extract_qcstate_keys(_read("js/app-logic.js"))
-    assert len(set(keys)) == 410, f"qcState 唯一键数异常: {len(set(keys))} (期望 410)"
+    assert len(set(keys)) == 412, f"qcState 唯一键数异常: {len(set(keys))} (期望 412)"
 
 
 def test_watch_currentpage_single():
@@ -125,3 +125,70 @@ def test_shortcut_help_synced():
     assert m, "shortcutHelpItems 未找到"
     count = len(re.findall(r"\{ keys:", m.group(1)))
     assert count == 6, f"帮助面板应含 6 条快捷键，当前 {count} 条"
+
+
+# ─── v3.16 (16.6 / FR-3.16.4) 无障碍回归 ────────────────────────────────
+
+def test_core_has_sanitize_html():
+    """FR-3.16.4 (16.6): core.js 提供 sanitizeHtml（v-html 前端双保险）"""
+    src = _read("js/core.js")
+    assert "function sanitizeHtml" in src, "core.js 应实现 sanitizeHtml"
+    assert "DOMParser" in src, "sanitizeHtml 应基于 DOM 白名单解析"
+
+
+def test_all_vhtml_sanitized():
+    """FR-3.16.4 (16.6): 全前端 v-html 使用点必须经 sanitizeHtml / renderMarkdown 消毒"""
+    hits = []
+    for root, _dirs, files in os.walk(FRONTEND_ROOT):
+        for fn in files:
+            if not (fn.endswith(".js") or fn == "index.html") or fn.endswith(".min.js"):
+                continue
+            p = os.path.join(root, fn)
+            with open(p, encoding="utf-8") as f:
+                for i, line in enumerate(f, 1):
+                    if line.lstrip().startswith("//"):
+                        continue  # 注释/定义说明行不参与扫描
+                    if "v-html" in line and "sanitizeHtml(" not in line and "renderMarkdown(" not in line:
+                        hits.append(f"{os.path.relpath(p, FRONTEND_ROOT)}:{i}")
+    assert not hits, f"存在未消毒的 v-html 使用点: {hits}"
+
+
+def test_keyboard_accessible_core():
+    """FR-3.16.4 (16.6): 键盘可达核心助手 keyClick 存在且注入 qcState"""
+    src = _read("js/app-logic.js")
+    assert "function keyClick" in src, "app-logic 应提供 keyClick（Enter/Space 触发 click）"
+    keys = _extract_qcstate_keys(src)
+    assert "keyClick" in keys, "qcState 应注入 keyClick"
+    assert "sanitizeHtml" in keys, "qcState 应注入 sanitizeHtml"
+
+
+def test_keyboard_reach_in_components():
+    """FR-3.16.4 (16.6): 关键交互组件具备 tabindex + Enter/Space 键盘触发"""
+    checks = {
+        "js/components/sidebar.js": ["tabindex=\"0\"", "keyClick", "aria-current"],
+        "js/components/global-header.js": ["role=\"tab\"", "aria-selected", "keyClick"],
+        "js/components/calendar-page.js": ["role=\"tab\"", "aria-selected", "keyClick"],
+        "js/components/ai-page.js": ["tabindex=\"0\"", "keyClick"],
+        "js/components/dialogs/stock-detail.js": ["renderMarkdown"],
+        "js/components/dialogs/index-detail.js": ["sanitizeHtml"],
+    }
+    for rel, markers in checks.items():
+        src = _read(rel)
+        for m in markers:
+            assert m in src, f"{rel} 缺少 {m}"
+
+
+def test_focus_visible_global():
+    """FR-3.16.4 (16.6): 全局键盘焦点可见性样式兜底"""
+    src = _read("css/themes.css")
+    assert ":focus-visible" in src, "themes.css 应提供 :focus-visible 全局 outline"
+    assert "outline" in src[src.index(":focus-visible"):src.index(":focus-visible") + 120], \
+        ":focus-visible 应含 outline"
+
+
+def test_dialog_focus_management():
+    """FR-3.16.4 (16.6): 弹窗焦点管理（打开前记忆 + 关闭后归还）"""
+    src = _read("js/app-logic.js")
+    assert "rememberDialogTrigger" in src, "应实现 rememberDialogTrigger"
+    assert "restoreDialogFocus" in src, "应实现 restoreDialogFocus"
+    assert "stockDetailVisible" in src and "indexDetailVisible" in src

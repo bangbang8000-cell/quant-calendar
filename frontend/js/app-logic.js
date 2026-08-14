@@ -102,6 +102,40 @@
                     }
                 }
 
+                // v3.16 (16.6): v-html 消毒委托（核心实现见 core.js；经 qcState 注入各组件模板使用）
+                function sanitizeHtml(html, opts) {
+                    if (window.__quantModules && window.__quantModules.core && window.__quantModules.core.sanitizeHtml) {
+                        return window.__quantModules.core.sanitizeHtml(html, opts);
+                    }
+                    return html == null ? '' : String(html);
+                }
+                // v3.16 (16.6): 键盘可达通用助手 — tabindex=0 的可点击元素 Enter/Space 触发 click
+                function keyClick(e) {
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                        e.preventDefault();
+                        if (e.currentTarget && typeof e.currentTarget.click === 'function') e.currentTarget.click();
+                    }
+                }
+                // v3.16 (16.6): 弹窗焦点管理 — 记录打开前焦点，关闭后归还；打开后焦点首落首个 input/textarea
+                let _dialogTrigger = null;
+                function rememberDialogTrigger() {
+                    if (document.activeElement && document.activeElement !== document.body) _dialogTrigger = document.activeElement;
+                }
+                function restoreDialogFocus() {
+                    if (_dialogTrigger && _dialogTrigger.isConnected) {
+                        try { _dialogTrigger.focus(); } catch (e) { /* ignore */ }
+                    }
+                    _dialogTrigger = null;
+                }
+                function focusFirstInDialog() {
+                    Vue.nextTick(() => {
+                        const dlg = document.querySelector('.el-dialog-overlay .el-dialog');
+                        if (!dlg) return;
+                        const first = dlg.querySelector('input:not([type=hidden]), textarea, [tabindex]:not([tabindex="-1"])');
+                        if (first && typeof first.focus === 'function') first.focus();
+                    });
+                }
+
                 // 触摸手势：左右滑动切换页面（仅移动端）
                 const touchStartX = ref(0);
                 const touchStartY = ref(0);
@@ -179,6 +213,7 @@
                 
                 // ===== 显示指数详情 =====
                 function showIndexDetail(indexData) {
+                    rememberDialogTrigger(); // v3.16 (16.6): 记录打开前焦点，关闭后归还
                     indexDetail.value = indexData;
                     indexAiResult.value = null;
                     currentKlinePeriod.value = 'daily';
@@ -1419,6 +1454,7 @@ const allMenuDefs = [
                 }
 
                 async function showStockDetail(stockCode) {
+                    rememberDialogTrigger(); // v3.16 (16.6): 记录打开前焦点，关闭后归还
                     try {
                         const res = await fetch(`/api/calendar/stock/${stockCode}?date=${selectedDate.value}`);
                         stockDetail.value = await res.json();
@@ -1440,6 +1476,10 @@ const allMenuDefs = [
                         ElementPlus.ElMessage.error('加载失败');
                     }
                 }
+                // v3.16 (16.6): 详情弹窗关闭后焦点归还触发器
+                watch([stockDetailVisible, indexDetailVisible], ([sv, iv]) => {
+                    if (!sv && !iv) restoreDialogFocus();
+                });
 
                 // ===== v3.11(11.3): AI 评估域 — 逻辑移至 js/ai.js 模块 =====
                 const __aiDomain = (window.__quantModules && window.__quantModules.ai)
@@ -1759,7 +1799,7 @@ const allMenuDefs = [
                 // v3.6.0: 整个 setup 状态对象提升为 qcState, provide 给所有子组件 (T4+: System/Strategies/Calendar/AI 共用)
                 const qcState = {
                     currentPage, currentSubPage, sidebarCollapsed, menus,
-                    fmtNum,
+                    fmtNum, sanitizeHtml, keyClick,
                     currentUser, iconSystem, allMenuDefs,
                     currentPageName, subPageNames, searchQuery, searchStocks, onSearchSelect,
                     selectedDate, onDateChange, disabledDate, refreshCalendarData, exportCSV,

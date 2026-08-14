@@ -276,6 +276,10 @@ function renderMarkdown(md) {
         .replace(/^- (.+)$/gm, '<li>$1</li>')
         .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
         .replace(/\n/g, '<br>');
+    // v3.16 (16.6): 前端双保险 — 再走一遍白名单消毒（防 LLM 输出携带脚本/事件属性）
+    if (window.__quantModules && window.__quantModules.core && window.__quantModules.core.sanitizeHtml) {
+        html = window.__quantModules.core.sanitizeHtml(html);
+    }
     return html;
 }
 

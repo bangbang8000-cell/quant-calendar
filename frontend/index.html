@@ -150,8 +150,8 @@
 
             <!-- 移动端底部导航 -->
             <div class="mobile-nav">
-                <div v-for="menu in menus" :key="menu.key" class="mobile-nav-item" :class="{active: currentPage === menu.key}" @click="navigateTo(menu.key, menu.subPages[0] || '')">
-                    <div class="mobile-nav-icon" v-html="menu.icon"></div>
+                <div v-for="menu in menus" :key="menu.key" class="mobile-nav-item" :class="{active: currentPage === menu.key}" @click="navigateTo(menu.key, menu.subPages[0] || '')" tabindex="0" role="button" :aria-label="menu.name" @keydown.enter.prevent="navigateTo(menu.key, menu.subPages[0] || '')" @keydown.space.prevent="navigateTo(menu.key, menu.subPages[0] || '')">
+                    <div class="mobile-nav-icon" v-html="sanitizeHtml(menu.icon)"></div>
                     <div class="mobile-nav-label">{{ menu.name }}</div>
                 </div>
             </div>

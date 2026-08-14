@@ -23,28 +23,28 @@
 
                         <!-- 统计卡片 -->
                         <div class="dashboard-grid" style="margin-bottom: 20px;">
-                            <div class="stat-card" @click="currentSubPage = 'history'" style="cursor:pointer; border-left: 3px solid var(--color-primary);">
+                            <div class="stat-card" @click="currentSubPage = 'history'" tabindex="0" role="button" aria-label="历史评估" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" style="cursor:pointer; border-left: 3px solid var(--color-primary);">
                                 <div class="stat-icon" style="background: var(--badge-info-bg); color: var(--color-primary);">📋</div>
                                 <div class="stat-content">
                                     <div class="stat-value">{{ aiHistory.length }}</div>
                                     <div class="stat-label">总评估数</div>
                                 </div>
                             </div>
-                            <div class="stat-card" @click="currentSubPage = 'history'" style="cursor:pointer; border-left: 3px solid var(--el-success);">
+                            <div class="stat-card" @click="currentSubPage = 'history'" tabindex="0" role="button" aria-label="覆盖股票" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" style="cursor:pointer; border-left: 3px solid var(--el-success);">
                                 <div class="stat-icon" style="background: var(--badge-success-bg); color: var(--el-success);">📈</div>
                                 <div class="stat-content">
                                     <div class="stat-value">{{ aiHistoryStockCount }}</div>
                                     <div class="stat-label">覆盖股票</div>
                                 </div>
                             </div>
-                            <div class="stat-card" @click="currentSubPage = 'watchlist'" style="cursor:pointer; border-left: 3px solid var(--color-gold);">
+                            <div class="stat-card" @click="currentSubPage = 'watchlist'" tabindex="0" role="button" aria-label="自选股" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" style="cursor:pointer; border-left: 3px solid var(--color-gold);">
                                 <div class="stat-icon" style="background: var(--badge-gold-bg); color: var(--color-gold);">⭐</div>
                                 <div class="stat-content">
                                     <div class="stat-value">{{ watchlist.length }}</div>
                                     <div class="stat-label">自选股</div>
                                 </div>
                             </div>
-                            <div class="stat-card" @click="showAutoEvaluateSettings = true" style="cursor:pointer; border-left: 3px solid var(--el-warning);" :style="{opacity: autoEvaluateConfig.enabled ? 1 : 0.6}">
+                            <div class="stat-card" @click="showAutoEvaluateSettings = true" tabindex="0" role="button" aria-label="自动评估设置" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" style="cursor:pointer; border-left: 3px solid var(--el-warning);" :style="{opacity: autoEvaluateConfig.enabled ? 1 : 0.6}">
                                 <div class="stat-icon" :style="{background: autoEvaluateConfig.enabled ? 'var(--badge-gold-bg)' : 'var(--bg-hover)', color: 'var(--el-warning)'}">
                                     {{ autoEvaluateConfig.enabled ? '▶' : '⏸' }}
                                 </div>
