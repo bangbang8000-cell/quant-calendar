@@ -529,10 +529,13 @@ const allMenuDefs = [
                 const currentPage = ref('strategies');
                 const shortcutHelpVisible = ref(false);
                 const shortcutHelpItems = [
-                    { keys: 'Ctrl+K', desc: '打开命令面板 (股票搜索)' },
+                    { keys: 'Ctrl+K', desc: '打开命令面板 (股票搜索/菜单/指令)' },
                     { keys: 'Ctrl+/', desc: '显示/隐藏快捷键帮助' },
                     { keys: '1-5', desc: '切换导航页面 (非输入态)' },
-                    { keys: 'R', desc: '刷新当前页面数据 (非输入态)' },
+                    { keys: 'R', desc: '刷新当前页 (策略/日历/AI, 非输入态)' },
+                    // v3.16 (16.5): 帮助面板与 handleGlobalKeydown 实现同步（补齐方向键）
+                    { keys: '← / →', desc: '日历页：上一 / 下一交易日' },
+                    { keys: '↑ / ↓', desc: '日历页：切换 日/周/月/年 视图' },
                 ];
                 const commandPaletteVisible = ref(false);
                 function isTypingTarget(el) {

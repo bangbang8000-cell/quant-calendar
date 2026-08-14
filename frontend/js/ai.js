@@ -232,22 +232,25 @@ function addVendorModel(v) {
     v.models.push({ name: '', enabled: false, locked: false, max_tokens: 4096, _testing: false, testResult: undefined });
 }
 
-function removeVendorModel(v, idx) {
+// v3.16 (16.5): confirm() → ElMessageBox.confirm（统一确认弹窗风格）
+async function removeVendorModel(v, idx) {
     const m = v.models[idx];
     if (!m || m.locked) return;
-    if (confirm('确定删除模型 "' + m.name + '"？')) {
-        v.models.splice(idx, 1);
-        ElementPlus.ElMessage.success('已删除，请点击保存生效');
-    }
+    try {
+        await ElementPlus.ElMessageBox.confirm('确定删除模型 "' + (m.name || '未命名') + '"？', '删除模型', { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' });
+    } catch (cancel) { return; }
+    v.models.splice(idx, 1);
+    ElementPlus.ElMessage.success('已删除，请点击保存生效');
 }
 
-function removeVendor(v) {
+async function removeVendor(v) {
     if (v.locked) return;
-    if (confirm('确定删除厂商 "' + v.name + '"？')) {
-        const idx = aiVendors.value.indexOf(v);
-        if (idx >= 0) aiVendors.value.splice(idx, 1);
-        ElementPlus.ElMessage.success('已删除，请点击保存生效');
-    }
+    try {
+        await ElementPlus.ElMessageBox.confirm('确定删除厂商 "' + (v.name || '未命名') + '"？', '删除厂商', { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' });
+    } catch (cancel) { return; }
+    const idx = aiVendors.value.indexOf(v);
+    if (idx >= 0) aiVendors.value.splice(idx, 1);
+    ElementPlus.ElMessage.success('已删除，请点击保存生效');
 }
 const autoEvaluateConfig = ref({
     enabled: false,
