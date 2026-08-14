@@ -1507,7 +1507,7 @@ const allMenuDefs = [
                         aiConfig, selectedPreset, providerInfo, aiPresets,
                         applyPreset, onProviderChange,
                         // v3.11: 数据加载域（原 app-logic 数据加载段并入）
-                        fetchPoolSignals, loadLastEvaluation } = __aiDomain;
+                        fetchPoolSignals, cancelPoolSignals, loadLastEvaluation } = __aiDomain;
                 // ===== v3.11(11.3): 自选/评估历史域 — 逻辑移至 js/watchlist.js 模块 =====
                 const __watchlistDomain = (window.__quantModules && window.__quantModules.watchlist)
                     ? window.__quantModules.watchlist.create({ currentUser, selectedDate, stockDetail, stockDetailTab, stockDetailVisible, stockKlineLoaded, viewCache, animateScoreEntrance, loadStockKline, refreshStockScore, disposeStockKline, aiHistory, aiLoading, aiEvalStage, aiEvalElapsed, aiEvalError, aiResult, autoEvaluateConfig, autoEvaluateScope, batchStocks, batchRunning, batchTotal, batchCompleted, batchCurrent, batchStatuses, batchResults, batchEvalErrors, expandedDates, expandedStocks, savingConfig, selectedHistoryIds, selectedWatchlistCodes, showAutoEvaluateSettings, showBatchEvaluate })
@@ -1553,6 +1553,8 @@ const allMenuDefs = [
                     hapticFeedback('light');
                     // v1.10
                     localStorage.setItem('quant_last_page', page);
+                    // v3.16 (16.8): 离开日历页时取消在途池信号请求
+                    if (page !== 'calendar' && typeof cancelPoolSignals === 'function') cancelPoolSignals();
                     // v3.4.0-T7: 匿名页面热度上报
                     try {
                         fetch('/api/analytics/page', {

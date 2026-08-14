@@ -146,13 +146,36 @@ async function deleteSelectedChatSessions() {
     }
     selectedChatIds.value = [];
 }
-function viewChatSession(session) {
+// v3.16 (16.8): 问股历史消息缓存（点击会话时惰性加载，避免首屏 N 连发）
+const chatSessionMessagesCache = {};
+
+async function viewChatSession(session) {
     stockDetail.value = { stock: session.stock_code, name: session.stock_name };
     stockDetailVisible.value = true;
     stockDetailTab.value = 'chat';
     stockKlineLoaded.value = false;
     disposeStockKline();
-    stockChatMessages.value = session.messages?.map(m => ({role: m.role, content: m.content})) || [];
+    // v3.16 (16.8): 消息体惰性加载 — 点击时拉取并缓存
+    stockChatLoading.value = true;
+    stockChatError.value = '';
+    stockChatMessages.value = [];
+    try {
+        let messages = chatSessionMessagesCache[session.id];
+        if (!messages) {
+            const token = localStorage.getItem('quant_token');
+            const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+            const res = await fetch('/api/ai/chat/history/' + session.id, { headers });
+            if (!res.ok) throw new Error('load history failed');
+            const d = await res.json();
+            messages = d.messages || [];
+            chatSessionMessagesCache[session.id] = messages;
+        }
+        stockChatMessages.value = messages.map(m => ({ role: m.role, content: m.content }));
+    } catch (e) {
+        stockChatError.value = '历史消息加载失败，请重试';
+    } finally {
+        stockChatLoading.value = false;
+    }
 }
 
 // Stock detail chat
@@ -244,14 +267,9 @@ async function loadChatHistory() {
         if (res.ok) {
             const groups = await res.json();
             const sessions = [];
+            // v3.16 (16.8): 只取会话元数据，消息体点击时惰性加载（首屏不再 N 连发）
             for (const group of groups) {
-                for (const s of (group.items || [])) {
-                    try {
-                        const dres = await fetch('/api/ai/chat/history/' + s.id, { headers });
-                        if (dres.ok) { const d = await dres.json(); s.messages = d.messages || []; }
-                    } catch { }
-                    sessions.push(s);
-                }
+                for (const s of (group.items || [])) sessions.push(s);
             }
             chatSessions.value = sessions;
         } else {

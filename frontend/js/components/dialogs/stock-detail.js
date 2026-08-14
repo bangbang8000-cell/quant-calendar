@@ -305,7 +305,9 @@
                                 <el-button size="small" @click="askStockQuick('comprehensive')">🔬 综合分析</el-button>
                             </div>
                             <!-- Chat messages -->
-                            <div v-if="stockChatMessages.length > 0" style="max-height:300px;overflow-y:auto;margin-bottom:12px;">
+                            <!-- v3.16 (16.8): 历史消息惰性加载提示 -->
+                            <div v-if="stockChatLoading && stockChatMessages.length === 0" style="text-align:center;color:var(--text-tertiary);padding:12px 0;font-size:var(--font-sm);">⏳ 加载历史消息中...</div>
+                            <div v-else-if="stockChatMessages.length > 0" style="max-height:300px;overflow-y:auto;margin-bottom:12px;">
                                 <div v-for="(msg, mi) in stockChatMessages" :key="mi" style="margin-bottom:10px;">
                                     <div v-if="msg.role==='user'" style="text-align:right;">
                                         <span style="display:inline-block;background:var(--primary-color);color:var(--white);padding:6px 12px;border-radius:12px 12px 2px 12px;max-width:80%;font-size:var(--font-sm);text-align:left;">{{ msg.content }}</span>

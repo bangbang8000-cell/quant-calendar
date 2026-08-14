@@ -231,3 +231,37 @@ def test_offline_detection_global():
     assert "const isOnline" in src, "app-logic 应定义 isOnline"
     assert "addEventListener('offline'" in src and "addEventListener('online'" in src, \
         "应监听 online/offline 事件"
+
+
+# ─── v3.16 (16.8 / FR-3.16.6) 并发与惰性加载回归 ─────────────────────────
+
+def test_pool_signals_concurrency():
+    """FR-3.16.6 (16.8): 池信号并发拉取 + AbortController 可取消"""
+    src = _read("js/ai.js")
+    assert "AbortController" in src, "池信号拉取应支持取消"
+    assert "POOL_SIGNAL_CONCURRENCY" in src, "应限流并发"
+    assert "cancelPoolSignals" in src, "应提供取消入口"
+    app = _read("js/app-logic.js")
+    assert "cancelPoolSignals" in app, "app-logic 应解构并调用取消入口"
+    assert "page !== 'calendar'" in app, "离开日历页应取消在途池信号"
+
+
+def test_chat_history_lazy_load():
+    """FR-3.16.6 (16.8): 问股历史消息惰性加载（首屏不 N 连发）"""
+    ac = _read("js/ai-chat.js")
+    m = re.search(r"async function loadChatHistory[\s\S]*?\n\}", ac)
+    assert m, "loadChatHistory 未找到"
+    assert "fetch('/api/ai/chat/history/' + s.id" not in m.group(0), \
+        "loadChatHistory 不应预拉取每条会话消息体"
+    assert "chatSessionMessagesCache" in ac, "应有消息体缓存"
+    assert "async function viewChatSession" in ac, "viewChatSession 应异步惰性加载"
+    sd = _read("js/components/dialogs/stock-detail.js")
+    assert "加载历史消息中" in sd, "问股 Tab 应展示历史加载提示"
+
+
+def test_research_page_placeholder():
+    """FR-3.16.6 (16.8): 研究页占位统一为 qc-state-panel + 功能未开启守卫"""
+    src = _read("js/components/research-page.js")
+    assert "researchMenuEnabled" in src, "应守卫功能未开启状态"
+    assert src.count("qc-state-panel") >= 4, "研究页占位应统一为 qc-state-panel"
+    assert "敬请期待" in src
