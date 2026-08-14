@@ -399,3 +399,37 @@ def test_quote_data_backend_cache():
     assert "def _cache_get" in src and "def _cache_set" in src, "应有缓存读写"
     assert "f\"daily|{ts_code}|{trade_date}\"" in src, "get_daily_data 应按股+日缓存"
     assert "f\"ma|{ts_code}|{end_date}|{days}\"" in src, "get_ma_data 应按股+日+周期缓存"
+
+
+# ─── v3.16 (bugfix / 智能评估三处修复) 回归 ─────────────────────────────
+
+def test_history_record_ref_unwrap():
+    """bugfix-2: qc-history-record 对 state ref 须取 .value（否则渲染 TypeError → 展开区空白）"""
+    src = _read("js/components/history-record.js")
+    assert "state.selectedHistoryIds.value.includes" in src, "isSelected 应取 .value"
+    assert "state.selectedChatIds.value.includes" in src, "chat 选择态应取 .value"
+    assert "state.watchlistCodes.value.has" in src, "watchState 应取 .value"
+    # 不应再直接对 ref 调用 .has/.includes
+    assert "state.watchlistCodes.has(" not in src
+    assert "state.selectedHistoryIds.includes(" not in src
+
+
+def test_chat_history_flat_metadata():
+    """bugfix-3: 问股历史不应以 s.messages 为过滤条件（16.8 惰性后仅元数据）"""
+    src = _read("js/ai-chat.js")
+    seg = src[src.index("const allChatSessionsFlat"):]
+    seg = seg[:seg.index("const chatGroupedByDate")]
+    assert "if (s.messages) {" not in seg, "不应再以 s.messages 过滤"
+    assert "s.first_msg" in seg, "应直接用 first_msg 元数据"
+    assert "s.msg_count" in seg, "应直接用 msg_count 元数据"
+
+
+def test_watchlist_kline_tab_reset():
+    """bugfix-1: showStockKline 应强制切回 K线 tab 并销毁旧图（否则停留在 AI/问股 tab 时 K线不加载）"""
+    src = _read("js/watchlist.js")
+    seg = src[src.index("async function showStockKline"):]
+    seg = seg[:seg.index("const preloadingKline")]
+    assert "stockDetailTab.value = 'kline'" in seg, "应重置 K线 tab"
+    assert "disposeStockKline('stockKlineChart')" in seg, "应销毁旧图表实例"
+    assert seg.index("stockDetailTab.value = 'kline'") < seg.index("stockDetailVisible.value = true"), \
+        "tab 重置应先于弹窗打开"

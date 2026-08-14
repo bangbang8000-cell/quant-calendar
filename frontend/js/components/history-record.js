@@ -60,12 +60,14 @@
       if (!state) return {};
 
       const isSelected = computed(() =>
+        // v3.16 (bugfix): selectedHistoryIds/selectedChatIds 为 ref，须取 .value
         props.type === 'history'
-          ? state.selectedHistoryIds.includes(props.item.id)
-          : state.selectedChatIds.includes(props.item.id));
+          ? state.selectedHistoryIds.value.includes(props.item.id)
+          : state.selectedChatIds.value.includes(props.item.id));
 
       const watchState = computed(() => {
-        const has = state.watchlistCodes.has(props.item.stock_code);
+        // v3.16 (bugfix): watchlistCodes 为 computed ref，须取 .value（否则 .has 未定义→渲染 TypeError→行空白）
+        const has = state.watchlistCodes.value.has(props.item.stock_code);
         return { icon: has ? '⭐' : '☆', label: has ? '取消收藏' : '加入收藏' };
       });
 

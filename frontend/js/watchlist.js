@@ -405,6 +405,10 @@ async function showStockKline(code, name) {
     const today = new Date().toISOString().split('T')[0];
     const date = selectedDate.value || today;
     // v3.16 (16.10-fix): 立即弹窗（加载态），数据异步填充 — 避免行情接口慢导致弹窗延迟
+    // v3.16 (bugfix): 强制切到 K线 tab + 销毁旧图表实例 — 否则上次停留在 AI/问股 tab 时
+    // 打开自选个股，#stockKlineChart 不存在 → loadStockKline 抛错 → 不加载K线
+    stockDetailTab.value = 'kline';
+    disposeStockKline('stockKlineChart');
     stockDetail.value = null;
     stockDetailLoading.value = true;
     stockKlineLoaded.value = false;

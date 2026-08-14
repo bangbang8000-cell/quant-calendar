@@ -26,21 +26,23 @@ const expandedChatStocks = ref([]);
 const allChatSessionsFlat = computed(() => {
     const flat = [];
     for (const s of chatSessions.value) {
-        if (s.messages) {
-            // v3.15: stock_name 兜底 → 代码 (后端已修, 旧记录仍可能缺名)
-            const stock_name = s.stock_name || s.stock_code || '';
-            flat.push({
-                id: s.id,
-                stock_code: s.stock_code,
-                stock_name,
-                first_msg: s.messages[0]?.content?.substring(0, 50) || '',
-                msg_count: s.messages.length,
-                created_at: s.created_at,
-                date: (s.created_at || '').substring(0, 10),
-                month: (s.created_at || '').substring(0, 7),
-                messages: s.messages,
-            });
-        }
+        if (!s || s.id == null) continue;
+        // v3.16 (bugfix): 历史列表只载会话元数据（16.8 起消息体点击才惰性加载），
+        // 不能再以 s.messages 为过滤条件，否则所有会话都被丢弃 → 问股历史恒空。
+        // 行内 first_msg/msg_count 直接来自元数据；活动会话仍可回退到 messages 推导。
+        const stock_name = s.stock_name || s.stock_code || '';
+        const msgs = Array.isArray(s.messages) ? s.messages : [];
+        flat.push({
+            id: s.id,
+            stock_code: s.stock_code,
+            stock_name,
+            first_msg: s.first_msg || msgs[0]?.content?.substring(0, 50) || '',
+            msg_count: s.msg_count || msgs.length || 0,
+            created_at: s.created_at,
+            date: (s.created_at || '').substring(0, 10),
+            month: (s.created_at || '').substring(0, 7),
+            messages: msgs,
+        });
     }
     return flat;
 });

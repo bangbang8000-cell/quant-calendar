@@ -57,6 +57,7 @@
 | 16.9 | 登录页品牌化 + ai-page 聚合模板去重 + inline style 治理 | FR-3.16.7 | `frontend/index.html`, `components/ai-page.js`, `components/system-page.js`, `css/*.css` | 4h | 7 主题无回归；重复模板收敛；TC-11.9 绿 | ✅ |
 | 16.10 | 质量护栏：一致性/无障碍回归测试 + 视觉回归基线更新 | FR-3.16.8 | `tests/test_frontend_consistency.py`(新), `tests/test_theme_walkthrough.py`, `tests/e2e/*` | 2h | 新增用例全绿；视觉回归报告无异常 | ✅ |
 | 16.10-fix | 股票详情弹窗性能优化：点击立即弹窗(加载态)+后端行情/均线 TTL 缓存 | FR-3.16.9 | `app-logic.js`, `watchlist.js`, `dialogs/stock-detail.js`, `backend/stock_info.py` | 2h | 弹窗即时出现；同股同日二次请求走缓存 | ✅ |
+| 16.10-bugfix | 智能评估三处修复：自选K线不加载(tab重置+销毁旧图)/评估历史展开空白(ref取.value)/问股历史恒空(不再以messages过滤) | FR-3.16.10 | `watchlist.js`, `components/history-record.js`, `ai-chat.js`, `main_new.py`(升版3.16.1) | 2h | 三处复现修复；生产验证通过 | ✅ |
 
 ### 4.2 任务依赖与并行
 
