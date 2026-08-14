@@ -201,7 +201,7 @@
                         <div v-if="aiHistoryView === 'date'" class="ai-history-list">
                             <template v-for="(records, date) in groupedByDate" :key="date">
                                 <div class="date-group-card" :style="{marginBottom: '8px'}">
-                                    <div class="date-group-header" style="display: flex; align-items: center; padding: 10px 12px; background: var(--bg-card-header); border-radius: 8px; cursor: pointer; gap: 10px;">
+                                    <div class="date-group-header">
                                         <!-- 日期级复选框 -->
                                         <div @click.stop="toggleSelectDate(date)" class="history-checkbox" style="display: flex; align-items: center;">
                                             <div class="checkbox-inner" :class="{'checked': records.every(r => selectedHistoryIds.includes(r.id))}" :style="records.some(r => selectedHistoryIds.includes(r.id)) && !records.every(r => selectedHistoryIds.includes(r.id)) ? {background: 'var(--primary-color)', borderColor: 'var(--primary-color)', opacity: '0.5'} : {}">
@@ -211,45 +211,17 @@
                                         <div style="flex:1;" @click="toggleDateExpand(date)">
                                             <div style="display: flex; align-items: center; gap: 8px;">
                                                 <span style="font-size: var(--font-md); font-weight: var(--font-semibold);">📅 {{ date }}</span>
-                                                <span class="count-badge" style="background: var(--primary-color); color: var(--white); padding: 2px 8px; border-radius: 10px; font-size: var(--font-xs);">{{ records.length }}条评估</span>
+                                                <span class="count-badge-sm">{{ records.length }}条评估</span>
                                             </div>
                                         </div>
                                         <div @click="toggleDateExpand(date)" style="color: var(--text-tertiary); transition: transform 0.2s;" :style="{transform: expandedDates.includes(date) ? 'rotate(90deg)' : ''}">▶</div>
                                     </div>
                                     <div v-if="expandedDates.includes(date)" class="date-group-records" style="padding: 4px 0 4px 34px;">
                                         <!-- v3.16 (16.7): 内层虚拟滚动（分组较大时仅渲染可视区记录） -->
+                                        <!-- v3.16 (16.9): 行模板收敛至 qc-history-record -->
                                         <qc-virtual-list :items="records" :row-height="72" style="max-height: 420px;">
                                             <template #default="{ item: record }">
-                                            <div class="ai-history-item" :class="{'selected': selectedHistoryIds.includes(record.id)}" style="border-bottom: 1px solid var(--border-light);">
-                                                <div @click.stop="toggleSelectHistory(record.id)" class="history-checkbox">
-                                                    <div class="checkbox-inner" :class="{'checked': selectedHistoryIds.includes(record.id)}">
-                                                        {{ selectedHistoryIds.includes(record.id) ? '✓' : '' }}
-                                                    </div>
-                                                </div>
-                                                <div class="history-content" @click="viewAiResult(record)">
-                                                    <div class="history-header">
-                                                        <div class="stock-info">
-                                                            <span class="stock-code">{{ record.stock_code }}</span>
-                                                            <span class="stock-name">{{ record.stock_name }}</span>
-                                                            <span @click.stop="toggleWatchlist(record.stock_code, record.stock_name)" style="cursor:pointer;color:var(--color-gold);font-size:var(--font-base);margin-left:4px;" :title="watchlistCodes.has(record.stock_code)?'取消收藏':'加入收藏'">{{ watchlistCodes.has(record.stock_code) ? '⭐' : '☆' }}</span><span v-if="evaluatedCodes.has(record.stock_code)" title="已AI评估" style="font-size:var(--font-xs);margin-left:2px;">🤖</span><span v-if="klineLoadedCodes.has(record.stock_code)" title="已加载K线" style="font-size:var(--font-xs);margin-left:2px;">📈</span>
-                                                        </div>
-                                                        <div class="score-badge-small" :style="{background: record.result.level_color + '20', color: record.result.level_color}">
-                                                            <span class="score-num">{{ record.result.total_score }}</span>
-                                                            <span class="score-level">{{ record.result.level }}</span>
-                                                        </div>
-                                                    </div>
-                                                    <div class="history-footer">
-                                                        <span class="history-time">🕐 {{ (record.evaluate_time.split('T')[1] || '').split('.')[0] || record.evaluate_time }}</span>
-                                                        <span class="history-provider">🤖 {{ record.result.provider }}</span>
-                                                        <span class="history-dims">🔬 {{ record.result.dimensions?.length || 9 }}维度分析</span>
-                                                    </div>
-                                                </div>
-                                                <div class="history-actions">
-                                                    <el-button size="small" type="danger" text @click.stop="deleteSingleHistory(record.id)">
-                                                        🗑️
-                                                    </el-button>
-                                                </div>
-                                            </div>
+                                            <qc-history-record :item="record" type="history" :show-dims="true" time-format="time"></qc-history-record>
                                             </template>
                                         </qc-virtual-list>
                                     </div>
@@ -261,7 +233,7 @@
                         <div v-else-if="aiHistoryView === 'month'" class="ai-history-list">
                             <template v-for="(records, month) in groupedByMonth" :key="month">
                                 <div class="date-group-card" :style="{marginBottom: '8px'}">
-                                    <div class="date-group-header" style="display: flex; align-items: center; padding: 10px 12px; background: var(--bg-card-header); border-radius: 8px; cursor: pointer; gap: 10px;">
+                                    <div class="date-group-header">
                                         <div @click.stop="toggleSelectMonth(month)" class="history-checkbox" style="display: flex; align-items: center;">
                                             <div class="checkbox-inner" :class="{'checked': records.every(r => selectedHistoryIds.includes(r.id))}" :style="records.some(r => selectedHistoryIds.includes(r.id)) && !records.every(r => selectedHistoryIds.includes(r.id)) ? {background: 'var(--primary-color)', borderColor: 'var(--primary-color)', opacity: '0.5'} : {}">
                                                 {{ records.every(r => selectedHistoryIds.includes(r.id)) ? '✓' : (records.some(r => selectedHistoryIds.includes(r.id)) ? '−' : '') }}
@@ -270,42 +242,17 @@
                                         <div style="flex:1;" @click="toggleMonthExpand(month)">
                                             <div style="display: flex; align-items: center; gap: 8px;">
                                                 <span style="font-size: var(--font-md); font-weight: var(--font-semibold);">📆 {{ month }}</span>
-                                                <span class="count-badge" style="background: var(--primary-color); color: var(--white); padding: 2px 8px; border-radius: 10px; font-size: var(--font-xs);">{{ records.length }}条评估</span>
+                                                <span class="count-badge-sm">{{ records.length }}条评估</span>
                                             </div>
                                         </div>
                                         <div @click="toggleMonthExpand(month)" style="color: var(--text-tertiary); transition: transform 0.2s;" :style="{transform: expandedMonths.includes(month) ? 'rotate(90deg)' : ''}">▶</div>
                                     </div>
                                     <div v-if="expandedMonths.includes(month)" class="date-group-records" style="padding: 4px 0 4px 34px;">
                                         <!-- v3.16 (16.7): 内层虚拟滚动 -->
+                                        <!-- v3.16 (16.9): 行模板收敛至 qc-history-record -->
                                         <qc-virtual-list :items="records" :row-height="72" style="max-height: 420px;">
                                             <template #default="{ item: record }">
-                                            <div class="ai-history-item" :class="{'selected': selectedHistoryIds.includes(record.id)}" style="border-bottom: 1px solid var(--border-light);">
-                                                <div @click.stop="toggleSelectHistory(record.id)" class="history-checkbox">
-                                                    <div class="checkbox-inner" :class="{'checked': selectedHistoryIds.includes(record.id)}">
-                                                        {{ selectedHistoryIds.includes(record.id) ? '✓' : '' }}
-                                                    </div>
-                                                </div>
-                                                <div class="history-content" @click="viewAiResult(record)">
-                                                    <div class="history-header">
-                                                        <div class="stock-info">
-                                                            <span class="stock-code">{{ record.stock_code }}</span>
-                                                            <span class="stock-name">{{ record.stock_name }}</span>
-                                                            <span @click.stop="toggleWatchlist(record.stock_code, record.stock_name)" style="cursor:pointer;color:var(--color-gold);font-size:var(--font-base);margin-left:4px;" :title="watchlistCodes.has(record.stock_code)?'取消收藏':'加入收藏'">{{ watchlistCodes.has(record.stock_code) ? '⭐' : '☆' }}</span><span v-if="evaluatedCodes.has(record.stock_code)" title="已AI评估" style="font-size:var(--font-xs);margin-left:2px;">🤖</span><span v-if="klineLoadedCodes.has(record.stock_code)" title="已加载K线" style="font-size:var(--font-xs);margin-left:2px;">📈</span>
-                                                        </div>
-                                                        <div class="score-badge-small" :style="{background: record.result.level_color + '20', color: record.result.level_color}">
-                                                            <span class="score-num">{{ record.result.total_score }}</span>
-                                                            <span class="score-level">{{ record.result.level }}</span>
-                                                        </div>
-                                                    </div>
-                                                    <div class="history-footer">
-                                                        <span class="history-time">🕐 {{ (record.evaluate_time.split('T')[0]) }} {{ (record.evaluate_time.split('T')[1] || '').split('.')[0] }}</span>
-                                                        <span class="history-provider">🤖 {{ record.result.provider }}</span>
-                                                    </div>
-                                                </div>
-                                                <div class="history-actions">
-                                                    <el-button size="small" type="danger" text @click.stop="deleteSingleHistory(record.id)">🗑️</el-button>
-                                                </div>
-                                            </div>
+                                            <qc-history-record :item="record" type="history" time-format="datetime"></qc-history-record>
                                             </template>
                                         </qc-virtual-list>
                                     </div>
@@ -316,7 +263,7 @@
                         <!-- 按股票聚合展示 -->
                         <div v-else class="ai-history-list">
                             <div v-for="(records, code) in aiHistoryByStock" :key="code" style="border: 1px solid var(--border-light); border-radius: 8px; margin-bottom: 8px;">
-                                <div style="display: flex; align-items: center; padding: 10px 12px; background: var(--bg-card-header); border-radius: 8px; gap: 10px;">
+                                <div class="date-group-header">
                                         <!-- 股票级复选框 -->
                                         <div @click.stop="toggleSelectStock(code)" class="history-checkbox" style="display: flex; align-items: center;">
                                             <div class="checkbox-inner" :class="{'checked': records.every(r => selectedHistoryIds.includes(r.id))}" :style="records.some(r => selectedHistoryIds.includes(r.id)) && !records.every(r => selectedHistoryIds.includes(r.id)) ? {background: 'var(--primary-color)', borderColor: 'var(--primary-color)', opacity: '0.5'} : {}">
@@ -327,7 +274,7 @@
                                         <div style="display: flex; align-items: center; gap: 8px;">
                                             <strong>{{ code }}</strong>
                                             <span style="color: var(--text-tertiary);">{{ records[0].stock_name }}</span>
-                                            <span class="count-badge" style="background: var(--primary-color); color: var(--white); padding: 2px 8px; border-radius: 10px; font-size: var(--font-xs);">{{ records.length }}次</span>
+                                            <span class="count-badge-sm">{{ records.length }}次</span>
                                             <span :style="{color: records[0].result.level_color, fontSize: 'var(--font-sm)'}">最新{{ records[0].result.total_score }}分</span>
                                         </div>
                                     </div>
@@ -337,35 +284,10 @@
                                     <!-- v3.7.14: 评估历史趋势图 -->
                                     <div v-if="records.length > 1" :ref="el => registerTrendChart(el, code, records)" style="width:100%;height:200px;margin-bottom:8px;border:1px solid var(--border-light);border-radius:8px;"></div>
                                     <!-- v3.16 (16.7): 内层虚拟滚动（单股多次评估时仅渲染可视区） -->
+                                    <!-- v3.16 (16.9): 行模板收敛至 qc-history-record -->
                                     <qc-virtual-list :items="records" :row-height="72" style="max-height: 420px;">
                                         <template #default="{ item: record }">
-                                    <div class="ai-history-item" :class="{'selected': selectedHistoryIds.includes(record.id)}" style="border-bottom: 1px solid var(--border-light);">
-                                        <div @click.stop="toggleSelectHistory(record.id)" class="history-checkbox">
-                                            <div class="checkbox-inner" :class="{'checked': selectedHistoryIds.includes(record.id)}">
-                                                {{ selectedHistoryIds.includes(record.id) ? '✓' : '' }}
-                                            </div>
-                                        </div>
-                                        <div class="history-content" @click="viewAiResult(record)">
-                                            <div class="history-header">
-                                                <div class="stock-info">
-                                                    <span class="stock-code">{{ record.stock_code }}</span>
-                                                    <span class="stock-name">{{ record.stock_name }}</span>
-                                                    <span @click.stop="toggleWatchlist(record.stock_code, record.stock_name)" style="cursor:pointer;color:var(--color-gold);font-size:var(--font-base);margin-left:4px;" :title="watchlistCodes.has(record.stock_code)?'取消收藏':'加入收藏'">{{ watchlistCodes.has(record.stock_code) ? '⭐' : '☆' }}</span><span v-if="evaluatedCodes.has(record.stock_code)" title="已AI评估" style="font-size:var(--font-xs);margin-left:2px;">🤖</span><span v-if="klineLoadedCodes.has(record.stock_code)" title="已加载K线" style="font-size:var(--font-xs);margin-left:2px;">📈</span>
-                                                </div>
-                                                <div class="score-badge-small" :style="{background: record.result.level_color + '20', color: record.result.level_color}">
-                                                    <span class="score-num">{{ record.result.total_score }}</span>
-                                                    <span class="score-level">{{ record.result.level }}</span>
-                                                </div>
-                                            </div>
-                                            <div class="history-footer">
-                                                <span class="history-time">🕐 {{ (record.evaluate_time.split('T')[1] || '').split('.')[0] || record.evaluate_time }}</span>
-                                                <span class="history-provider">🤖 {{ record.result.provider }}</span>
-                                            </div>
-                                        </div>
-                                        <div class="history-actions">
-                                            <el-button size="small" type="danger" text @click.stop="deleteSingleHistory(record.id)">🗑️</el-button>
-                                        </div>
-                                    </div>
+                                    <qc-history-record :item="record" type="history" time-format="time"></qc-history-record>
                                         </template>
                                     </qc-virtual-list>
                                 </div>
@@ -416,7 +338,7 @@
                         <div v-if="chatHistoryView === 'date' && allChatSessionsFlat.length > 0" class="ai-history-list">
                             <template v-for="(sessions, date) in chatGroupedByDate" :key="date">
                                 <div class="date-group-card" :style="{marginBottom: '8px'}">
-                                    <div class="date-group-header" style="display: flex; align-items: center; padding: 10px 12px; background: var(--bg-card-header); border-radius: 8px; cursor: pointer; gap: 10px;">
+                                    <div class="date-group-header">
                                         <div @click.stop="toggleSelectChatDate(date)" class="history-checkbox" style="display: flex; align-items: center;">
                                             <div class="checkbox-inner" :class="{'checked': sessions.every(s => selectedChatIds.includes(s.id))}" :style="sessions.some(s => selectedChatIds.includes(s.id)) && !sessions.every(s => selectedChatIds.includes(s.id)) ? {background: 'var(--primary-color)', borderColor: 'var(--primary-color)', opacity: '0.5'} : {}">
                                                 {{ sessions.every(s => selectedChatIds.includes(s.id)) ? '✓' : (sessions.some(s => selectedChatIds.includes(s.id)) ? '−' : '') }}
@@ -425,41 +347,17 @@
                                         <div style="flex:1;" @click="toggleChatDateExpand(date)">
                                             <div style="display: flex; align-items: center; gap: 8px;">
                                                 <span style="font-size: var(--font-md); font-weight: var(--font-semibold);">📅 {{ date }}</span>
-                                                <span class="count-badge" style="background: var(--primary-color); color: var(--white); padding: 2px 8px; border-radius: 10px; font-size: var(--font-xs);">{{ sessions.length }}条对话</span>
+                                                <span class="count-badge-sm">{{ sessions.length }}条对话</span>
                                             </div>
                                         </div>
                                         <div @click="toggleChatDateExpand(date)" style="color: var(--text-tertiary); transition: transform 0.2s;" :style="{transform: expandedChatDates.includes(date) ? 'rotate(90deg)' : ''}">▶</div>
                                     </div>
                                     <div v-if="expandedChatDates.includes(date)" class="date-group-records" style="padding: 4px 0 4px 34px;">
                                         <!-- v3.16 (16.7): 内层虚拟滚动 -->
+                                        <!-- v3.16 (16.9): 行模板收敛至 qc-history-record -->
                                         <qc-virtual-list :items="sessions" :row-height="72" style="max-height: 420px;">
                                             <template #default="{ item: session }">
-                                        <div class="ai-history-item" :class="{'selected': selectedChatIds.includes(session.id)}" style="border-bottom: 1px solid var(--border-light);">
-                                            <div @click.stop="toggleSelectChat(session.id)" class="history-checkbox">
-                                                <div class="checkbox-inner" :class="{'checked': selectedChatIds.includes(session.id)}">
-                                                    {{ selectedChatIds.includes(session.id) ? '✓' : '' }}
-                                                </div>
-                                            </div>
-                                            <div class="history-content" @click="viewChatSession(session)">
-                                                <div class="history-header">
-                                                    <div class="stock-info">
-                                                        <span class="stock-code">{{ session.stock_code }}</span>
-                                                        <span class="stock-name">{{ session.stock_name }}</span>
-                                                    </div>
-                                                    <span class="score-badge-small" style="background: var(--primary-color); color: var(--white);">
-                                                        <span class="score-num">{{ session.msg_count }}</span>
-                                                        <span class="score-level">条消息</span>
-                                                    </span>
-                                                </div>
-                                                <div class="history-footer">
-                                                    <span class="history-time">🕐 {{ session.created_at?.split('T')[1]?.substring(0,5) || '' }}</span>
-                                                    <span class="history-provider">💬 {{ session.first_msg }}</span>
-                                                </div>
-                                            </div>
-                                            <div class="history-actions">
-                                                <el-button size="small" type="danger" text @click.stop="deleteChatSession(session.id)">🗑️</el-button>
-                                            </div>
-                                        </div>
+                                        <qc-history-record :item="session" type="chat" time-format="time"></qc-history-record>
                                             </template>
                                         </qc-virtual-list>
                                     </div>
@@ -471,7 +369,7 @@
                         <div v-else-if="chatHistoryView === 'month' && allChatSessionsFlat.length > 0" class="ai-history-list">
                             <template v-for="(sessions, month) in chatGroupedByMonth" :key="month">
                                 <div class="date-group-card" :style="{marginBottom: '8px'}">
-                                    <div class="date-group-header" style="display: flex; align-items: center; padding: 10px 12px; background: var(--bg-card-header); border-radius: 8px; cursor: pointer; gap: 10px;">
+                                    <div class="date-group-header">
                                         <div @click.stop="toggleSelectChatMonth(month)" class="history-checkbox" style="display: flex; align-items: center;">
                                             <div class="checkbox-inner" :class="{'checked': sessions.every(s => selectedChatIds.includes(s.id))}" :style="sessions.some(s => selectedChatIds.includes(s.id)) && !sessions.every(s => selectedChatIds.includes(s.id)) ? {background: 'var(--primary-color)', borderColor: 'var(--primary-color)', opacity: '0.5'} : {}">
                                                 {{ sessions.every(s => selectedChatIds.includes(s.id)) ? '✓' : (sessions.some(s => selectedChatIds.includes(s.id)) ? '−' : '') }}
@@ -480,41 +378,17 @@
                                         <div style="flex:1;" @click="toggleChatMonthExpand(month)">
                                             <div style="display: flex; align-items: center; gap: 8px;">
                                                 <span style="font-size: var(--font-md); font-weight: var(--font-semibold);">📆 {{ month }}</span>
-                                                <span class="count-badge" style="background: var(--primary-color); color: var(--white); padding: 2px 8px; border-radius: 10px; font-size: var(--font-xs);">{{ sessions.length }}条对话</span>
+                                                <span class="count-badge-sm">{{ sessions.length }}条对话</span>
                                             </div>
                                         </div>
                                         <div @click="toggleChatMonthExpand(month)" style="color: var(--text-tertiary); transition: transform 0.2s;" :style="{transform: expandedChatMonths.includes(month) ? 'rotate(90deg)' : ''}">▶</div>
                                     </div>
                                     <div v-if="expandedChatMonths.includes(month)" class="date-group-records" style="padding: 4px 0 4px 34px;">
                                         <!-- v3.16 (16.7): 内层虚拟滚动 -->
+                                        <!-- v3.16 (16.9): 行模板收敛至 qc-history-record -->
                                         <qc-virtual-list :items="sessions" :row-height="72" style="max-height: 420px;">
                                             <template #default="{ item: session }">
-                                        <div class="ai-history-item" :class="{'selected': selectedChatIds.includes(session.id)}" style="border-bottom: 1px solid var(--border-light);">
-                                            <div @click.stop="toggleSelectChat(session.id)" class="history-checkbox">
-                                                <div class="checkbox-inner" :class="{'checked': selectedChatIds.includes(session.id)}">
-                                                    {{ selectedChatIds.includes(session.id) ? '✓' : '' }}
-                                                </div>
-                                            </div>
-                                            <div class="history-content" @click="viewChatSession(session)">
-                                                <div class="history-header">
-                                                    <div class="stock-info">
-                                                        <span class="stock-code">{{ session.stock_code }}</span>
-                                                        <span class="stock-name">{{ session.stock_name }}</span>
-                                                    </div>
-                                                    <span class="score-badge-small" style="background: var(--primary-color); color: var(--white);">
-                                                        <span class="score-num">{{ session.msg_count }}</span>
-                                                        <span class="score-level">条消息</span>
-                                                    </span>
-                                                </div>
-                                                <div class="history-footer">
-                                                    <span class="history-time">🕐 {{ session.created_at?.split('T')[0] }} {{ session.created_at?.split('T')[1]?.substring(0,5) || '' }}</span>
-                                                    <span class="history-provider">💬 {{ session.first_msg }}</span>
-                                                </div>
-                                            </div>
-                                            <div class="history-actions">
-                                                <el-button size="small" type="danger" text @click.stop="deleteChatSession(session.id)">🗑️</el-button>
-                                            </div>
-                                        </div>
+                                        <qc-history-record :item="session" type="chat" time-format="datetime"></qc-history-record>
                                             </template>
                                         </qc-virtual-list>
                                     </div>
@@ -525,7 +399,7 @@
                         <!-- 按股票聚合 -->
                         <div v-else-if="allChatSessionsFlat.length > 0" class="ai-history-list">
                             <div v-for="(sessions, code) in chatGroupedByStock" :key="code" style="border: 1px solid var(--border-light); border-radius: 8px; margin-bottom: 8px;">
-                                <div style="display: flex; align-items: center; padding: 10px 12px; background: var(--bg-card-header); border-radius: 8px; gap: 10px;">
+                                <div class="date-group-header">
                                     <div @click.stop="toggleSelectChatStock(code)" class="history-checkbox" style="display: flex; align-items: center;">
                                         <div class="checkbox-inner" :class="{'checked': sessions.every(s => selectedChatIds.includes(s.id))}" :style="sessions.some(s => selectedChatIds.includes(s.id)) && !sessions.every(s => selectedChatIds.includes(s.id)) ? {background: 'var(--primary-color)', borderColor: 'var(--primary-color)', opacity: '0.5'} : {}">
                                             {{ sessions.every(s => selectedChatIds.includes(s.id)) ? '✓' : (sessions.some(s => selectedChatIds.includes(s.id)) ? '−' : '') }}
@@ -535,41 +409,17 @@
                                         <div style="display: flex; align-items: center; gap: 8px;">
                                             <strong>{{ code }}</strong>
                                             <span style="color: var(--text-tertiary);">{{ sessions[0].stock_name }}</span>
-                                            <span class="count-badge" style="background: var(--primary-color); color: var(--white); padding: 2px 8px; border-radius: 10px; font-size: var(--font-xs);">{{ sessions.length }}次</span>
+                                            <span class="count-badge-sm">{{ sessions.length }}次</span>
                                         </div>
                                     </div>
                                     <span style="color: var(--text-tertiary); transition: transform 0.2s;" :style="{transform: expandedChatStocks.includes(code) ? 'rotate(90deg)' : ''}">▶</span>
                                 </div>
                                 <div v-if="expandedChatStocks.includes(code)" style="padding: 4px 0 4px 12px;">
                                     <!-- v3.16 (16.7): 内层虚拟滚动 -->
+                                    <!-- v3.16 (16.9): 行模板收敛至 qc-history-record -->
                                     <qc-virtual-list :items="sessions" :row-height="72" style="max-height: 420px;">
                                         <template #default="{ item: session }">
-                                    <div class="ai-history-item" :class="{'selected': selectedChatIds.includes(session.id)}" style="border-bottom: 1px solid var(--border-light);">
-                                        <div @click.stop="toggleSelectChat(session.id)" class="history-checkbox">
-                                            <div class="checkbox-inner" :class="{'checked': selectedChatIds.includes(session.id)}">
-                                                {{ selectedChatIds.includes(session.id) ? '✓' : '' }}
-                                            </div>
-                                        </div>
-                                        <div class="history-content" @click="viewChatSession(session)">
-                                            <div class="history-header">
-                                                <div class="stock-info">
-                                                    <span class="stock-code">{{ session.stock_code }}</span>
-                                                    <span class="stock-name">{{ session.stock_name }}</span>
-                                                </div>
-                                                <span class="score-badge-small" style="background: var(--primary-color); color: var(--white);">
-                                                    <span class="score-num">{{ session.msg_count }}</span>
-                                                    <span class="score-level">条消息</span>
-                                                </span>
-                                            </div>
-                                            <div class="history-footer">
-                                                <span class="history-time">🕐 {{ session.created_at?.split('T')[0] }} {{ session.created_at?.split('T')[1]?.substring(0,5) || '' }}</span>
-                                                <span class="history-provider">💬 {{ session.first_msg }}</span>
-                                            </div>
-                                        </div>
-                                        <div class="history-actions">
-                                            <el-button size="small" type="danger" text @click.stop="deleteChatSession(session.id)">🗑️</el-button>
-                                        </div>
-                                    </div>
+                                    <qc-history-record :item="session" type="chat" time-format="datetime"></qc-history-record>
                                         </template>
                                     </qc-virtual-list>
                                 </div>

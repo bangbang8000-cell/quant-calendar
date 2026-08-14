@@ -856,30 +856,72 @@
                 border-radius: 12px !important;
             }
         }
-        /* 登录页 */
-        .login-box {
-            max-width: 400px;
-            margin: 10vh auto;
-            padding: 30px;
+        /* 登录页 (v3.16 / 16.9: 品牌化) */
+        .login-screen {
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
         }
-        .login-title {
-            text-align: center;
-            font-size: var(--font-xl);
-            font-weight: var(--font-semibold);
-            margin-bottom: 30px;
-            color: var(--text-primary);
+        .login-box {
+            max-width: 420px;
+            margin: 8vh auto;
+            padding: 32px;
+            border-radius: 16px;
+        }
+        .login-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
         }
         .login-icon {
-            width: 80px;
-            height: 80px;
+            width: 64px;
+            height: 64px;
+            flex-shrink: 0;
             border-radius: 50%;
             background: var(--gradient);
-            margin: 0 auto 20px auto;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: var(--font-3xl);
+            font-size: var(--font-2xl);
             color: var(--white);
+            border: 2px solid var(--border-light);
+        }
+        .login-brand-text {
+            min-width: 0;
+        }
+        .login-title {
+            font-size: var(--font-lg);
+            font-weight: var(--font-semibold);
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            text-align: left;
+        }
+        .login-subtitle {
+            font-size: var(--font-xs);
+            color: var(--text-tertiary);
+            letter-spacing: 0.5px;
+        }
+        .login-desc {
+            text-align: center;
+            font-size: var(--font-sm);
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .login-btn {
+            width: 100%;
+        }
+        .login-guest-btn {
+            margin-top: 8px;
+        }
+        .login-footer {
+            text-align: center;
+            font-size: var(--font-xs);
+            color: var(--text-tertiary);
+            margin-top: 20px;
+            letter-spacing: 1px;
         }
         .login-input-icon {
             width: var(--sp-4);
@@ -1774,6 +1816,21 @@
             border-color: var(--primary-color);
             background: var(--badge-info-bg);
         }
+        /* v3.16 (16.9): 历史记录行去重后的辅助类 */
+        .history-star {
+            cursor: pointer;
+            color: var(--color-gold);
+            font-size: var(--font-base);
+            margin-left: 4px;
+        }
+        .history-flag {
+            font-size: var(--font-xs);
+            margin-left: 2px;
+        }
+        .chat-badge {
+            background: var(--primary-color);
+            color: var(--white);
+        }
         .history-checkbox {
             cursor: pointer;
             flex-shrink: 0;
@@ -1901,6 +1958,23 @@
             border-radius: 12px;
             font-size: var(--font-sm);
             font-weight: var(--font-medium);
+        }
+        /* v3.16 (16.9): inline style 治理 — 高频重复样式收敛为类 */
+        .date-group-header {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            background: var(--bg-card-header);
+            border-radius: 8px;
+            cursor: pointer;
+            gap: 10px;
+        }
+        .count-badge-sm {
+            background: var(--primary-color);
+            color: var(--white);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: var(--font-xs);
         }
         .latest-score {
             font-size: var(--font-base);

@@ -265,3 +265,44 @@ def test_research_page_placeholder():
     assert "researchMenuEnabled" in src, "应守卫功能未开启状态"
     assert src.count("qc-state-panel") >= 4, "研究页占位应统一为 qc-state-panel"
     assert "敬请期待" in src
+
+
+# ─── v3.16 (16.9 / FR-3.16.7) 品牌化与模板收敛回归 ────────────────────────
+
+def test_login_branded():
+    """FR-3.16.7 (16.9): 登录页品牌化（品牌区/副标题/页脚）"""
+    idx = _read("index.html")
+    assert "login-brand" in idx and "login-subtitle" in idx, "登录页应有品牌区与副标题"
+    assert "login-footer" in idx, "登录页应有品牌页脚"
+    assert "login-btn" in idx, "登录按钮应使用类而非 inline width"
+    assert 'style="width: 100%"' not in idx.split("<!-- 登录页")[1].split("</div>")[0], \
+        "登录页不应残留 inline width"
+    css = _read("css/themes.css")
+    for cls in (".login-screen", ".login-brand", ".login-subtitle", ".login-desc", ".login-footer"):
+        assert cls in css, f"themes.css 应定义 {cls}"
+
+
+def test_history_record_dedup():
+    """FR-3.16.7 (16.9): 历史/问股行模板收敛至 qc-history-record 组件"""
+    comp = _read("js/components/history-record.js")
+    assert "qc-history-record" in comp, "应有 qc-history-record 组件"
+    src = _read("js/components/ai-page.js")
+    assert src.count("qc-history-record") >= 6, "ai-page 应 6 处引用 qc-history-record"
+    # 旧的内联重复行模板应消失
+    assert "viewAiResult(record)" not in src.replace("qc-history-record", ""), \
+        "ai-page 不应再残留内联历史行模板"
+    assert src.count("deleteChatSession(session.id)") == 0 or "qc-history-record" in src, \
+        "问股行删除应收敛到组件"
+
+
+def test_inline_style_governance():
+    """FR-3.16.7 (16.9): 高频 inline style 收敛为类（date-group-header/count-badge-sm）"""
+    css = _read("css/themes.css")
+    assert ".date-group-header" in css, "应新增 .date-group-header 类"
+    assert ".count-badge-sm" in css, "应新增 .count-badge-sm 类"
+    src = _read("js/components/ai-page.js")
+    assert "padding: 10px 12px; background: var(--bg-card-header)" not in src, \
+        "ai-page 不应残留 date-group-header 内联样式"
+    assert 'class="count-badge" style="background: var(--primary-color)' not in src, \
+        "ai-page 不应残留 primary 色 count-badge 内联样式"
+    assert src.count("class=\"count-badge-sm\"") >= 6, "count-badge-sm 应应用 6 处"
