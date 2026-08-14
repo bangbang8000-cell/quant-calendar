@@ -14,6 +14,9 @@
 
 // ===== v2.4: AI 问股 =====
 const chatSessions = ref([]);
+// v3.16 (16.7): 问股历史加载/错误态（统一错误态可重试）
+const chatHistoryLoading = ref(false);
+const chatHistoryError = ref(false);
 const chatHistoryView = ref('date');
 const selectedChatIds = ref([]);
 const expandedChatDates = ref([]);
@@ -231,6 +234,9 @@ async function askStockQuick(mode) {
 }
 
 async function loadChatHistory() {
+    // v3.16 (16.7): 统一错误态状态机
+    chatHistoryLoading.value = true;
+    chatHistoryError.value = false;
     try {
         const token = localStorage.getItem('quant_token');
         const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
@@ -248,8 +254,11 @@ async function loadChatHistory() {
                 }
             }
             chatSessions.value = sessions;
+        } else {
+            chatHistoryError.value = true;
         }
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error(e); chatHistoryError.value = true; }
+    finally { chatHistoryLoading.value = false; }
 }
 
 async function deleteChatSession(id) {
@@ -286,6 +295,7 @@ function renderMarkdown(md) {
 
       return {
         chatSessions, chatHistoryView, selectedChatIds, expandedChatDates, expandedChatMonths, expandedChatStocks,
+        chatHistoryLoading, chatHistoryError,
         allChatSessionsFlat, chatGroupedByDate, chatGroupedByMonth, chatGroupedByStock,
         toggleSelectChat, toggleSelectChatDate, toggleSelectChatMonth, toggleSelectChatStock,
         toggleChatDateExpand, toggleChatMonthExpand, toggleChatStockExpand,

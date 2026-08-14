@@ -52,7 +52,7 @@
 | 16.4 | K线下沉 charts.js + 删除空壳占位模块 | FR-3.16.2 | `frontend/js/app-logic.js`, `charts.js`, `index.html` | 3h | K线十字线/MA/周期不回归；浏览器冒烟 0 pageerror | ✅ |
 | 16.5 | 涨跌色语义统一 + 对比度达标 + confirm 统一 + 帮助面板同步 | FR-3.16.3 | `css/tokens.css`, `css/themes.css`, `frontend/js/app-logic.js`, `users.js`, `ai.js` | 3h | grep 断言涨跌色一致；对比度脚本 ≥4.5:1；帮助面板 8 快捷键 | ✅ |
 | 16.6 | 无障碍：键盘可达 + aria 补齐 + focus-trap + v-html sanitize | FR-3.16.4 | `components/global-header.js`, `calendar-page.js`, `ai-page.js`, `menu-config.js`, `watchlist.js`, `ai-chat.js`, `index-detail.js`, `stock-detail.js` | 4h | 纯键盘完成切页/切主题/筛选/收藏/折叠；sanitize 注入测试 | ✅ |
-| 16.7 | ai-page 三列表虚拟滚动 + error/offline 统一错误态 | FR-3.16.5 | `components/ai-page.js`, `components/state-panel.js`, `app-logic.js` | 3h | 500+ 历史滚动流畅；模拟失败出错误态可重试 | ⬜ |
+| 16.7 | ai-page 三列表虚拟滚动 + error/offline 统一错误态 | FR-3.16.5 | `components/ai-page.js`, `components/state-panel.js`, `app-logic.js` | 3h | 500+ 历史滚动流畅；模拟失败出错误态可重试 | ✅ |
 | 16.8 | 池信号并发 + 问股历史惰性加载 + 研究页占位处理 | FR-3.16.6 | `frontend/js/ai.js`, `ai-chat.js`, `components/research-page.js` | 3h | 大池提速且可取消；历史首屏无 N 连发 | ⬜ |
 | 16.9 | 登录页品牌化 + ai-page 聚合模板去重 + inline style 治理 | FR-3.16.7 | `frontend/index.html`, `components/ai-page.js`, `components/system-page.js`, `css/*.css` | 4h | 7 主题无回归；重复模板收敛；TC-11.9 绿 | ⬜ |
 | 16.10 | 质量护栏：一致性/无障碍回归测试 + 视觉回归基线更新 | FR-3.16.8 | `tests/test_frontend_consistency.py`(新), `tests/test_theme_walkthrough.py`, `tests/e2e/*` | 2h | 新增用例全绿；视觉回归报告无异常 | ⬜ |

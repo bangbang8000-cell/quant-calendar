@@ -135,6 +135,12 @@
                         if (first && typeof first.focus === 'function') first.focus();
                     });
                 }
+                // v3.16 (16.7): 离线检测 — 全局在线状态（供各页统一展示 offline 错误态）
+                const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
+                if (typeof window !== 'undefined') {
+                    window.addEventListener('online', () => { isOnline.value = true; });
+                    window.addEventListener('offline', () => { isOnline.value = false; });
+                }
 
                 // 触摸手势：左右滑动切换页面（仅移动端）
                 const touchStartX = ref(0);
@@ -909,6 +915,7 @@ const allMenuDefs = [
                     ? window.__quantModules['ai-chat'].create({ stockKlineLoaded, stockDetailVisible, stockDetailTab, stockDetail, disposeStockKline })
                     : {};
                 const { chatSessions, chatHistoryView, selectedChatIds, expandedChatDates, expandedChatMonths, expandedChatStocks,
+                        chatHistoryLoading, chatHistoryError,
                         allChatSessionsFlat, chatGroupedByDate, chatGroupedByMonth, chatGroupedByStock,
                         toggleSelectChat, toggleSelectChatDate, toggleSelectChatMonth, toggleSelectChatStock,
                         toggleChatDateExpand, toggleChatMonthExpand, toggleChatStockExpand,
@@ -1509,6 +1516,7 @@ const allMenuDefs = [
                         getWatchlistScore, getLatestScore, addSearchResult, evaluatedCodes, klineLoadedCodes,
                         markKlineLoaded, watchlistSearch, watchlistResults, watchlistSearching,
                         dataRefreshConfig, dataRefreshReloading, dataRefreshSaving,
+                        aiHistoryLoading, aiHistoryError,
                         doAiEvaluate, loadAiHistory, deleteSingleHistory, toggleSelectHistory, clearSelection,
                         clearWatchlistSelection, batchReevaluateHistory, batchAddToWatchlist, batchRemoveWatchlist,
                         toggleSelectWatchlist, selectAllHistory, selectAllWatchlist, deleteSelectedHistory,
@@ -1799,7 +1807,7 @@ const allMenuDefs = [
                 // v3.6.0: 整个 setup 状态对象提升为 qcState, provide 给所有子组件 (T4+: System/Strategies/Calendar/AI 共用)
                 const qcState = {
                     currentPage, currentSubPage, sidebarCollapsed, menus,
-                    fmtNum, sanitizeHtml, keyClick,
+                    fmtNum, sanitizeHtml, keyClick, isOnline,
                     currentUser, iconSystem, allMenuDefs,
                     currentPageName, subPageNames, searchQuery, searchStocks, onSearchSelect,
                     selectedDate, onDateChange, disabledDate, refreshCalendarData, exportCSV,
@@ -1849,6 +1857,7 @@ const allMenuDefs = [
                     toggleGroupExpand, removeMemberFromGroupInline, addMemberToGroupInline, changeUserGroup,
                     statusCounts, stockPool, poolSignals, aiResult, aiHistory, groupedByDate, groupedByMonth, expandedDates,
                     expandedMonths, aiHistoryByStock, aiHistoryStockCount, expandedStocks, aiHistoryView,
+                    aiHistoryLoading, aiHistoryError,
                     scoreDistribution, quickEvalStock, evalStrategy, checklistItems, evalHistoryComparison, quickEvaluate,
                     selectedHistoryIds, showAutoEvaluateSettings, savingConfig, autoEvaluateConfig, autoEvaluateScope, strategyList,
                     toggleDateExpand, toggleMonthExpand, toggleSelectDate, toggleSelectMonth, toggleSelectStock, toggleStockExpand, registerTrendChart,
@@ -1914,8 +1923,8 @@ const allMenuDefs = [
                     // v2.2: 初始化向导
                     showSetupWizard, setupForm, setupStep, checkSetupWizard, completeSetupWizard,
                     // v2.4: AI 问股
-                    chatSessions, chatHistoryView, selectedChatIds,
-                    expandedChatDates, expandedChatMonths, expandedChatStocks,
+                    chatSessions, chatHistoryView, selectedChatIds, expandedChatDates, expandedChatMonths, expandedChatStocks,
+                    chatHistoryLoading, chatHistoryError,
                     allChatSessionsFlat, chatGroupedByDate, chatGroupedByMonth, chatGroupedByStock,
                     toggleSelectChat, toggleSelectChatDate, toggleSelectChatMonth, toggleSelectChatStock,
                     toggleChatDateExpand, toggleChatMonthExpand, toggleChatStockExpand,

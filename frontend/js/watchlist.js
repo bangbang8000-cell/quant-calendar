@@ -30,6 +30,9 @@ const evalStrategy = ref('default');  // v1.10: 评估策略
 const watchlistSort = ref('default');  // v1.10: 自选排序
 const watchlist = ref([]);
 const watchlistCodes = computed(() => new Set(watchlist.value.map(s => s.code)));
+// v3.16 (16.7): 评估历史加载/错误态（供 ai-page 统一错误态可重试）
+const aiHistoryLoading = ref(false);
+const aiHistoryError = ref(false);
 // v1.10: 排序后的自选列表
 const sortedWatchlist = computed(() => {
     const list = [...watchlist.value];
@@ -142,6 +145,9 @@ async function doAiEvaluate() {
 }
 
 async function loadAiHistory() {
+    // v3.16 (16.7): 统一错误态状态机
+    aiHistoryLoading.value = true;
+    aiHistoryError.value = false;
     try {
         const token = localStorage.getItem('quant_token');
         if (!token) { aiHistory.value = []; return; }
@@ -158,8 +164,11 @@ async function loadAiHistory() {
         const data = await res.json();
         if (data.success) {
             aiHistory.value = data.data;
+        } else {
+            aiHistoryError.value = true;
         }
-    } catch (e) { console.error('[loadAiHistory] error:', e); }
+    } catch (e) { console.error('[loadAiHistory] error:', e); aiHistoryError.value = true; }
+    finally { aiHistoryLoading.value = false; }
 }
 
 // 删除单条记录
@@ -983,6 +992,7 @@ async function doBatchEvaluate() {
         getWatchlistScore, getLatestScore, addSearchResult, evaluatedCodes, klineLoadedCodes,
         markKlineLoaded, watchlistSearch, watchlistResults, watchlistSearching,
         dataRefreshConfig, dataRefreshReloading, dataRefreshSaving,
+        aiHistoryLoading, aiHistoryError,
         doAiEvaluate, loadAiHistory, deleteSingleHistory, toggleSelectHistory, clearSelection,
         clearWatchlistSelection, batchReevaluateHistory, batchAddToWatchlist, batchRemoveWatchlist,
         toggleSelectWatchlist, selectAllHistory, selectAllWatchlist, deleteSelectedHistory,

@@ -46,9 +46,9 @@ def test_qcstate_no_duplicate_keys():
 
 
 def test_qcstate_key_count_stable():
-    """FR-3.16.2/3.16.4: qcState 唯一键数量应为当前基线 412（16.4 -2，16.6 +2: sanitizeHtml/keyClick）"""
+    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 417（16.6 +2, 16.7 +5: isOnline/aiHistoryLoading/aiHistoryError/chatHistoryLoading/chatHistoryError）"""
     keys = _extract_qcstate_keys(_read("js/app-logic.js"))
-    assert len(set(keys)) == 412, f"qcState 唯一键数异常: {len(set(keys))} (期望 412)"
+    assert len(set(keys)) == 417, f"qcState 唯一键数异常: {len(set(keys))} (期望 417)"
 
 
 def test_watch_currentpage_single():
@@ -192,3 +192,42 @@ def test_dialog_focus_management():
     assert "rememberDialogTrigger" in src, "应实现 rememberDialogTrigger"
     assert "restoreDialogFocus" in src, "应实现 restoreDialogFocus"
     assert "stockDetailVisible" in src and "indexDetailVisible" in src
+
+
+# ─── v3.16 (16.7 / FR-3.16.5) 性能与错误态回归 ──────────────────────────
+
+def test_ai_page_virtual_scroll():
+    """FR-3.16.5 (16.7): ai-page 三列表（历史/问股/自选）接入 qc-virtual-list 虚拟滚动"""
+    src = _read("js/components/ai-page.js")
+    count = src.count("qc-virtual-list")
+    # 自选列表 + 历史3视图 + 问股3视图 = 7 处
+    assert count >= 7, f"ai-page 应 ≥7 处虚拟滚动，当前 {count} 处"
+    assert src.count(":items=\"records\"") >= 3, "历史/问股分组内层应虚拟化"
+    assert ":items=\"sortedWatchlist\"" in src, "自选列表应虚拟化"
+
+
+def test_ai_history_error_state():
+    """FR-3.16.5 (16.7): 评估历史加载/错误态状态机（可重试）"""
+    wl = _read("js/watchlist.js")
+    assert "aiHistoryLoading" in wl and "aiHistoryError" in wl, "watchlist 应维护加载/错误态"
+    assert "aiHistoryError.value = true" in wl, "loadAiHistory 失败应置错误态"
+    page = _read("js/components/ai-page.js")
+    assert "type=\"error\"" in page and '@retry="loadAiHistory"' in page, "历史子页应提供错误态可重试"
+    assert "type=\"offline\"" in page, "应提供离线态"
+
+
+def test_chat_history_error_state():
+    """FR-3.16.5 (16.7): 问股历史加载/错误态状态机（可重试）"""
+    ac = _read("js/ai-chat.js")
+    assert "chatHistoryLoading" in ac and "chatHistoryError" in ac, "ai-chat 应维护加载/错误态"
+    assert "chatHistoryError.value = true" in ac, "loadChatHistory 失败应置错误态"
+    page = _read("js/components/ai-page.js")
+    assert '@retry="loadChatHistory"' in page, "问股子页应提供错误态可重试"
+
+
+def test_offline_detection_global():
+    """FR-3.16.5 (16.7): 全局离线检测 isOnline（online/offline 监听）"""
+    src = _read("js/app-logic.js")
+    assert "const isOnline" in src, "app-logic 应定义 isOnline"
+    assert "addEventListener('offline'" in src and "addEventListener('online'" in src, \
+        "应监听 online/offline 事件"
