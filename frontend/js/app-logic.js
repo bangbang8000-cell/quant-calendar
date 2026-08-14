@@ -79,22 +79,18 @@
                 const scorePulse = ref(false);  // triggers CSS pulse
                 let lastScoreValue = null;  // tracks previous score for comparison
                 const indexKlineLoaded = ref(false);
-                let stockKlineChart = null;
-                let indexKlineChart = null;
-                // v3.15 (15.4): 主题切换图表重绘缓存 — 保存最近一次渲染数据, 换主题时按新色重建
-                let _stockKlineCache = null;  // {data, period}
-                let _indexKlineCache = null;  // {data, period}
-                // v3.11(11.3): 供 ai-chat 域安全释放 K 线实例（避免跨域直接引用 setup 局部变量）
+                // v3.16 (16.4): K线实例生命周期已下沉 charts.js — 不再持有实例/缓存变量
+                // disposeStockKline 供 ai-chat/watchlist 域安全释放（委托 charts.js 注册表）
                 function disposeStockKline() {
-                    if (stockKlineChart) { stockKlineChart.dispose(); stockKlineChart = null; }
+                    window.__quantModules.charts.disposeKline('stockKlineChart');
                 }
                 const isMobile = ref(window.innerWidth <= 768);
                 
                 // 监听窗口大小变化
                 window.addEventListener('resize', () => {
                     isMobile.value = window.innerWidth <= 768;
-                    if (stockKlineChart) stockKlineChart.resize();
-                    if (indexKlineChart) indexKlineChart.resize();
+                    window.__quantModules.charts.resizeKline('stockKlineChart');
+                    window.__quantModules.charts.resizeKline('indexKlineChart');
                 });
 
                 // v3.8.11: 触觉反馈
@@ -188,11 +184,8 @@
                     currentKlinePeriod.value = 'daily';
                     // 自动加载今日缓存评估
                     loadCachedIndexEval(indexData.code);
-                    // 先销毁旧图表
-                    if (indexKlineChart) {
-                        indexKlineChart.dispose();
-                        indexKlineChart = null;
-                    }
+                    // 先销毁旧图表（实例生命周期下沉 charts.js）
+                    window.__quantModules.charts.disposeKline('indexKlineChart');
                     indexDetailVisible.value = true;
                     // 弹窗打开动画需要时间，等待500ms确保DOM完全渲染
                     setTimeout(async () => {
@@ -247,47 +240,10 @@
                 }
                 
                 // ===== K线图渲染函数 =====
-                function renderKlineChart(chart, data, period, isIndex = false) {
-                    // v3.2.0-T17: 已提取到 js/charts.js 模块
-                    window.__quantModules.charts.renderKlineChart(chart, data, period, isIndex, isMobile.value);
-                }
-
-                // 时间范围快捷缩放
+                // v3.16 (16.4): K线渲染/实例生命周期/缩放已全部下沉 charts.js — 此处仅保留状态与编排
+                // 时间范围快捷缩放（委托 charts.js 实例注册表，供 stock-detail 弹窗使用）
                 function zoomKlineRange(tradingDays) {
-                    if (!stockKlineChart) return;
-                    if (tradingDays <= 0) {
-                        // 全部
-                        stockKlineChart.dispatchAction({ type: 'dataZoom', start: 0, end: 100 });
-                    } else {
-                        const total = 60; // 总数据点数
-                        const end = 100;
-                        const start = Math.max(0, ((total - tradingDays) / total) * 100);
-                        stockKlineChart.dispatchAction({ type: 'dataZoom', start: Math.round(start), end: end });
-                    }
-                }
-
-                // ===== 🔧 通用K线加载 =====
-                async function loadKlineData(tsCode, chartVar, chartKey, loadingVar, loadedVar) {
-                    if (!tsCode) return;
-                    loadingVar.value = true;
-                    try {
-                        const res = await fetch(`/api/market/kline/${tsCode}?period=${currentKlinePeriod.value}&limit=60`);
-                        const data = await res.json();
-                        if (!data.success || !data.data) throw new Error(data.message || '数据获取失败');
-                        loadedVar.value = true;
-                        await nextTick();
-                        const el = document.getElementById(chartKey);
-                        if (!el) throw new Error('无法找到图表容器');
-                        if (el.offsetWidth < 50) { el.style.minWidth = '600px'; el.style.minHeight = '300px'; }
-                        if (chartVar.value) { chartVar.value.dispose(); chartVar.value = null; }
-                        chartVar.value = echarts.init(el, null, { renderer: 'canvas' });
-                        chartVar.value.setOption(window.__quantModules.echartsTheme.getEChartsTheme());
-                        renderKlineChart(chartVar.value, data.data, currentKlinePeriod.value, chartKey === 'indexKlineChart');
-                    } catch (e) {
-                        ElementPlus.ElMessage.error('K线加载失败');
-                    } finally {
-                        loadingVar.value = false;
-                    }
+                    window.__quantModules.charts.zoomKline('stockKlineChart', tradingDays);
                 }
                 async function loadStockKline(period) {
                     if (!stockDetail.value) return;
@@ -300,23 +256,13 @@
                         stockKlineLoaded.value = true;
                         markKlineLoaded(stockDetail.value.stock);
                         await nextTick();
-                        const el = document.getElementById('stockKlineChart');
-                        if (!el) return;
-                        // v3.8.1: 切周期复用实例, 仅首次创建时 init + 主题
-                        if (!stockKlineChart) {
-                            stockKlineChart = echarts.init(el);
-                            stockKlineChart.setOption(window.__quantModules.echartsTheme.getEChartsTheme());
-                            // v3.11 (FR-3.11.8): 图例点击 → 均线开关按钮状态同步
-                            stockKlineChart.on('legendselectchanged', (p) => {
-                                if (p && p.selected) {
-                                    Object.keys(klineMaVisible.value).forEach((k) => {
-                                        if (k in p.selected) klineMaVisible.value[k] = !!p.selected[k];
-                                    });
-                                }
-                            });
-                        }
-                        renderKlineChart(stockKlineChart, data.data, period);
-                        _stockKlineCache = { data: data.data, period };  // v3.15: 主题重绘缓存
+                        // v3.16 (16.4): 实例生命周期/图例联动/主题重绘缓存下沉 charts.js
+                        window.__quantModules.charts.renderKlineTo('stockKlineChart', data.data, period, false, {
+                            isMobile: isMobile.value,
+                            onLegend: (sel) => {
+                                Object.keys(klineMaVisible.value).forEach((k) => { if (k in sel) klineMaVisible.value[k] = !!sel[k]; });
+                            },
+                        });
                         resetKlineMaVisible();
                     } catch (e) {
                         ElementPlus.ElMessage.error('K线加载失败');
@@ -425,23 +371,13 @@
                         if (!data.success || !data.data) throw new Error(data.message || '数据获取失败');
                         indexKlineLoaded.value = true;
                         await nextTick();
-                        const el = document.getElementById('indexKlineChart');
-                        if (!el) throw new Error('无法找到指数K线容器');
-                        // v3.8.1: 切周期复用实例, 仅首次创建时 init + 主题
-                        if (!indexKlineChart) {
-                            indexKlineChart = echarts.init(el);
-                            indexKlineChart.setOption(window.__quantModules.echartsTheme.getEChartsTheme());
-                            // v3.11 (FR-3.11.8): 图例点击 → 均线开关按钮状态同步
-                            indexKlineChart.on('legendselectchanged', (p) => {
-                                if (p && p.selected) {
-                                    Object.keys(klineMaVisible.value).forEach((k) => {
-                                        if (k in p.selected) klineMaVisible.value[k] = !!p.selected[k];
-                                    });
-                                }
-                            });
-                        }
-                        renderKlineChart(indexKlineChart, data.data, period, true);
-                        _indexKlineCache = { data: data.data, period };  // v3.15: 主题重绘缓存
+                        // v3.16 (16.4): 实例生命周期/图例联动/主题重绘缓存下沉 charts.js
+                        window.__quantModules.charts.renderKlineTo('indexKlineChart', data.data, period, true, {
+                            isMobile: isMobile.value,
+                            onLegend: (sel) => {
+                                Object.keys(klineMaVisible.value).forEach((k) => { if (k in sel) klineMaVisible.value[k] = !!sel[k]; });
+                            },
+                        });
                         resetKlineMaVisible();
                     } catch (e) {
                         ElementPlus.ElMessage.error('指数K线加载失败');
@@ -459,8 +395,8 @@
                 }
                 // v3.11 (FR-3.11.8): MA 图例开关 — 弹窗均线按钮切换（联动图表图例）
                 function toggleKlineMa(maName) {
-                    // 按当前打开的对话框定位实例，避免两个实例并存时误切隐藏图
-                    const chart = (stockDetailVisible.value ? stockKlineChart : null) || (indexDetailVisible.value ? indexKlineChart : null);
+                    // 按当前打开的对话框定位实例，避免两个实例并存时误切隐藏图（实例注册表在 charts.js）
+                    const chart = (stockDetailVisible.value ? window.__quantModules.charts.getKlineChart('stockKlineChart') : null) || (indexDetailVisible.value ? window.__quantModules.charts.getKlineChart('indexKlineChart') : null);
                     if (!chart) return;
                     chart.dispatchAction({ type: 'legendToggleSelect', name: maName });
                 }
@@ -879,18 +815,11 @@ const allMenuDefs = [
                 if (window.__quantModules && window.__quantModules.echartsTheme && !window.__quantModules.echartsTheme.__appChartsRegistered) {
                     window.__quantModules.echartsTheme.__appChartsRegistered = true;
                     window.__quantModules.echartsTheme.registerChart(function () {
-                        if (_stockKlineCache && stockKlineChart && !stockKlineChart.isDisposed()) {
-                            const prevSel = stockKlineChart.getOption()?.legend?.[0]?.selected || null;
-                            renderKlineChart(stockKlineChart, _stockKlineCache.data, _stockKlineCache.period, false);
-                            if (prevSel) stockKlineChart.setOption({ legend: { selected: prevSel } });
-                        }
+                        // v3.16 (16.4): 主题重绘下沉 charts.js（缓存数据按新色重建 + 保留 MA 图例选择）
+                        window.__quantModules.charts.redrawKline('stockKlineChart');
                     });
                     window.__quantModules.echartsTheme.registerChart(function () {
-                        if (_indexKlineCache && indexKlineChart && !indexKlineChart.isDisposed()) {
-                            const prevSel = indexKlineChart.getOption()?.legend?.[0]?.selected || null;
-                            renderKlineChart(indexKlineChart, _indexKlineCache.data, _indexKlineCache.period, true);
-                            if (prevSel) indexKlineChart.setOption({ legend: { selected: prevSel } });
-                        }
+                        window.__quantModules.charts.redrawKline('indexKlineChart');
                     });
                     window.__quantModules.echartsTheme.registerChart(function () {
                         if (_backtestCurve) renderBacktestChart(_backtestCurve);
@@ -1494,11 +1423,8 @@ const allMenuDefs = [
                         currentKlinePeriod.value = 'daily';
                         stockKlineLoaded.value = false;
                         stockDetailTab.value = 'kline';
-                        // 先销毁旧图表
-                        if (stockKlineChart) {
-                            stockKlineChart.dispose();
-                            stockKlineChart = null;
-                        }
+                        // 先销毁旧图表（实例生命周期下沉 charts.js）
+                        window.__quantModules.charts.disposeKline('stockKlineChart');
                         stockDetailVisible.value = true;
                         nextTick(() => animateScoreEntrance());
                         // 弹窗打开后加载K线
@@ -1865,7 +1791,6 @@ const allMenuDefs = [
                     MA_LINES, klineMaVisible, toggleKlineMa,
                     // v1.9.2: 评分动画
                     scoreAnimating, scoreDelta, scorePulse, refreshStockScore, animateScoreEntrance,
-                    stockKlineChart, indexKlineChart,
                     showMerrillDetail, merrillDetailData, showStageDetail, getCharLabel, getAssetName, getRankColor,
                     timelineStages, getStageAngle, getCycleProgress, getCurrentStageMonths, getStageTotalMonths, isStageCompleted,
                     stages, indicatorList, dimensionScoreList, confidenceColor,

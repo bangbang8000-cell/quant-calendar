@@ -45,9 +45,9 @@ def test_qcstate_no_duplicate_keys():
 
 
 def test_qcstate_key_count_stable():
-    """FR-3.16.2 (16.3): qcState 唯一键数量应为当前基线 412（防止误删键）"""
+    """FR-3.16.2 (16.4): qcState 唯一键数量应为当前基线 410（16.4 移除已下沉的 stockKlineChart/indexKlineChart）"""
     keys = _extract_qcstate_keys(_read("app-logic.js"))
-    assert len(set(keys)) == 412, f"qcState 唯一键数异常: {len(set(keys))} (期望 412)"
+    assert len(set(keys)) == 410, f"qcState 唯一键数异常: {len(set(keys))} (期望 410)"
 
 
 def test_watch_currentpage_single():
