@@ -2642,6 +2642,90 @@ text {
     line-height: 1;
 }
 
+/* ========== 多因子体检面板 (v3.17 / FR-3.17.3) ========== */
+.factor-empty {
+    text-align: center;
+    padding: 48px 0;
+    color: var(--text-tertiary);
+    font-size: var(--font-base);
+}
+.factor-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+}
+.factor-summary-count {
+    font-weight: var(--font-semibold);
+    color: var(--text-primary);
+}
+.factor-summary-cats {
+    color: var(--text-tertiary);
+}
+.factor-group {
+    margin-bottom: 16px;
+}
+.factor-group-title {
+    font-size: var(--font-base);
+    font-weight: var(--font-semibold);
+    color: var(--text-primary);
+    margin-bottom: 10px;
+    padding-left: 8px;
+    border-left: 3px solid var(--primary-color);
+}
+.factor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+}
+.factor-card {
+    background: rgba(var(--primary-rgb), 0.06);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+.factor-label {
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+.factor-value-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.factor-value {
+    font-size: var(--font-lg);
+    font-weight: var(--font-bold);
+    color: var(--text-primary);
+}
+.factor-unit {
+    font-size: var(--font-sm);
+    font-weight: var(--font-normal);
+    color: var(--text-tertiary);
+    margin-left: 2px;
+}
+.factor-semantic {
+    font-size: var(--font-xs);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: var(--font-medium);
+}
+.factor-sem-low { color: var(--el-success); background: var(--badge-success-bg); }
+.factor-sem-mid { color: var(--text-secondary); background: var(--border-light); }
+.factor-sem-high { color: var(--el-danger); background: var(--badge-danger-bg); }
+.factor-sem-none { color: var(--text-tertiary); }
+.factor-percentile {
+    margin-top: 8px;
+    font-size: var(--font-xs);
+    color: var(--text-tertiary);
+}
+
 
 /* ==============================
    响应式 - 平板 (≤ 1024px)

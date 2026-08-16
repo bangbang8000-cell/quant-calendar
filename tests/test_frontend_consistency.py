@@ -433,3 +433,23 @@ def test_watchlist_kline_tab_reset():
     assert "disposeStockKline('stockKlineChart')" in seg, "应销毁旧图表实例"
     assert seg.index("stockDetailTab.value = 'kline'") < seg.index("stockDetailVisible.value = true"), \
         "tab 重置应先于弹窗打开"
+
+
+# ─── v3.17 (FR-3.17.3 / 多因子体检面板) 回归 ─────────────────────────────
+
+def test_factor_panel_endpoint_invoked():
+    """FR-3.17.3: 多因子体检面板应调用因子端点（/api/calendar/stock/{code}/factors）并展示分组/语义"""
+    src = _read("js/components/dialogs/stock-detail.js")
+    assert "loadFactorPanel" in src, "应实现 loadFactorPanel 加载函数"
+    assert "factors" in src and "/api/calendar/stock/" in src, \
+        "应调用 /api/calendar/stock/{code}/factors 端点"
+    assert "正在加载体检数据" in src, "加载中应显示加载提示"
+    assert "无数据" in src, "semantic 为空时应显示无数据占位"
+
+
+def test_factor_panel_no_inline_style():
+    """FR-3.17.3: 多因子体检面板新增代码不得使用内联 style（须走 CSS 类 + tokens 变量）"""
+    src = _read("js/components/dialogs/stock-detail.js")
+    seg = src[src.index("loadFactorPanel"):]
+    assert 'style="' not in seg, "多因子体检面板不应含内联 style 属性"
+    assert "style={" not in seg, "多因子体检面板不应含绑定式内联 style"
