@@ -159,6 +159,58 @@
 
                     <!-- history: 评估历史记录 -->
                     <div v-else-if="currentSubPage === 'history'">
+                        <!-- v3.17.6 (FR-3.17.6): 评估命中率（决策复盘） -->
+                        <div class="card eval-track-card">
+                            <div class="card-title">评估命中率 <span class="eval-track-title-hint">对照评估后 5/10/20 个交易日实际涨跌</span></div>
+                            <div v-if="trackLoading" class="eval-track-state">正在计算命中率统计中...</div>
+                            <div v-else-if="!trackData || !trackData.samples || trackData.samples.length === 0" class="eval-track-state">暂无足够评估样本</div>
+                            <template v-else>
+                                <div class="eval-track-overall">
+                                    <div v-for="w in trackWindows" :key="w.key" class="eval-track-stat">
+                                        <div class="eval-track-stat-value">{{ fmtTrackRate(trackData.overall[w.key]) }}</div>
+                                        <div class="eval-track-stat-label">{{ w.label }}命中率（{{ trackData.overall[w.key].total }} 样本）</div>
+                                    </div>
+                                </div>
+                                <div class="eval-track-note">{{ trackData.note }}</div>
+                                <div class="eval-track-grid">
+                                    <div>
+                                        <div class="eval-track-subtitle">分模型</div>
+                                        <table class="eval-track-table">
+                                            <thead>
+                                                <tr><th>模型</th><th>5日</th><th>10日</th><th>20日</th><th>样本</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr v-for="(st, name) in trackData.by_model" :key="name">
+                                                    <td>{{ name }}</td>
+                                                    <td>{{ fmtTrackRate(st.n5) }}</td>
+                                                    <td>{{ fmtTrackRate(st.n10) }}</td>
+                                                    <td>{{ fmtTrackRate(st.n20) }}</td>
+                                                    <td>{{ st.n5.total }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div>
+                                        <div class="eval-track-subtitle">分评级</div>
+                                        <table class="eval-track-table">
+                                            <thead>
+                                                <tr><th>评级</th><th>5日</th><th>10日</th><th>20日</th><th>样本</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr v-for="(st, name) in trackData.by_level" :key="name">
+                                                    <td>{{ name }}</td>
+                                                    <td>{{ fmtTrackRate(st.n5) }}</td>
+                                                    <td>{{ fmtTrackRate(st.n10) }}</td>
+                                                    <td>{{ fmtTrackRate(st.n20) }}</td>
+                                                    <td>{{ st.n5.total }}</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
                         <!-- 批量操作工具栏 -->
                         <div class="card" style="margin-bottom: 16px;">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -508,9 +560,44 @@
                     </div>
                 </div>`,
     setup() {
+      const { ref, watch } = Vue;
       const state = inject('qcState');
       if (!state) return {};
-      return { ...state };
+
+      // v3.17.6 (FR-3.17.6): 评估命中率（决策复盘闭环）
+      const trackData = ref(null);
+      const trackLoading = ref(false);
+      const trackWindows = [
+        { key: 'n5', label: '5 日' },
+        { key: 'n10', label: '10 日' },
+        { key: 'n20', label: '20 日' },
+      ];
+      function fmtTrackRate(st) {
+        if (!st || st.total === 0 || st.rate === null || st.rate === undefined) return '--';
+        return st.rate.toFixed(1) + '%';
+      }
+      async function loadTrack() {
+        trackLoading.value = true;
+        try {
+          const token = localStorage.getItem('quant_token');
+          const res = await fetch('/api/ai/track', {
+            headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+          });
+          const data = await res.json();
+          trackData.value = data && data.success ? data.data : null;
+        } catch (e) {
+          console.warn('[eval-track] 评估命中率加载失败:', e);
+          trackData.value = null;
+        } finally {
+          trackLoading.value = false;
+        }
+      }
+      watch(
+        function () { return state.currentPage.value + '/' + state.currentSubPage.value; },
+        function (key) { if (key === 'ai/history') loadTrack(); },
+        { immediate: true }
+      );
+      return { ...state, trackData, trackLoading, trackWindows, fmtTrackRate, loadTrack };
     },
   };
 })();

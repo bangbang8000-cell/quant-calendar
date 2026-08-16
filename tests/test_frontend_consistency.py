@@ -570,3 +570,28 @@ def test_backtest_core_node():
     assert out["metricKeys"][:2] == ["total_return", "annual_return"]
     # CSV：含三个分节标题
     assert "回测指标" in out["csv"] and "净值曲线" in out["csv"] and "交易明细" in out["csv"]
+
+
+# ─── v3.17.6 (FR-3.17.6 / AI 评估命中率追踪) 回归 ─────────────────────
+
+def test_eval_track_endpoint_invoked():
+    """FR-3.17.6: ai-page 应调用 /api/ai/track 端点并含'命中率'文案与空态"""
+    src = _read("js/components/ai-page.js")
+    assert "/api/ai/track" in src, "ai-page 应调用 /api/ai/track 端点"
+    assert "命中率" in src, "ai-page 应含'命中率'文案"
+    assert "暂无足够评估样本" in src, "应提供无数据空态"
+    # 后端路由配套存在
+    ai_api = _read_backend("api/v1/ai.py")
+    assert '@router.get("/track")' in ai_api, "后端应提供 GET /api/ai/track 路由"
+
+
+def test_eval_track_no_inline_style():
+    """FR-3.17.6: 评估命中率新增片段不得使用内联 style（须走 CSS 类 + tokens 变量）"""
+    src = _read("js/components/ai-page.js")
+    seg = src[src.index("v3.17.6 (FR-3.17.6): 评估命中率"):]
+    seg = seg[:seg.index("<!-- 批量操作工具栏 -->")]
+    assert 'style="' not in seg, "评估命中率卡片不应含内联 style 属性"
+    assert "style={" not in seg, "评估命中率卡片不应含绑定式内联 style"
+    css = _read("css/themes.css")
+    for cls in (".eval-track-card", ".eval-track-overall", ".eval-track-stat", ".eval-track-table", ".eval-track-note"):
+        assert cls in css, f"themes.css 应定义 {cls}"
