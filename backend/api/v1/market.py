@@ -356,3 +356,22 @@ async def get_industry_heatmap():
     except Exception as e:
         logger.error(f"行业热力图生成失败: {e}")
         return {"success": False, "message": str(e)}
+
+
+# ─── v3.17.2: AI 每日市场复盘 (只读端点) ──────────────────────
+
+@router.get("/reviews")
+async def get_market_reviews(limit: int = 30):
+    """获取市场复盘报告列表 (按日期倒序)"""
+    from market_review import list_reviews
+    return {"success": True, "data": list_reviews(limit=limit)}
+
+
+@router.get("/review")
+async def get_market_review(date: Optional[str] = None):
+    """获取指定日期 (YYYY-MM-DD, 可省则取最近一份) 的市场复盘报告"""
+    from market_review import get_review
+    data = get_review(date=date)
+    if data is None:
+        return {"success": False, "message": "未找到市场复盘报告"}
+    return {"success": True, "data": data}
