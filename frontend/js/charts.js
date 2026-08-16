@@ -255,11 +255,61 @@
     if (rec && rec.chart) rec.chart.resize();
   }
 
+  // ─── v3.17.8 (FR-3.17.5): 组合收益曲线 — 与回测图同模式管理 (option 工厂缓存, 主题切换重绘) ───
+  const _portfolioRegistry = new Map();
+  function _portfolioRec(containerId) {
+    if (!_portfolioRegistry.has(containerId)) _portfolioRegistry.set(containerId, { chart: null, cache: null });
+    return _portfolioRegistry.get(containerId);
+  }
+
+  function renderPortfolioTo(containerId, buildOption, opts = {}) {
+    const rec = _portfolioRec(containerId);
+    const el = document.getElementById(containerId);
+    if (!el) return null;
+    if (el.offsetWidth < 50) { el.style.minWidth = '600px'; el.style.minHeight = '300px'; }
+    if (rec.chart && rec.chart.getDom && rec.chart.getDom() !== el) {
+      try { rec.chart.dispose(); } catch (e) { /* ignore */ }
+      rec.chart = null;
+    }
+    if (!rec.chart) {
+      rec.chart = echarts.init(el);
+      rec.chart.setOption(window.__quantModules.echartsTheme.getEChartsTheme());
+      if (!rec.resizeBound) {
+        rec.resizeBound = true;
+        window.addEventListener('resize', function () {
+          if (rec.chart && !rec.chart.isDisposed()) rec.chart.resize();
+        });
+      }
+    }
+    const option = typeof buildOption === 'function' ? buildOption() : buildOption;
+    rec.chart.setOption(option, true);
+    rec.cache = { buildOption, key: opts.key || '' };
+    return rec.chart;
+  }
+
+  function redrawPortfolio(containerId) {
+    const rec = _portfolioRegistry.get(containerId);
+    if (!rec || !rec.chart || !rec.cache || rec.chart.isDisposed()) return;
+    const option = typeof rec.cache.buildOption === 'function' ? rec.cache.buildOption() : rec.cache.buildOption;
+    rec.chart.setOption(option, true);
+  }
+
+  function disposePortfolio(containerId) {
+    const rec = _portfolioRegistry.get(containerId);
+    if (rec && rec.chart) { rec.chart.dispose(); rec.chart = null; rec.cache = null; }
+  }
+
+  function resizePortfolio(containerId) {
+    const rec = _portfolioRegistry.get(containerId);
+    if (rec && rec.chart) rec.chart.resize();
+  }
+
   if (!window.__quantModules) window.__quantModules = {};
   window.__quantModules.charts = {
     renderKlineChart,
     renderKlineTo, disposeKline, resizeKline, zoomKline, redrawKline, getKlineChart,
     renderBacktestTo, redrawBacktest, disposeBacktest, resizeBacktest,
-    init() { return { renderKlineChart, renderKlineTo, disposeKline, resizeKline, zoomKline, redrawKline, getKlineChart, renderBacktestTo, redrawBacktest, disposeBacktest, resizeBacktest }; },
+    renderPortfolioTo, redrawPortfolio, disposePortfolio, resizePortfolio,
+    init() { return { renderKlineChart, renderKlineTo, disposeKline, resizeKline, zoomKline, redrawKline, getKlineChart, renderBacktestTo, redrawBacktest, disposeBacktest, resizeBacktest, renderPortfolioTo, redrawPortfolio, disposePortfolio, resizePortfolio }; },
   };
 })();
