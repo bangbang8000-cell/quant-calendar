@@ -639,3 +639,55 @@ def test_scan_subpage_no_inline_style():
     css = _read("css/themes.css")
     for cls in (".scan-group", ".scan-row", ".scan-tag", ".scan-note", ".scan-section", ".scan-toolbar", ".scan-event-row"):
         assert cls in css, f"themes.css 应定义 {cls}"
+
+
+# ─── v3.17.9 (内联样式收敛治理) 回归 ─────────────────────────────
+
+def test_static_inline_style_budget():
+    """v3.17.9: 前端静态内联 style="..." 总数 ≤279（≥60% 已收敛为类；排除 :style= 动态绑定）"""
+    roots = ("js", "js/components", "js/components/dialogs")
+    total = 0
+    for rel in roots:
+        d = os.path.join(FRONTEND_ROOT, *rel.split("/"))
+        for fn in os.listdir(d):
+            if not fn.endswith(".js"):
+                continue
+            with open(os.path.join(d, fn), encoding="utf-8") as f:
+                total += len(re.findall(r'(?<!:)style="', f.read()))
+    assert total <= 279, f"静态内联 style 计数 {total} 超过预算 279"
+
+
+def test_migrated_utility_classes_defined():
+    """v3.17.9: 迁移后所有模板静态 class 引用的类必须在 CSS 中定义（未定义类不得新增）"""
+    import glob as _glob
+    defined = set()
+    for fn in _glob.glob(os.path.join(FRONTEND_ROOT, "css", "*.css")):
+        with open(fn, encoding="utf-8") as f:
+            defined.update(re.findall(r"\.([A-Za-z_][\w-]*)\s*[,{]", f.read()))
+    refs = {}
+    for rel in ("js", "js/components", "js/components/dialogs", "js/app-logic"):
+        d = os.path.join(FRONTEND_ROOT, *rel.split("/"))
+        if not os.path.isdir(d):
+            continue
+        for fn in os.listdir(d):
+            if not fn.endswith(".js"):
+                continue
+            with open(os.path.join(d, fn), encoding="utf-8") as f:
+                src = f.read()
+            for m in re.finditer(r'(?<!:)(?<![A-Za-z0-9_-])class="([^"]*)"', src):
+                for tok in m.group(1).split():
+                    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*", tok):
+                        refs[tok] = refs.get(tok, 0) + 1
+    # 基线 34 个已知未定义类（qc-* 组件名/审计正则漏检），不得新增
+    baseline_undef = {
+        "status-info", "date-group-card", "date-group-records", "market-review-sector-col",
+        "market-review-sector-list", "is-loading", "hover-row", "spinning", "command-palette",
+        "command-group", "global-search-wrapper", "history-time", "history-provider", "history-dims",
+        "market-review-card", "qc-state-panel", "qc-state-info", "qc-state-icon", "qc-state-title",
+        "qc-state-desc", "qc-state-action", "qc-state-retry", "backtest-workbench", "system-page-root",
+        "qc-virtual-list", "qc-vlist-spacer", "qc-vrow", "detail-score", "ai-result-box", "ai-analysis",
+        "merrill-detail-dialog", "risk-section", "shortcut-keys", "tour-dialog",
+    }
+    undef = {c for c in refs if c not in defined}
+    new_undef = undef - baseline_undef
+    assert not new_undef, f"新增未定义类: {sorted(new_undef)}"
