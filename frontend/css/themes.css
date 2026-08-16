@@ -3885,3 +3885,79 @@ text {
     background: color-mix(in srgb, var(--color-warning) 7%, var(--bg-card));
 }
 .today-health-empty { font-size: var(--font-xs); color: var(--text-tertiary); }
+
+/* ===== AI 每日市场复盘 (v3.17.2 / FR-3.17.2) ===== */
+.market-review-list { display: flex; flex-direction: column; gap: 10px; }
+.market-review-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; border-radius: 10px;
+    background: var(--bg-card-header); border: 1px solid var(--border-light);
+    cursor: pointer; transition: all var(--transition-fast);
+}
+.market-review-row:hover { background: var(--bg-hover); border-color: var(--primary-color); }
+.market-review-row-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.market-review-date { font-size: var(--font-base); font-weight: var(--font-semibold); color: var(--text-primary); }
+.market-review-badge { font-size: var(--font-xs); padding: 2px 10px; border-radius: 10px; font-weight: var(--font-medium); }
+.market-review-ai-badge { background: var(--badge-info-bg); color: var(--el-info); }
+.market-review-src {
+    font-size: var(--font-xs); padding: 2px 8px; border-radius: 10px;
+    background: var(--bg-hover); color: var(--text-secondary);
+}
+.market-review-src.is-unavailable { color: var(--text-tertiary); }
+.market-review-arrow { color: var(--text-tertiary); flex-shrink: 0; font-size: var(--font-lg); }
+
+.market-review-detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.market-review-detail-date { font-size: var(--font-md); font-weight: var(--font-semibold); color: var(--text-primary); }
+
+.market-review-section { margin-bottom: 18px; }
+.market-review-section-title {
+    font-size: var(--font-sm); font-weight: var(--font-semibold);
+    color: var(--text-secondary); margin-bottom: 10px; letter-spacing: .5px;
+}
+.market-review-index-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.market-review-index-card {
+    background: var(--bg-card-header); border: 1px solid var(--border-light);
+    border-radius: var(--r-md); padding: 12px 14px; text-align: center;
+}
+.market-review-index-name { font-size: var(--font-sm); color: var(--text-secondary); margin-bottom: 6px; }
+.market-review-index-close { font-size: var(--font-lg); font-weight: var(--font-bold); color: var(--text-primary); }
+.market-review-index-chg { font-size: var(--font-base); font-weight: var(--font-semibold); margin-top: 4px; }
+.market-review-index-chg.up { color: var(--color-rise); }
+.market-review-index-chg.down { color: var(--color-fall); }
+.market-review-index-chg.flat { color: var(--text-secondary); }
+
+.market-review-sector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.market-review-sector-col-title { font-size: var(--font-sm); font-weight: var(--font-semibold); margin-bottom: 8px; }
+.market-review-sector-col-title.up { color: var(--color-rise); }
+.market-review-sector-col-title.down { color: var(--color-fall); }
+.market-review-sector-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; border-radius: 8px; background: var(--bg-card-header);
+    border: 1px solid var(--border-light); margin-bottom: 6px; font-size: var(--font-base);
+}
+.market-review-sector-name { color: var(--text-primary); }
+.market-review-sector-chg { font-weight: var(--font-semibold); }
+.market-review-sector-chg.up { color: var(--color-rise); }
+.market-review-sector-chg.down { color: var(--color-fall); }
+.market-review-sector-chg.flat { color: var(--text-secondary); }
+
+.market-review-text { font-size: var(--font-base); line-height: var(--lh-normal); color: var(--text-primary); }
+.market-review-text.muted { color: var(--text-secondary); }
+.market-review-unavailable { font-size: var(--font-base); color: var(--text-tertiary); padding: 6px 0; }
+
+.market-review-updown { display: flex; gap: 18px; flex-wrap: wrap; }
+.market-review-updown-item { font-size: var(--font-base); font-weight: var(--font-medium); }
+.market-review-updown-item.up { color: var(--color-rise); }
+.market-review-updown-item.down { color: var(--color-fall); }
+
+.market-review-ai-summary {
+    background: var(--bg-card-header); border: 1px solid var(--border-light);
+    border-left: 3px solid var(--color-ai); border-radius: var(--r-md);
+    padding: 14px 16px; font-size: var(--font-base); line-height: var(--lh-relaxed);
+    color: var(--text-primary); white-space: pre-line;
+}
+
+@media (max-width: 768px) {
+    .market-review-index-grid { grid-template-columns: 1fr; }
+    .market-review-sector-grid { grid-template-columns: 1fr; }
+}

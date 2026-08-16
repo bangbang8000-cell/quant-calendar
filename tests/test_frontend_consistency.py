@@ -453,3 +453,21 @@ def test_factor_panel_no_inline_style():
     seg = src[src.index("loadFactorPanel"):]
     assert 'style="' not in seg, "多因子体检面板不应含内联 style 属性"
     assert "style={" not in seg, "多因子体检面板不应含绑定式内联 style"
+
+
+# ─── v3.17 (FR-3.17.2 / AI 每日市场复盘) 回归 ─────────────────────────
+
+def test_market_review_subpage_present():
+    """FR-3.17.2: 研究页市场复盘子页应调用 /api/market/reviews 与 /api/market/review 并含'市场复盘'文案"""
+    src = _read("js/components/research-page.js")
+    assert "/api/market/reviews" in src, "应调用 /api/market/reviews 列表端点"
+    assert "/api/market/review" in src, "应调用 /api/market/review 详情端点"
+    assert "市场复盘" in src, "应含'市场复盘'文案"
+
+
+def test_market_review_no_inline_style():
+    """FR-3.17.2: 市场复盘新增代码片段不得使用内联 style（须走 CSS 类 + tokens 变量）"""
+    src = _read("js/components/research-page.js")
+    seg = src[src.index("v3.17.2 FR-3.17.2 市场复盘代码起点"):]
+    assert 'style="' not in seg, "市场复盘代码不应含内联 style 属性"
+    assert "style={" not in seg, "市场复盘代码不应含绑定式内联 style"
