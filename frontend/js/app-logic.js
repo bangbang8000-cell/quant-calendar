@@ -1537,6 +1537,15 @@ const allMenuDefs = [
                         groupedByDate, aiHistoryByStock, groupedByMonth, aiHistoryStockCount, scoreDistribution,
                         quickEvaluate, toggleDateExpand, toggleSelectDate, toggleSelectMonth, toggleStockExpand,
                         toggleSelectStock, registerTrendChart, viewAiResult, doBatchEvaluate } = __watchlistDomain;
+                // ===== v3.17.4 (FR-3.17.4): 回测工作台域 — 逻辑移至 js/backtest.js 模块 =====
+                const __backtestDomain = (window.__quantModules && window.__quantModules.backtest)
+                    ? window.__quantModules.backtest.create({ backtestStrategies })
+                    : {};
+                const { btStrategyOptions, btSelectedStrategies, toggleBtStrategy,
+                        btDateRange, btCapital, btCommissionRate, btIncludeBenchmark,
+                        btRunning, btResult, btError,
+                        btMetrics, btAnnualReturns, btTrades, btStrategyMetricsRows, btDrawdownRegion,
+                        runBacktestWorkbench, exportBacktestCSV, registerBacktestNavChart, btFmtNum } = __backtestDomain;
                 const __systemDomain = (window.__quantModules && window.__quantModules.system)
                     ? window.__quantModules.system.create({ configChanged, aiConfig, aiLoading, feishuConfig, currentTheme, changeTheme, autoEvaluateConfig, iconSystem, researchMenuEnabled, currentUser, strategyFilter, applyTheme, dashboardData, lastRefreshTime, saveAiModels })
                     : {};
@@ -1835,6 +1844,12 @@ const allMenuDefs = [
                     feedbackText, feedbackSubmitting, submitFeedback,
                     backtestStrategies, backtestStrategy, backtestRange, backtestCapital,
                     backtestRunning, backtestResult, runBacktest,
+                    // v3.17.4 (FR-3.17.4): 回测工作台
+                    btStrategyOptions, btSelectedStrategies, toggleBtStrategy,
+                    btDateRange, btCapital, btCommissionRate, btIncludeBenchmark,
+                    btRunning, btResult, btError,
+                    btMetrics, btAnnualReturns, btTrades, btStrategyMetricsRows, btDrawdownRegion,
+                    runBacktestWorkbench, exportBacktestCSV, registerBacktestNavChart, btFmtNum,
                     fetchMarketData, fetchMerrillClock, testFeishuWebhook, saveFeishuConfig,
                     // v2.0: 美林时钟配置
                     merrillClockConfig, merrillClockLastUpdated, merrillReevalResult, merrillReevalLoading,

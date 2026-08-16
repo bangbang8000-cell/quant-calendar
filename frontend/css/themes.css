@@ -3961,3 +3961,125 @@ text {
     .market-review-index-grid { grid-template-columns: 1fr; }
     .market-review-sector-grid { grid-template-columns: 1fr; }
 }
+
+/* ===== v3.17.4 (FR-3.17.4): 回测工作台 ===== */
+.bt-entry-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: var(--r-full);
+    background: var(--primary-color);
+    color: var(--white);
+    font-size: var(--font-sm);
+    font-weight: var(--font-semibold);
+    border: none;
+    cursor: pointer;
+    transition: opacity var(--transition-fast);
+}
+.bt-entry-btn:hover { opacity: 0.88; }
+
+.bt-back-btn {
+    padding: 5px 12px;
+    border-radius: var(--r-full);
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    font-size: var(--font-sm);
+    border: 1px solid var(--border-light);
+    cursor: pointer;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+.bt-back-btn:hover { color: var(--primary-color); border-color: var(--primary-color); }
+
+.bt-form { display: flex; flex-direction: column; gap: 14px; }
+.bt-form-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.bt-form-label { width: 110px; flex-shrink: 0; font-size: var(--font-sm); color: var(--text-secondary); }
+
+.bt-strategy-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bt-strategy-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: var(--r-full);
+    border: 1px solid var(--border-light);
+    background: var(--bg-card-header);
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+.bt-strategy-opt.active {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 12%, var(--bg-card));
+    font-weight: var(--font-medium);
+}
+.bt-strategy-check { accent-color: var(--primary-color); cursor: pointer; }
+
+.bt-date-picker { width: 280px; }
+.bt-input { width: 160px; }
+.bt-form-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.bt-error { color: var(--color-danger); font-size: var(--font-sm); }
+
+.bt-period { font-size: var(--font-xs); color: var(--text-tertiary); font-weight: var(--font-normal); }
+
+.bt-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+}
+.bt-metric {
+    text-align: center;
+    padding: 14px 8px;
+    background: var(--bg-card-header);
+    border: 1px solid var(--border-light);
+    border-radius: var(--r-md);
+}
+.bt-metric-label { font-size: var(--font-xs); color: var(--text-tertiary); margin-bottom: 6px; }
+.bt-metric-value { font-size: var(--font-lg); font-weight: var(--font-bold); color: var(--text-primary); }
+.bt-metric-value.is-up { color: var(--color-rise); }
+.bt-metric-value.is-down { color: var(--color-fall); }
+.bt-metric-suffix { font-size: var(--font-xs); font-weight: var(--font-normal); color: var(--text-secondary); margin-left: 2px; }
+
+.bt-dd-info { font-size: var(--font-base); color: var(--text-secondary); }
+.bt-dd-info b { color: var(--color-fall); font-weight: var(--font-semibold); }
+
+.bt-chart { width: 100%; height: 340px; }
+
+.bt-annual-table,
+.bt-compare-table,
+.bt-trades-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-sm);
+}
+.bt-annual-table th,
+.bt-compare-table th,
+.bt-trades-table th,
+.bt-annual-table td,
+.bt-compare-table td,
+.bt-trades-table td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-light);
+}
+.bt-annual-table th,
+.bt-compare-table th,
+.bt-trades-table th {
+    color: var(--text-secondary);
+    font-weight: var(--font-medium);
+    background: var(--bg-card-header);
+    white-space: nowrap;
+}
+.bt-annual-table td.is-up,
+.bt-trades-table td.is-up { color: var(--color-rise); }
+.bt-annual-table td.is-down,
+.bt-trades-table td.is-down { color: var(--color-fall); }
+.bt-trade-count { font-size: var(--font-xs); color: var(--text-secondary); font-weight: var(--font-normal); }
+.bt-trades-wrap { max-height: 360px; overflow-y: auto; }
+
+@media (max-width: 768px) {
+    .bt-form-label { width: auto; }
+    .bt-date-picker { width: 100%; }
+    .bt-metrics { grid-template-columns: repeat(2, 1fr); }
+}
