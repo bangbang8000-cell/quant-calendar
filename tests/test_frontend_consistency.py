@@ -56,9 +56,9 @@ def test_qcstate_no_duplicate_keys():
 
 
 def test_qcstate_key_count_stable():
-    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 437（v3.17.4 回测工作台 +19）"""
+    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 439（v3.17.12 健康面板 +2）"""
     keys = _extract_qcstate_keys(_read("js/app-logic.js"))
-    assert len(set(keys)) == 437, f"qcState 唯一键数异常: {len(set(keys))} (期望 437)"
+    assert len(set(keys)) == 439, f"qcState 唯一键数异常: {len(set(keys))} (期望 439)"
 
 
 def test_watch_currentpage_single():
@@ -763,3 +763,30 @@ def test_backend_print_count_budget():
         with open(fn, encoding="utf-8") as f:
             count += len(re.findall(r"\bprint\(", f.read()))
     assert count <= 16, f"后端 print() 计数 {count} 超过预算 16（应改为 logging）"
+
+
+# ─── v3.17.12 (FR-3.17.12 / 可观测性) 回归 ─────────────────────
+
+def test_health_detail_endpoint_invoked():
+    """FR-3.17.12: 前端应调用 /api/system/health-detail 并展示调度任务'最近运行'文案"""
+    ops = _read("js/app-logic/ops.js")
+    assert "/api/system/health-detail" in ops, "ops.js 应调用 /api/system/health-detail"
+    syspage = _read("js/components/system-page.js")
+    assert "最近运行" in syspage, "system-page 应含'最近运行'文案"
+    assert "调度任务" in syspage, "system-page 应展示调度任务面板"
+    # 后端路由配套存在
+    sysapi = _read_backend("api/v1/system.py")
+    assert "health-detail" in sysapi, "后端应提供 /api/system/health-detail 路由"
+    # /metrics 端点配套存在
+    main = _read_backend("main_new.py")
+    assert "@app.get(\"/metrics\")" in main, "后端应注册 GET /metrics 端点"
+
+
+def test_health_detail_no_inline_style():
+    """FR-3.17.12: 调度任务健康面板新增片段不得使用内联 style（须走 CSS 类 + tokens 变量）"""
+    src = _read("js/components/system-page.js")
+    start = src.index("v3.17.12 (FR-3.17.12): 调度任务健康面板 代码起点")
+    end = src.index("v3.17.12 (FR-3.17.12): 调度任务健康面板 代码结束")
+    seg = src[start:end]
+    assert 'style="' not in seg, "调度任务健康面板不应含内联 style 属性"
+    assert "style={" not in seg, "调度任务健康面板不应含绑定式内联 style"

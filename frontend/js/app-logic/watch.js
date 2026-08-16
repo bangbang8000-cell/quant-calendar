@@ -13,6 +13,7 @@
               fetchMerrillClock, fetchMarketData,
               loadWatchlist, loadAiHistory, preloadWatchlistKline, loadChatHistory,
               loadSystemStatus, checkTushareConnection, loadSysMonitor, loadAnalytics,
+              loadHealthDetail,
               loadAutoEvaluateConfig, loadDatasourceConfig, loadFeishuConfig, loadAiConfig,
               loadRateLimit, loadDataRefreshConfig, loadBackups, loadAllGroups, loadUsers,
               stockDetailTab, stockDetailVisible, stockKlineLoaded, loadStockKline,
@@ -81,7 +82,7 @@
         }
         // 系统配子页切换
         if (page === 'system' && currentUser.value?.role === 'admin') {
-          if (sub === 'status') { loadSystemStatus(); checkTushareConnection(); loadSysMonitor(); loadAnalytics(); }
+          if (sub === 'status') { loadSystemStatus(); checkTushareConnection(); loadSysMonitor(); loadAnalytics(); loadHealthDetail(); }
           if (sub === 'autoeval') loadAutoEvaluateConfig();
           if (sub === 'datasource') loadDatasourceConfig();
           if (sub === 'feature') { loadFeishuConfig(); loadAiConfig(); loadRateLimit(); loadDataRefreshConfig(); loadBackups(); }

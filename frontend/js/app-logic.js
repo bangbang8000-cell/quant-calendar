@@ -484,6 +484,7 @@ const allMenuDefs = [
                         aiFabHidden, openAiFab,
                         strategyRecommendations, aiUsage, loadStrategyRecommendations, loadAiUsage,
                         sysMonitor, analyticsRank, analyticsDays, loadSysMonitor, loadAnalytics,
+                        healthDetail, loadHealthDetail,
                         backups, backupCreating, loadBackups, createBackup, restoreBackup,
                         tourVisible, tourStep, tourSteps, maybeShowTour, skipTour, finishTour,
                         feedbackText, feedbackSubmitting, submitFeedback } = __ops;
@@ -657,6 +658,7 @@ const allMenuDefs = [
                     fetchMerrillClock, fetchMarketData,
                     loadWatchlist, loadAiHistory, preloadWatchlistKline, loadChatHistory,
                     loadSystemStatus, checkTushareConnection, loadSysMonitor, loadAnalytics,
+                    loadHealthDetail,
                     loadAutoEvaluateConfig, loadDatasourceConfig, loadFeishuConfig, loadAiConfig,
                     loadRateLimit, loadDataRefreshConfig, loadBackups, loadAllGroups, loadUsers,
                     stockDetailTab, stockDetailVisible, stockKlineLoaded, loadStockKline,
@@ -780,6 +782,7 @@ const allMenuDefs = [
                     tourVisible, tourStep, tourSteps, skipTour, finishTour,
                     backups, backupCreating, loadBackups, createBackup, restoreBackup,
                     sysMonitor, analyticsRank, analyticsDays, loadSysMonitor, loadAnalytics,
+                    healthDetail, loadHealthDetail,
                     strategyRecommendations, aiUsage, loadStrategyRecommendations, loadAiUsage,
                     aiFabHidden, openAiFab,
                     feedbackText, feedbackSubmitting, submitFeedback,

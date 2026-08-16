@@ -762,10 +762,7 @@
       async function loadTrack() {
         trackLoading.value = true;
         try {
-          const token = localStorage.getItem('quant_token');
-          const res = await fetch('/api/ai/track', {
-            headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-          });
+          const res = await fetch('/api/ai/track');
           const data = await res.json();
           trackData.value = data && data.success ? data.data : null;
         } catch (e) {

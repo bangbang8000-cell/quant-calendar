@@ -30,11 +30,9 @@
         feishuTestStatus.value = 'testing';
         feishuTestMessage.value = '';
         try {
-          const token = localStorage.getItem('quant_token');
-          const headers = token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
           const res = await fetch('/api/feishu/test', {
             method: 'POST',
-            headers,
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ webhook_url: feishuConfig.value.webhook_url })
           });
           const data = await res.json();
@@ -55,11 +53,9 @@
       // ===== 保存飞书配置 =====
       async function saveFeishuConfig() {
         try {
-          const token = localStorage.getItem('quant_token');
-          const headers = token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
           const res = await fetch('/api/feishu/config', {
             method: 'POST',
-            headers,
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(feishuConfig.value)
           });
           const result = await res.json();
@@ -83,18 +79,14 @@
       const aiUsage = ref({});
       async function loadStrategyRecommendations() {
         try {
-          const res = await fetch('/api/ai/recommend-strategies', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('quant_token')}` }
-          });
+          const res = await fetch('/api/ai/recommend-strategies');
           const data = await res.json();
           if (data.success) strategyRecommendations.value = data.recommendations || [];
         } catch (e) { console.warn('[loadStrategyRecommendations] failed:', e); }
       }
       async function loadAiUsage() {
         try {
-          const res = await fetch('/api/ai/usage-stats', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('quant_token')}` }
-          });
+          const res = await fetch('/api/ai/usage-stats');
           const data = await res.json();
           if (data.success) aiUsage.value = data;
         } catch (e) { console.warn('loadAiUsage failed:', e); }
@@ -106,18 +98,23 @@
       const analyticsDays = ref(7);
       async function loadSysMonitor() {
         try {
-          const res = await fetch('/api/system/monitor', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('quant_token')}` }
-          });
+          const res = await fetch('/api/system/monitor');
           const data = await res.json();
           if (data.success) sysMonitor.value = data;
         } catch (e) { console.warn('loadSysMonitor failed:', e); }
       }
+      // v3.17.12 (FR-3.17.12): 健康面板详情 — 调度任务/数据源延迟/备份最近成功/磁盘剩余
+      const healthDetail = ref({});
+      async function loadHealthDetail() {
+        try {
+          const res = await fetch('/api/system/health-detail');
+          const data = await res.json();
+          if (data.success) healthDetail.value = data;
+        } catch (e) { console.warn('loadHealthDetail failed:', e); }
+      }
       async function loadAnalytics() {
         try {
-          const res = await fetch(`/api/analytics/rank?days=${analyticsDays.value}`, {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('quant_token')}` }
-          });
+          const res = await fetch(`/api/analytics/rank?days=${analyticsDays.value}`);
           const data = await res.json();
           if (data.success) analyticsRank.value = data.rank || [];
         } catch (e) { console.warn('loadAnalytics failed:', e); }
@@ -128,9 +125,7 @@
       const backupCreating = ref(false);
       async function loadBackups() {
         try {
-          const res = await fetch('/api/backup/list', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('quant_token')}` }
-          });
+          const res = await fetch('/api/backup/list');
           const data = await res.json();
           if (data.success) backups.value = data.backups || [];
         } catch (e) { console.error('加载备份列表失败', e); }
@@ -139,8 +134,7 @@
         backupCreating.value = true;
         try {
           const res = await fetch('/api/backup/create', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('quant_token')}` }
+            method: 'POST'
           });
           const data = await res.json();
           if (data.success) {
@@ -163,10 +157,7 @@
         try {
           const res = await fetch('/api/backup/restore', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${localStorage.getItem('quant_token')}`
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name })
           });
           const data = await res.json();
@@ -232,6 +223,7 @@
         aiFabHidden, openAiFab,
         strategyRecommendations, aiUsage, loadStrategyRecommendations, loadAiUsage,
         sysMonitor, analyticsRank, analyticsDays, loadSysMonitor, loadAnalytics,
+        healthDetail, loadHealthDetail,
         backups, backupCreating, loadBackups, createBackup, restoreBackup,
         tourVisible, tourStep, tourSteps, maybeShowTour, skipTour, finishTour,
         feedbackText, feedbackSubmitting, submitFeedback,

@@ -27,9 +27,7 @@
       // ===== v2.2: 初始化向导 =====
       async function checkSetupWizard() {
         try {
-          const res = await fetch('/api/setup/status', {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('quant_token')}` }
-          });
+          const res = await fetch('/api/setup/status');
           const data = await res.json();
           if (data.needed) {
             setupForm.value = { newPassword: '', aiKey: '', aiProvider: 'deepseek', aiModel: 'deepseek-chat', aiEndpoint: 'https://api.deepseek.com/v1', tushareToken: '' };
@@ -51,7 +49,7 @@
           };
           const res = await fetch('/api/setup/complete', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('quant_token')}` },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
           });
           const data = await res.json();
@@ -180,10 +178,9 @@
         }
         changingPassword.value = true;
         try {
-          const token = localStorage.getItem('quant_token');
           const res = await fetch('/api/auth/change-password', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               old_password: changePasswordForm.value.oldPassword,
               new_password: changePasswordForm.value.newPassword

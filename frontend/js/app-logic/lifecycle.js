@@ -74,9 +74,7 @@
             // 验证 token 是否仍然有效
             let tokenValid = false;
             try {
-              const verifyRes = await fetch('/api/users/me', {
-                headers: { 'Authorization': `Bearer ${savedToken}` }
-              });
+              const verifyRes = await fetch('/api/users/me');
               tokenValid = verifyRes.ok;
             } catch (e) {
               tokenValid = false;
@@ -111,7 +109,6 @@
               }
             }
           }
-          console.log('[DEBUG] onMounted complete');
         },
       };
     },

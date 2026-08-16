@@ -84,9 +84,7 @@
       // ===== 加载缓存的指数评估 =====
       async function loadCachedIndexEval(indexCode) {
         try {
-          const token = localStorage.getItem('quant_token');
-          const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
-          const res = await fetch('/api/ai/index-eval/' + indexCode, { headers });
+          const res = await fetch('/api/ai/index-eval/' + indexCode);
           const data = await res.json();
           if (data.success && data.data) {
             indexAiResult.value = data.data;
@@ -99,13 +97,9 @@
         if (!indexDetail.value) return;
         indexAiLoading.value = true;
         try {
-          const token = localStorage.getItem('quant_token');
-          const headers = token
-            ? { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
-            : { 'Content-Type': 'application/json' };
           const res = await fetch('/api/ai/evaluate-index', {
             method: 'POST',
-            headers,
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               index_code: indexDetail.value.code,
               index_name: indexDetail.value.name,

@@ -106,6 +106,58 @@
                             </div>
                         </div>
 
+                        <!-- v3.17.12 (FR-3.17.12): 调度任务健康面板 代码起点 -->
+                        <div class="section-block-top">
+                            <div class="section-title-base">🧩 调度任务</div>
+                            <div class="flex-col-gap-6" v-if="Object.keys(healthDetail.scheduler_tasks || {}).length">
+                                <div class="flex-between flex-c-gap-8" v-for="(t, k) in healthDetail.scheduler_tasks" :key="k">
+                                    <span class="flex-1">{{ t.name || k }}</span>
+                                    <span class="text-sm-tertiary">最近运行: {{ t.last_run || '—' }}</span>
+                                    <span class="text-sm-tertiary">最近成功: {{ t.last_success || '—' }}</span>
+                                    <span :class="t.last_status === 'success' ? 'text-success-sm' : t.last_status === 'failed' ? 'text-warning-sm' : 'text-sm-tertiary'">{{ t.last_status === 'success' ? '正常' : t.last_status === 'failed' ? '失败' : '未运行' }}</span>
+                                </div>
+                            </div>
+                            <div class="text-sm-tertiary" v-else>暂无调度任务运行记录</div>
+                        </div>
+
+                        <!-- v3.17.12: 数据源延迟趋势 -->
+                        <div class="section-block-top">
+                            <div class="section-title-base">📊 数据源延迟趋势</div>
+                            <div class="flex-col-gap-6" v-if="(healthDetail.data_sources || []).length">
+                                <div class="flex-between flex-c-gap-8" v-for="(ds, i) in healthDetail.data_sources" :key="i">
+                                    <span class="flex-1">{{ ds.name }}</span>
+                                    <span class="text-sm-tertiary">成功率: {{ ds.success_rate ?? '--' }}%</span>
+                                    <span class="text-sm-tertiary">延迟: {{ ds.avg_latency_ms ?? '--' }}ms</span>
+                                    <span :class="ds.degraded ? 'text-warning-sm' : 'text-success-sm'">{{ ds.degraded ? '降级' : '正常' }}</span>
+                                </div>
+                            </div>
+                            <div class="text-sm-tertiary" v-else>暂无数据源调用记录</div>
+                        </div>
+
+                        <!-- v3.17.12: 备份与磁盘 -->
+                        <div class="section-block-top">
+                            <div class="section-title-base">💾 备份与磁盘</div>
+                            <div class="grid-auto-fit-140">
+                                <div class="status-item soft-tile">
+                                    <div class="status-label">最近备份成功</div>
+                                    <div class="status-value color-primary">{{ healthDetail.backup_last_success || '暂无备份' }}</div>
+                                </div>
+                                <div class="status-item soft-tile">
+                                    <div class="status-label">备份数量</div>
+                                    <div class="status-value color-primary">{{ healthDetail.backup_count ?? 0 }} 个</div>
+                                </div>
+                                <div class="status-item soft-tile">
+                                    <div class="status-label">磁盘剩余</div>
+                                    <div class="status-value color-primary">{{ healthDetail.disk?.free_gb ?? '--' }} GB</div>
+                                </div>
+                                <div class="status-item soft-tile">
+                                    <div class="status-label">磁盘使用</div>
+                                    <div class="status-value color-primary">{{ healthDetail.disk?.percent ?? '--' }}%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- v3.17.12 (FR-3.17.12): 调度任务健康面板 代码结束 -->
+
                         <!-- v3.4.0-T7: 页面热度排行 -->
                         <div class="section-block-top">
                             <div class="section-title-base">🔥 页面热度 (近 {{ analyticsDays }} 天)</div>
