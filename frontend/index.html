@@ -67,6 +67,15 @@
     <script nonce="{{NONCE}}" src="/static/js/components/dialogs/merrill-detail.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/components/dialogs/stock-detail.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/components/history-record.js?v={{APP_VERSION}}"></script>
+    <!-- v3.17.11 (FR-3.17.11.1): App 逻辑层按域拆分 — 拆分域工厂（须早于 app-logic.js 装配） -->
+    <script nonce="{{NONCE}}" src="/static/js/app-logic/data.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/app-logic/market.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/app-logic/ops.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/app-logic/nav.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/app-logic/keys.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/app-logic/auth.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/app-logic/watch.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" src="/static/js/app-logic/lifecycle.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/app-logic.js?v={{APP_VERSION}}"></script>
 <body>
     <div id="app">
