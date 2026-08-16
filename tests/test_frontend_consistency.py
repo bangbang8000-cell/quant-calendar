@@ -616,7 +616,18 @@ def test_scan_subpage_registered():
     app = _read("js/app-logic.js")
     m = re.search(r"\{ key: 'research'.*?\}", app)
     assert m and "'scan'" in m.group(0), "research 菜单 subPages 应含 'scan'"
+    assert "'market-review'" in m.group(0), "research 菜单 subPages 应含 'market-review'(FR-3.17.2)"
     assert "'scan': '异动扫描'" in app, "subPageNames 应映射 'scan' → 异动扫描"
+    assert "'market-review': '市场复盘'" in app, "subPageNames 应映射 'market-review' → 市场复盘"
+
+
+def test_research_menu_enabled_by_default():
+    """v3.17 修复: 策略研究菜单默认可见（市场复盘/异动扫描 P0 功能可达）"""
+    app = _read("js/app-logic.js")
+    assert "research_menu_enabled') !== '0'" in app, "research 菜单应默认开启（opt-out）"
+    # 后端用户配置默认同样为开启
+    ucfg = _read_backend("api/v1/user_config.py")
+    assert '"research_menu_enabled": True' in ucfg, "BASE_CONFIG_DEFAULTS 应将 research_menu_enabled 默认为 True"
 
 
 def test_scan_subpage_no_inline_style():

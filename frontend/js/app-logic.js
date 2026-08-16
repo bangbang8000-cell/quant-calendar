@@ -509,7 +509,7 @@
                     localStorage.setItem('sidebar_collapsed', sidebarCollapsed.value ? '1' : '0');
                 }
 
-                const researchMenuEnabled = ref(localStorage.getItem('research_menu_enabled') === '1');
+                const researchMenuEnabled = ref(localStorage.getItem('research_menu_enabled') !== '0');
                 function toggleResearchMenu(val) {
                     researchMenuEnabled.value = val;
                     localStorage.setItem('research_menu_enabled', val ? '1' : '0');
@@ -522,7 +522,7 @@ const allMenuDefs = [
                     { key: 'strategies', name: '策略总览', icon: '📈', subPages: ['overview', 'merrill', 'market', 'consensus'] },
                     { key: 'calendar', name: '量化日历', icon: '🗓️', subPages: ['daily', 'weekly', 'monthly', 'yearly', 'pool'] },
                     { key: 'ai', name: '智能评估', icon: '🤖', subPages: ['overview', 'watchlist', 'history', 'chat_history'] },
-                    { key: 'research', name: '策略研究', icon: '🔬', subPages: ['quant-research', 'strategy-write', 'backtest', 'backtest-history', 'scan'] },
+                    { key: 'research', name: '策略研究', icon: '🔬', subPages: ['quant-research', 'market-review', 'scan', 'strategy-write', 'backtest', 'backtest-history'] },
                     { key: 'system', name: '系统配置', icon: '⚙️', subPages: ['status', 'autoeval', 'datasource', 'feature', 'user', 'about'], guestSubPages: ['status', 'about'] }
                 ];
                 const menus = computed(() => {
