@@ -5,6 +5,7 @@
 - GET /api/system/monitor   CPU/内存/磁盘/进程信息
 - GET /api/system/metrics   请求量/延迟/错误率统计 (基于请求日志)
 """
+import logging
 import os
 import time
 from collections import deque
@@ -13,6 +14,8 @@ from datetime import datetime
 from fastapi import APIRouter, Depends
 
 from auth import get_current_active_user
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/system", tags=["系统监控"])
 
@@ -81,7 +84,7 @@ def _get_cpu_mem() -> dict:
         di = i2 - i1
         result["cpu_percent"] = round((1 - di / dt) * 100, 1) if dt > 0 else 0
     except Exception:
-        print("[warn] 操作异常 (v3.4.0-T8)")
+        logger.warning("[warn] 操作异常 (v3.4.0-T8)")
         pass
     return result
 
@@ -99,7 +102,7 @@ def _get_disk() -> dict:
         result["used_gb"] = round(used / (1024 ** 3), 1)
         result["percent"] = round(used / total * 100, 1) if total else None
     except Exception:
-        print("[warn] 操作异常 (v3.4.0-T8)")
+        logger.warning("[warn] 操作异常 (v3.4.0-T8)")
         pass
     return result
 
@@ -127,7 +130,7 @@ async def system_monitor(user: dict = Depends(get_current_active_user)):
         ticks = int(parts[21]) / 100  # 时钟周期
         result["uptime"] = round(ticks / 3600, 1)  # 小时
     except Exception:
-        print("[warn] 操作异常 (v3.4.0-T8)")
+        logger.warning("[warn] 操作异常 (v3.4.0-T8)")
         pass
     return result
 

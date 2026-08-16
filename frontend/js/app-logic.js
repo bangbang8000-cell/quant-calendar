@@ -5,7 +5,6 @@
 (function () {
   window.createAppLogic = function () {
     const { ref, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
-                console.log('[DEBUG] setup() started');
                 // ===== v3.11(11.3): 共享配置脏标记（AI 配置段与系统配置域共用，提前声明避免 TDZ）=====
                 const configChanged = ref(false);
                 // ===== 导航菜单 =====
@@ -135,7 +134,7 @@ const allMenuDefs = [
                     try {
                         const token = localStorage.getItem('quant_token');
                         if (!token) return;
-                        const res = await fetch('/api/groups/my', { headers: { 'Authorization': 'Bearer ' + token } });
+                        const res = await fetch('/api/groups/my');
                         if (res.ok) {
                             const data = await res.json();
                             groupsConfig.value = { [data.group_id]: data.group };
@@ -189,7 +188,7 @@ const allMenuDefs = [
                     try {
                         const res = await fetch('/api/backtest/' + backtestStrategy.value, {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                            headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(params),
                         });
                         if (!res.ok) {
@@ -322,8 +321,11 @@ const allMenuDefs = [
                 // ===== 主题切换（护栏片段保留）=====
                 function applyTheme(theme) {
                     currentTheme.value = theme;
-                    document.documentElement.setAttribute('data-theme', theme);
-                    localStorage.setItem('quant_theme', theme);
+                    // v3.17.11 (FR-3.17.11.3/4): data-theme 设置唯一权威实现在 themes.js（本处仅委托）
+                    if (window.__quantModules && window.__quantModules.themes &&
+                        typeof window.__quantModules.themes.applyTheme === 'function') {
+                        window.__quantModules.themes.applyTheme(theme);
+                    }
                     // v3.15 (15.4): 已挂载 ECharts 实例按新主题重绘（数据已缓存, 换色即生效）
                     Vue.nextTick(() => {
                         if (window.__quantModules && window.__quantModules.echartsTheme &&
@@ -336,10 +338,9 @@ const allMenuDefs = [
                 function changeTheme(theme) {
                     applyTheme(theme);
                     if (currentUser.value) {
-                        const token = localStorage.getItem('quant_token');
                         fetch(`/api/users/${currentUser.value.username}`, {
                             method: 'PUT',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                            headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ theme })
                         });
                         currentUser.value.theme = theme;
@@ -442,9 +443,7 @@ const allMenuDefs = [
 
                 // ===== v3.11 (FR-3.11.7): 数据源健康指标（成功率/degraded/延迟，v3.10 metrics 前端消费；护栏片段保留）=====
                 async function loadHealthMetrics() {
-                    const token = localStorage.getItem('quant_token');
-                    const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
-                    const res = await fetch('/api/system/metrics', { headers });
+                    const res = await fetch('/api/system/metrics');
                     if (!res.ok) throw new Error('metrics ' + res.status);
                     const data = await res.json();
                     const arr = Array.isArray(data) ? data : (data && data.data_sources) || [];

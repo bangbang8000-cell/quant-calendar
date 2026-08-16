@@ -4,11 +4,14 @@
 用户管理模块
 """
 import json
+import logging
 import os
 from typing import List, Dict, Optional
 import bcrypt
 
 from paths import USERS_FILE as DATA_FILE
+
+logger = logging.getLogger(__name__)
 
 # 七套主题配置 (v3.13: 名称与前端 themes.js 对齐；dark-pro 补齐, 供顶部主题切换菜单)
 THEMES = {
@@ -75,7 +78,7 @@ class UserManager:
                     self.users = db_users
                     return
         except Exception:
-            print("[warn] 操作异常 (v3.4.0-T8)")
+            logger.warning("[warn] 操作异常 (v3.4.0-T8)")
             pass
         # 回退 JSON
         if os.path.exists(DATA_FILE):
@@ -128,7 +131,7 @@ class UserManager:
                 for username, data in self.users.items():
                     db.kv_set('users', username, data)
         except Exception:
-            print("[warn] 操作异常 (v3.4.0-T8)")
+            logger.warning("[warn] 操作异常 (v3.4.0-T8)")
             pass
 
     def _hash_password(self, password: str) -> str:

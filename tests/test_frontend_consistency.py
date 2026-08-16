@@ -67,20 +67,54 @@ def test_watch_currentpage_single():
     assert src.count("watch(currentPage") == 1, "watch(currentPage) 应合并为唯一"
 
 
-def test_themes_module_data_only():
-    """FR-3.16.2 (16.3): themes.js 收敛为纯主题数据模块（无 applyTheme/changeTheme 重复实现）"""
+def test_themes_module_authority():
+    """FR-3.17.11.4: themes.js 为权威单一 applyTheme（定义 data-theme+持久化实现），
+    app-logic/system.js 仅引用不重复实现主题应用函数体"""
     src = _read("js/themes.js")
-    assert "function applyTheme" not in src, "themes.js 不应再含 applyTheme 重复实现"
+    # 权威 applyTheme 定义在 themes.js（含 data-theme 设置 + quant_theme 持久化）
+    assert "function applyTheme(theme)" in src, "themes.js 应定义权威 applyTheme"
+    assert "setAttribute('data-theme'" in src, "themes.js applyTheme 应设置 data-theme"
+    assert "localStorage.setItem('quant_theme'" in src, "themes.js applyTheme 应持久化 quant_theme"
+    # 主题应用（data-theme/持久化）实现不得散落在其他文件
+    for rel in ("js/app-logic.js", "js/system.js"):
+        other = _read(rel)
+        assert "setAttribute('data-theme'" not in other, f"{rel} 不应重复设置 data-theme"
+        assert "localStorage.setItem('quant_theme'" not in other, f"{rel} 不应重复持久化 quant_theme"
+    # app-logic 委托权威实现（引用 themes.applyTheme）
+    app = _read("js/app-logic.js")
+    assert "themes.applyTheme(theme)" in app, "app-logic 应委托 themes.applyTheme 权威实现"
     assert "function changeTheme" not in src, "themes.js 不应再含 changeTheme 重复实现"
     assert "window.__quantModules.themes" in src
 
 
+def test_auth_injection_single_impl():
+    """FR-3.17.11.3: 鉴权注入仅一份实现 —— core.js withAuthHeaders 唯一负责拼接
+    Authorization；index.html 全局 fetch monkey-patch 仅委托，不重复实现"""
+    core = _read("js/core.js")
+    m = re.search(r"function withAuthHeaders[\s\S]*?\n  \}", core)
+    assert m, "core.js 应定义唯一鉴权注入实现 withAuthHeaders"
+    auth_impl = m.group(0)
+    assert "Authorization" in auth_impl, "withAuthHeaders 应负责拼接 Authorization"
+    assert "localStorage.getItem('quant_token')" in auth_impl, "withAuthHeaders 应读取 quant_token"
+    # apiFetch 通过 withAuthHeaders 注入（不另起一套鉴权）
+    assert "withAuthHeaders(url, options)" in core, "apiFetch 应调用 withAuthHeaders 统一注入"
+    idx = _read("index.html")
+    # index.html monkey-patch 只委托 withAuthHeaders，不内联拼接 Authorization
+    assert "core.withAuthHeaders" in idx, "index.html 应委托 core.withAuthHeaders"
+    m2 = re.search(r"window\.fetch = function[\s\S]*?originalFetch\.apply", idx)
+    assert m2, "index.html monkey-patch 未找到"
+    assert "withAuthHeaders(url, options)" in m2.group(0), "monkey-patch 应调用 withAuthHeaders"
+    assert "options.headers['Authorization']" not in m2.group(0), "monkey-patch 不应重复拼接 Authorization"
+
+
 def test_apifetch_no_token_duplication():
-    """FR-3.16.2 (16.3): apiFetch 不重复注入 Authorization（鉴权统一由 index.html 全局拦截器负责）"""
+    """FR-3.17.11.3: apiFetch 经唯一 withAuthHeaders 注入 Authorization（不另起鉴权实现）"""
     src = _read("js/core.js")
     m = re.search(r"async function apiFetch[\s\S]*?^  \}\n", src, re.M)
     assert m, "apiFetch 函数未找到"
-    assert "Authorization" not in m.group(0), "apiFetch 不应再重复拼接 Authorization"
+    # apiFetch 内不应自行拼 Authorization（应由 withAuthHeaders 统一注入）
+    assert "options.headers['Authorization']" not in m.group(0), "apiFetch 不应重复拼接 Authorization"
+    assert "withAuthHeaders(url, options)" in m.group(0), "apiFetch 应经 withAuthHeaders 注入鉴权"
 
 
 # ─── v3.16 (16.5 / FR-3.16.3) 一致性回归 ────────────────────────────────
@@ -691,3 +725,41 @@ def test_migrated_utility_classes_defined():
     undef = {c for c in refs if c not in defined}
     new_undef = undef - baseline_undef
     assert not new_undef, f"新增未定义类: {sorted(new_undef)}"
+
+
+# ─── v3.17.11 (FR-3.17.11.3/4/5) 收敛与清理回归 ──────────────────────
+
+def test_no_empty_shell_scripts_loaded():
+    """FR-3.17.11.5: 空壳脚本 calendar.js/strategies.js 已删除，index.html 不得再加载"""
+    idx = _read("index.html")
+    assert "js/calendar.js" not in idx, "index.html 不应加载已删除的空壳 calendar.js"
+    assert "js/strategies.js" not in idx, "index.html 不应加载已删除的空壳 strategies.js"
+    # 空壳文件本身不得存在
+    for rel in ("js/calendar.js", "js/strategies.js"):
+        assert not os.path.exists(os.path.join(FRONTEND_ROOT, rel.replace("/", os.sep))), \
+            f"空壳文件 {rel} 应已删除"
+
+
+def test_no_debug_console_log_in_entry():
+    """FR-3.17.11.5: index.html 与 app-logic* 不再含 [DEBUG] 调试日志"""
+    idx = _read("index.html")
+    assert "[DEBUG]" not in idx, "index.html 不应残留 [DEBUG] console.log"
+    for root, _dirs, files in os.walk(os.path.join(FRONTEND_ROOT, "js")):
+        if "app-logic" not in root:
+            continue
+        for fn in files:
+            if not fn.endswith(".js"):
+                continue
+            p = os.path.join(root, fn)
+            with open(p, encoding="utf-8") as f:
+                assert "[DEBUG]" not in f.read(), f"{os.path.relpath(p, FRONTEND_ROOT)} 不应残留 [DEBUG]"
+
+
+def test_backend_print_count_budget():
+    """FR-3.17.11.5: 后端 print() 计数 ≤16（print→logging 收敛 ≥80%）"""
+    import glob as _glob
+    count = 0
+    for fn in _glob.glob(os.path.join(ROOT, "backend", "**", "*.py"), recursive=True):
+        with open(fn, encoding="utf-8") as f:
+            count += len(re.findall(r"\bprint\(", f.read()))
+    assert count <= 16, f"后端 print() 计数 {count} 超过预算 16（应改为 logging）"
