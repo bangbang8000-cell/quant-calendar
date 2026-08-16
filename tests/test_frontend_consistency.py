@@ -790,3 +790,56 @@ def test_health_detail_no_inline_style():
     seg = src[start:end]
     assert 'style="' not in seg, "调度任务健康面板不应含内联 style 属性"
     assert "style={" not in seg, "调度任务健康面板不应含绑定式内联 style"
+
+
+# ─── v3.17.13 (FR-3.17.13 / 多用户隔离与数据一致性收敛) 回归 ────────────
+
+def test_chat_no_hardcoded_default_user():
+    """FR-3.17.13: chat.py 业务路径不得硬编码 username="default"（仅函数默认参数单引号兜底）"""
+    src = _read_backend("api/v1/chat.py")
+    assert 'username="default"' not in src, "chat.py 仍存在 username=\"default\" 硬编码"
+    # 按当前用户隔离: 统一经 _resolve_username 解析 + 读写按 username
+    assert "_resolve_username" in src, "应提供 _resolve_username 统一解析当前用户"
+
+
+def test_chat_history_isolated_by_user():
+    """FR-3.17.13: 聊天历史读写按用户（SQLite chat_all/clear/append 均按 username）"""
+    src = _read_backend("api/v1/chat.py")
+    assert "db.chat_all(username)" in src, "_load_history 应按 username 过滤"
+    assert "db.chat_clear(username)" in src, "_save_history 应按 username 清空"
+    assert "db.chat_append(username," in src, "_save_history 应按 username 写入"
+
+
+def test_rate_limiter_backend_abstraction():
+    """FR-3.17.13: rate_limit.py 提供 RateLimiterBackend 接口 + SimpleMemoryBackend 默认实现"""
+    src = _read_backend("rate_limit.py")
+    assert "class RateLimiterBackend" in src, "应定义 RateLimiterBackend 接口"
+    assert "def check(self, key: str, limit: int, window: int)" in src, \
+        "接口应定义 check(key, limit, window) -> (allowed, remaining)"
+    assert "class SimpleMemoryBackend(RateLimiterBackend)" in src, "应保留单机内存实现"
+    assert "class SimpleLimiter" in src, "应保留 SimpleLimiter 向后兼容门面"
+    assert "RATE_LIMIT_BACKEND" in src, "应提供后端类型配置项"
+
+
+def test_db_chat_ownership_migration():
+    """FR-3.17.13: db.py 提供存量归属迁移函数 migrate_chat_ownership + username 列增量迁移"""
+    src = _read_backend("db.py")
+    assert "def migrate_chat_ownership" in src, "应提供存量归属迁移函数 migrate_chat_ownership"
+    assert "ADD COLUMN username" in src, "migrate 应含 chat_history.username 列增量迁移"
+
+
+def test_storage_convergence_no_json_double_write():
+    """FR-3.17.13: 用户/聊天/自选写路径收敛 SQLite 为主（写实现不再落 JSON）"""
+    chat_src = _read_backend("api/v1/chat.py")
+    wl_src = _read_backend("api/v1/watchlist.py")
+    um_src = _read_backend("user_manager.py")
+    # 聊天写路径: _save_history 内不得再 open 写 HISTORY_FILE
+    save_seg = chat_src[chat_src.index("def _save_history"):chat_src.index("def _load_session_messages")]
+    assert "json.dump" not in save_seg and 'HISTORY_FILE, \'w\'' not in save_seg, \
+        "_save_history 不应再写 JSON (SQLite 为主)"
+    # 自选写路径: _save_watchlist 内不得再写 watchlist.json
+    wl_seg = wl_src[wl_src.index("def _save_watchlist"):wl_src.index("@router.get(\"\")")]
+    assert "json.dump" not in wl_seg, "_save_watchlist 不应再写 JSON (SQLite 为主)"
+    # 用户写路径: _save_users 内不得再写 users.json
+    um_seg = um_src[um_src.index("def _save_users"):um_src.index("def _hash_password")]
+    assert "json.dump" not in um_seg, "_save_users 不应再写 JSON (SQLite 为主)"

@@ -111,14 +111,15 @@ def test_duration_avg_gauge():
 def test_scheduler_run_metrics():
     """调度任务最近运行/成功时间 + 成功失败计数"""
     import metrics
-    before = time.time()
+    before = round(time.time(), 3)
     metrics.record_scheduler_run("daily_report", True)
     metrics.record_scheduler_run("health_check", False)
     out = metrics.render_metrics()
     assert 'quant_scheduler_success_total{task="daily_report"} 1' in out, "成功计数错误"
     assert 'quant_scheduler_failure_total{task="health_check"} 1' in out, "失败计数错误"
     m = re.search(r'quant_scheduler_last_run_seconds\{task="daily_report"\} ([\d.]+)', out)
-    assert m and float(m.group(1)) >= before, "最近运行时间应为 unix 秒"
+    # 容忍亚毫秒舍入竞态：记录时间不得早于调用前 1 秒
+    assert m and float(m.group(1)) >= before - 1, "最近运行时间应为 unix 秒"
     m2 = re.search(r'quant_scheduler_last_success_seconds\{task="daily_report"\} ([\d.]+)', out)
     assert m2, "缺少 last_success"
 

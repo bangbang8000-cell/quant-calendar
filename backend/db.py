@@ -136,7 +136,8 @@ def schema_ok() -> bool:
 
 
 def migrate() -> None:
-    """DB schema 增量迁移 (v3.14.2: watchlist.name; v3.15: chat_history.stock_name; v3.17.8: portfolio 表)"""
+    """DB schema 增量迁移 (v3.14.2: watchlist.name; v3.15: chat_history.stock_name;
+    v3.17.8: portfolio 表; v3.17.13: chat_history.username 旧库补列)"""
     try:
         with _db_lock:
             conn = get_conn()
@@ -156,9 +157,41 @@ def migrate() -> None:
                 conn.execute("ALTER TABLE chat_history ADD COLUMN stock_name TEXT NOT NULL DEFAULT ''")
                 conn.commit()
                 logger.info("[db] migrate: chat_history 增加 stock_name 列")
+            # v3.17.13 (FR-3.17.13): chat_history 增加 username 列 (历史旧库补列, 幂等)
+            # 新库 SCHEMA 已含 username; 仅对旧库 (chat_history 建于按用户隔离前) 补列
+            chat_cols = [r['name'] for r in conn.execute("PRAGMA table_info(chat_history)").fetchall()]
+            if chat_cols and 'username' not in chat_cols:
+                conn.execute("ALTER TABLE chat_history ADD COLUMN username TEXT NOT NULL DEFAULT 'default'")
+                conn.commit()
+                logger.info("[db] migrate: chat_history 增加 username 列")
             conn.close()
     except Exception as e:
         logger.error(f"[db] migrate 失败: {e}")
+
+
+def migrate_chat_ownership(legacy_owner: str = 'default') -> int:
+    """一次性存量迁移 (FR-3.17.13): 历史上无主/共享的聊天记录归属到指定用户 (幂等可重复执行)
+
+    - 无 username / 空 username 的共享记录 → 归属 legacy_owner (默认 'default', 保留为只读归档)
+    - 已有 username 的记录保持不变 (含遗留的 'default' 记录)
+    - 重复执行返回 0, 不产生副作用
+    """
+    migrated = 0
+    try:
+        migrate()  # 确保 username 列存在 (旧库补列), 幂等
+        owner = legacy_owner or 'default'
+        with _db_lock:
+            conn = get_conn()
+            cur = conn.execute(
+                "UPDATE chat_history SET username=? WHERE username IS NULL OR username=''",
+                (owner,))
+            conn.commit()
+            migrated = cur.rowcount
+            conn.close()
+        logger.info(f"[db] migrate_chat_ownership: {migrated} 条无主聊天记录 → {owner}")
+    except Exception as e:
+        logger.error(f"[db] migrate_chat_ownership 失败: {e}")
+    return migrated
 
 
 # ─── 通用 KV 存取 (users/groups 存 JSON 串) ───────────────────────
