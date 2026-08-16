@@ -2,7 +2,7 @@
 // 策略研究页: 单根div, 5子页 v-if 链
 // v3.17.2 (FR-3.17.2): 研究页新增「市场复盘」子页 (列表 + 详情, 全 CSS 类无内联 style)
 (function () {
-  const { ref, watch, inject } = Vue;
+  const { ref, computed, watch, inject } = Vue;
 
   window.__quantComponents = window.__quantComponents || {};
 
@@ -173,6 +173,81 @@
                             </template>
                         </template>
                     </div>
+                    <!-- v3.17.7 (FR-3.17.7): 异动扫描 + 事件提醒 代码起点 -->
+                    <div v-else-if="currentSubPage === 'scan'" class="card scan-card">
+                        <div class="card-title">异动扫描</div>
+
+                        <!-- ===== 扫描工具栏 ===== -->
+                        <div class="scan-toolbar">
+                            <el-select v-model="scanPool" size="small" class="scan-pool-select" aria-label="扫描范围">
+                                <el-option label="全市场" value="all"></el-option>
+                                <el-option label="策略池" value="strategies"></el-option>
+                                <el-option label="我的自选" value="watchlist"></el-option>
+                            </el-select>
+                            <el-button type="primary" size="small" @click="loadScan" :loading="scanLoading">刷新扫描</el-button>
+                        </div>
+
+                        <qc-state-panel v-if="scanLoading" type="loading"></qc-state-panel>
+                        <qc-state-panel v-else-if="scanError" type="error" title="异动扫描失败"
+                            desc="请检查数据源后重试" @retry="loadScan"></qc-state-panel>
+                        <template v-else-if="scanResult && scanResult.moves && scanResult.moves.length">
+                            <div v-if="scanResult.note" class="scan-note">{{ scanResult.note }}</div>
+                            <div class="scan-meta">扫描日期：{{ scanResult.date || '--' }}，异动 {{ scanResult.moves.length }} 只</div>
+                            <div v-for="group in scanGroups" :key="group.label" class="scan-group">
+                                <div class="scan-group-title">{{ group.label }}
+                                    <span class="scan-group-count">{{ group.moves.length }}</span>
+                                </div>
+                                <div class="scan-group-list">
+                                    <div v-for="m in group.moves" :key="m.code" class="scan-row" tabindex="0" role="button"
+                                         :aria-label="'查看 ' + m.name + ' ' + m.code"
+                                         @click="showStockDetail(m.code)"
+                                         @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)">
+                                        <div class="scan-row-main">
+                                            <span class="scan-row-name">{{ m.name }}</span>
+                                            <span class="scan-row-code">{{ m.code }}</span>
+                                            <span class="scan-row-close">{{ formatPrice(m.close) }}</span>
+                                            <span class="scan-row-chg" :class="chgClass(m.pct_chg)">{{ chgText(m.pct_chg) }}</span>
+                                        </div>
+                                        <div class="scan-row-tags">
+                                            <span v-for="tag in m.labels" :key="tag" class="scan-tag"
+                                                  :class="'scan-tag-' + tagClass(tag)">{{ tag }}</span>
+                                            <span v-if="m.volume_ratio" class="scan-row-vol">量比 {{ m.volume_ratio }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                        <qc-state-panel v-else type="empty" title="暂无异动"
+                            desc="当前扫描范围暂无符合条件的异动个股"></qc-state-panel>
+
+                        <!-- ===== 事件提醒 ===== -->
+                        <div class="scan-section">
+                            <div class="scan-section-head">
+                                <div class="scan-section-title">事件提醒</div>
+                                <el-select v-model="eventScope" size="small" class="scan-pool-select" aria-label="事件范围">
+                                    <el-option label="自选股" value="watchlist"></el-option>
+                                    <el-option label="组合持仓" value="portfolio"></el-option>
+                                </el-select>
+                            </div>
+                            <qc-state-panel v-if="eventsLoading" type="loading"></qc-state-panel>
+                            <template v-else-if="eventsData && eventsData.events && eventsData.events.length">
+                                <div v-if="eventsData.note" class="scan-note">{{ eventsData.note }}</div>
+                                <div v-for="g in eventGroups" :key="g.type" class="scan-group">
+                                    <div class="scan-group-title">{{ g.type }}
+                                        <span class="scan-group-count">{{ g.events.length }}</span>
+                                    </div>
+                                    <div class="scan-group-list">
+                                        <div v-for="ev in g.events" :key="ev.code + '-' + ev.title + '-' + ev.date" class="scan-event-row">
+                                            <span class="scan-event-stock">{{ ev.name }} ({{ ev.code }})</span>
+                                            <span class="scan-event-title">{{ ev.title }}</span>
+                                            <span class="scan-event-date">{{ ev.date || '--' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                            <div v-else class="scan-empty-state">{{ (eventsData && eventsData.note) || '近期无事件' }}</div>
+                        </div>
+                    </div>
                     </template>
                 </div>`,
     setup() {
@@ -260,6 +335,99 @@
         });
       }
 
+      // ===== v3.17.7 (FR-3.17.7): 异动扫描 + 事件提醒（离线日线级） =====
+      const scanPool = ref('all');
+      const scanLoading = ref(false);
+      const scanError = ref(false);
+      const scanResult = ref(null);
+      const eventScope = ref('watchlist');
+      const eventsLoading = ref(false);
+      const eventsData = ref(null);
+
+      async function loadScan() {
+        scanLoading.value = true;
+        scanError.value = false;
+        try {
+          const url = '/api/market/scan?pool=' + encodeURIComponent(scanPool.value);
+          const res = await fetch(url).then(r => r.json());
+          if (res && res.success) {
+            scanResult.value = res.data || { moves: [], note: '' };
+          } else {
+            scanError.value = true;
+          }
+        } catch (e) {
+          console.error('[scan] 异动扫描失败:', e);
+          scanError.value = true;
+        } finally {
+          scanLoading.value = false;
+        }
+      }
+
+      async function loadEvents() {
+        eventsLoading.value = true;
+        try {
+          const url = '/api/market/events?scope=' + encodeURIComponent(eventScope.value);
+          const res = await fetch(url).then(r => r.json());
+          if (res && res.success) {
+            eventsData.value = res.data || { events: [], note: '' };
+          } else {
+            eventsData.value = { events: [], note: '事件数据暂不可用' };
+          }
+        } catch (e) {
+          console.error('[scan] 事件提醒加载失败:', e);
+          eventsData.value = { events: [], note: '事件数据暂不可用' };
+        } finally {
+          eventsLoading.value = false;
+        }
+      }
+
+      // 异动标签分组（按固定展示顺序）
+      const scanGroups = computed(function () {
+        const order = ['涨停', '连板', '放量', '异动振幅', '跌停'];
+        const moves = (scanResult.value && scanResult.value.moves) || [];
+        const groups = [];
+        order.forEach(function (label) {
+          const ms = moves.filter(function (m) {
+            return (m.labels || []).indexOf(label) >= 0;
+          });
+          if (ms.length) groups.push({ label: label, moves: ms });
+        });
+        return groups;
+      });
+
+      // 事件按类型分组
+      const eventGroups = computed(function () {
+        const byType = {};
+        ((eventsData.value && eventsData.value.events) || []).forEach(function (ev) {
+          (byType[ev.type] = byType[ev.type] || []).push(ev);
+        });
+        return Object.keys(byType).map(function (type) {
+          return { type: type, events: byType[type] };
+        });
+      });
+
+      // 标签 → 语义色类（红涨绿跌：涨停/连板偏涨，跌停放量下跌偏跌）
+      function tagClass(tag) {
+        if (tag === '跌停') return 'down';
+        if (tag === '涨停' || tag === '连板') return 'up';
+        if (tag === '放量' || tag === '异动振幅') return 'neutral';
+        return 'neutral';
+      }
+
+      function formatPrice(v) {
+        if (v === null || v === undefined || isNaN(Number(v))) return '--';
+        return Number(v).toFixed(2);
+      }
+
+      function chgClass(pct) {
+        return pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
+      }
+
+      function chgText(pct) {
+        if (pct === null || pct === undefined || isNaN(Number(pct))) return '—';
+        return (pct > 0 ? '+' : '') + Number(pct).toFixed(2) + '%';
+      }
+
       watch(
         function () {
           return state.currentPage.value + '/' + state.currentSubPage.value;
@@ -268,6 +436,11 @@
           // 进入研究页「市场复盘」且未停留在详情时加载列表
           if (key === 'research/market-review' && !selectedReviewDate.value) {
             loadMarketReviews();
+          }
+          // 进入研究页「异动扫描」时刷新扫描与事件提醒
+          if (key === 'research/scan') {
+            loadScan();
+            loadEvents();
           }
         },
         { immediate: true }
@@ -279,6 +452,10 @@
         selectedReviewDate, marketReviewDetail, marketReviewDetailLoading, marketReviewDetailError,
         loadMarketReviews, openMarketReview, backToMarketReviewList, loadMarketReviewDetail,
         marketReviewChgClass, marketReviewChgText, marketReviewSrcEntries,
+        scanPool, scanLoading, scanError, scanResult,
+        eventScope, eventsLoading, eventsData,
+        loadScan, loadEvents, scanGroups, eventGroups,
+        tagClass, formatPrice, chgClass, chgText,
       };
     },
   };

@@ -595,3 +595,36 @@ def test_eval_track_no_inline_style():
     css = _read("css/themes.css")
     for cls in (".eval-track-card", ".eval-track-overall", ".eval-track-stat", ".eval-track-table", ".eval-track-note"):
         assert cls in css, f"themes.css 应定义 {cls}"
+
+
+# ─── v3.17.7 (FR-3.17.7 / 盘中增强：异动扫描 + 事件提醒) 回归 ─────────────
+
+def test_scan_subpage_endpoint_invoked():
+    """FR-3.17.7: 研究页异动扫描子页应调用 /api/market/scan 与 /api/market/events 并含'异动'文案"""
+    src = _read("js/components/research-page.js")
+    assert "/api/market/scan" in src, "应调用 /api/market/scan 扫描端点"
+    assert "/api/market/events" in src, "应调用 /api/market/events 事件端点"
+    assert "异动" in src, "应含'异动'文案"
+    # 后端路由配套存在
+    api = _read_backend("api/v1/market.py")
+    assert '@router.get("/scan")' in api, "后端应提供 GET /api/market/scan 路由"
+    assert '@router.get("/events")' in api, "后端应提供 GET /api/market/events 路由"
+
+
+def test_scan_subpage_registered():
+    """FR-3.17.7: 研究页菜单应注册 scan 子页（subPages + subPageNames）"""
+    app = _read("js/app-logic.js")
+    m = re.search(r"\{ key: 'research'.*?\}", app)
+    assert m and "'scan'" in m.group(0), "research 菜单 subPages 应含 'scan'"
+    assert "'scan': '异动扫描'" in app, "subPageNames 应映射 'scan' → 异动扫描"
+
+
+def test_scan_subpage_no_inline_style():
+    """FR-3.17.7: 异动扫描新增代码片段不得使用内联 style（须走 CSS 类 + tokens 变量）"""
+    src = _read("js/components/research-page.js")
+    seg = src[src.index("v3.17.7 (FR-3.17.7): 异动扫描 + 事件提醒 代码起点"):]
+    assert 'style="' not in seg, "异动扫描代码不应含内联 style 属性"
+    assert "style={" not in seg, "异动扫描代码不应含绑定式内联 style"
+    css = _read("css/themes.css")
+    for cls in (".scan-group", ".scan-row", ".scan-tag", ".scan-note", ".scan-section", ".scan-toolbar", ".scan-event-row"):
+        assert cls in css, f"themes.css 应定义 {cls}"
