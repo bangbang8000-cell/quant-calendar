@@ -653,7 +653,12 @@ const allMenuDefs = [
                         triggerDataPull, dataPullRunning,
                         groupedByDate, aiHistoryByStock, groupedByMonth, aiHistoryStockCount, scoreDistribution,
                         quickEvaluate, toggleDateExpand, toggleSelectDate, toggleSelectMonth, toggleStockExpand,
-                        toggleSelectStock, registerTrendChart, viewAiResult, doBatchEvaluate } = __watchlistDomain;
+                        toggleSelectStock, registerTrendChart, viewAiResult, doBatchEvaluate,
+                        // v3.17.7 实时化 (FR-3.17.7): 自选实时报价
+                        realtimeQuotes, realtimeDegraded, realtimeWsState, connectRealtimeQuotes,
+                        disconnectRealtimeQuotes, quoteWarningFor, realtimeQuoteColor,
+                        realtimePriceText, realtimePctText, realtimeRatioText, REALTIME_DEGRADED_TEXT,
+                        REALTIME_FALLBACK_TEXT } = __watchlistDomain;
                 // ===== v3.17.4 (FR-3.17.4): 回测工作台域 — 逻辑移至 js/backtest.js 模块 =====
                 const __backtestDomain = (window.__quantModules && window.__quantModules.backtest)
                     ? window.__quantModules.backtest.create({ backtestStrategies })
@@ -884,6 +889,11 @@ const allMenuDefs = [
                     loadWatchlist, addToWatchlist, removeFromWatchlist, clearWatchlist,
                     searchStockForWatchlist, toggleWatchlist, batchEvaluateWatchlist, watchlistEvaluate, showStockKline,
                     preloadWatchlistKline, preloadingKline,
+                    // v3.17.7 实时化 (FR-3.17.7): 自选实时报价
+                    realtimeQuotes, realtimeDegraded, realtimeWsState, connectRealtimeQuotes,
+                    disconnectRealtimeQuotes, quoteWarningFor, realtimeQuoteColor,
+                    realtimePriceText, realtimePctText, realtimeRatioText, REALTIME_DEGRADED_TEXT,
+                    REALTIME_FALLBACK_TEXT,
                     toggleSelectHistory, clearSelection, deleteSingleHistory, deleteSelectedHistory, saveAutoEvaluateConfig,
                     editUser, saveUser, deleteUser, loadUsers,
                     allGroups, loadAllGroups, getGroupName,

@@ -157,7 +157,7 @@ async def security_headers(request: Request, call_next):
         f"script-src 'self' 'nonce-{nonce}' 'unsafe-eval' https://cdn.jsdelivr.net; "
         "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
         "img-src 'self' data: https:; "
-        "connect-src 'self' https:; "
+        "connect-src 'self' https: ws: wss:; " \
         "font-src 'self' https://cdn.jsdelivr.net; "
         "frame-ancestors 'none'"
     )

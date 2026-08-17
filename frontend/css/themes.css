@@ -1790,6 +1790,42 @@
         .watchlist-empty-icon { font-size: 48px; margin-bottom: 12px; }
         .watchlist-empty-title { font-size: var(--font-md); color: var(--text-secondary); }
         .watchlist-empty-hint { font-size: var(--font-sm); color: var(--text-tertiary); margin-top: 4px; }
+        /* v3.17.7 实时化 (FR-3.17.7): 自选实时报价区 */
+        .rt-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            margin: 4px 0 10px 0;
+            border-radius: 6px;
+            background: var(--bg-hover);
+            font-size: var(--font-xs);
+            color: var(--text-secondary);
+        }
+        .rt-title { font-weight: var(--font-semibold); color: var(--text-secondary); }
+        .rt-live { color: var(--color-success); font-weight: var(--font-semibold); }
+        .rt-connecting { color: var(--text-tertiary); }
+        .rt-degraded { border: 1px dashed var(--border-heavy); }
+        .rt-degraded-text { color: var(--text-tertiary); }
+        .watchlist-quote {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 2px;
+            font-size: var(--font-xs);
+        }
+        .quote-price { font-weight: var(--font-semibold); font-size: var(--font-sm); }
+        .quote-pct { font-weight: var(--font-semibold); }
+        .quote-meta { color: var(--text-tertiary); white-space: nowrap; }
+        .rt-warn-tag {
+            font-size: var(--font-xs);
+            font-weight: var(--font-bold);
+            color: var(--color-warning);
+            background: color-mix(in srgb, var(--color-warning) 15%, transparent);
+            padding: 1px 6px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
         /* 暗色主题：自选列表 */
 
         /* 原有样式 */

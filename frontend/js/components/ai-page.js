@@ -517,6 +517,15 @@
                         </div>
                         <div class="card">
                             <div class="card-title">⭐ 我的自选 <span class="card-title-hint">共 {{ watchlist.length }} 只</span></div>
+                            <!-- v3.17.7 实时化 (FR-3.17.7): 自选实时报价区（WS；数据不可达降级占位，不阻塞其它功能） -->
+                            <div v-if="watchlist.length > 0" class="rt-bar" :class="{'rt-degraded': realtimeDegraded || realtimeWsState === 'offline'}">
+                                <span class="rt-title">实时报价</span>
+                                <span v-if="realtimeDegraded || realtimeWsState === 'offline'" class="rt-degraded-text">
+                                    {{ realtimeDegraded ? REALTIME_DEGRADED_TEXT : REALTIME_FALLBACK_TEXT }}
+                                </span>
+                                <span v-else-if="realtimeWsState === 'open'" class="rt-live">实时</span>
+                                <span v-else class="rt-connecting">连接中...</span>
+                            </div>
                             <!-- 搜索添加 -->
                             <div class="flex-gap-8-mb12">
                                 <el-input class="flex-1" v-model="watchlistSearch" placeholder="输入股票代码或名称搜索..." size="small" @input="searchStockForWatchlist" clearable/>
@@ -565,6 +574,14 @@
                                             <span v-else-if="getWatchlistScore(stock.code)" class="watchlist-score-badge" :style="{background: getWatchlistScore(stock.code).color+'20', color: getWatchlistScore(stock.code).color}">
                                                 {{ getWatchlistScore(stock.code).score }}
                                             </span>
+                                            <!-- v3.17.7 实时化 (FR-3.17.7): 行内实时报价（涨跌色/涨跌幅/量比/涨速 + 预警标记） -->
+                                            <div v-if="realtimeQuotes[stock.code]" class="watchlist-quote">
+                                                <span class="quote-price" :style="{color: realtimeQuoteColor(stock.code)}">{{ realtimePriceText(stock.code) }}</span>
+                                                <span class="quote-pct" :style="{color: realtimeQuoteColor(stock.code)}">{{ realtimePctText(stock.code) }}</span>
+                                                <span class="quote-meta">量比 {{ realtimeRatioText(stock.code, 'volume_ratio') }}</span>
+                                                <span class="quote-meta">涨速 {{ realtimeRatioText(stock.code, 'rise_speed') }}%</span>
+                                                <span v-if="quoteWarningFor(stock.code)" class="rt-warn-tag">{{ quoteWarningFor(stock.code) }}</span>
+                                            </div>
                                         </div>
                                         <div class="watchlist-actions">
                                             <el-button size="small" @click.stop="watchlistEvaluate(stock.code, stock.name)" :disabled="aiLoading">📊 评估</el-button>

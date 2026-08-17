@@ -56,11 +56,14 @@ def test_qcstate_no_duplicate_keys():
 
 
 def test_qcstate_key_count_stable():
-    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 444（v3.17.12 健康面板 +2；
+    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 456（v3.17.12 健康面板 +2；
     v3.17.9 FR-3.17.9 历史懒加载/自选骨架屏 +5: aiHistoryTotal/aiHistoryLoadingMore/
-    hasMoreAiHistory/loadMoreAiHistory/watchlistLoading）"""
+    hasMoreAiHistory/loadMoreAiHistory/watchlistLoading；v3.17.7 实时化 FR-3.17.7 +12:
+    realtimeQuotes/realtimeDegraded/realtimeWsState/connectRealtimeQuotes/
+    disconnectRealtimeQuotes/quoteWarningFor/realtimeQuoteColor/realtimePriceText/
+    realtimePctText/realtimeRatioText/REALTIME_DEGRADED_TEXT/REALTIME_FALLBACK_TEXT）"""
     keys = _extract_qcstate_keys(_read("js/app-logic.js"))
-    assert len(set(keys)) == 444, f"qcState 唯一键数异常: {len(set(keys))} (期望 444)"
+    assert len(set(keys)) == 456, f"qcState 唯一键数异常: {len(set(keys))} (期望 456)"
 
 
 def test_watch_currentpage_single():
@@ -1074,5 +1077,137 @@ def test_command_panel_pinyin_quick_entries():
     assert "我的自选" in cp, "直达条目应含'我的自选'"
     keys = _read("js/app-logic/keys.js")
     assert "searchCoreStocks" in keys, "全局搜索应接本地拼音兜底"
+
+
+# ─── v3.17.7 实时化 (FR-3.17.7) 前端一致性回归 ─────────────────────────
+
+def test_realtime_ws_path_constant():
+    """FR-3.17.7 实时化: WS 连接地址常量唯一于 core.js，watchlist.js 消费"""
+    core = _read("js/core.js")
+    assert "REALTIME_WS_PATH" in core and "'/api/market/ws/quotes'" in core, \
+        "core.js 应定义 REALTIME_WS_PATH=/api/market/ws/quotes"
+    assert "function buildRealtimeWsUrl" in core, "core.js 应提供 buildRealtimeWsUrl"
+    wl = _read("js/watchlist.js")
+    assert "REALTIME_WS_PATH" in wl, "watchlist.js 应消费 WS 路径常量"
+    assert "new WebSocket(url)" in wl, "watchlist.js 应使用原生 WebSocket API（零构建）"
+    # 后端路由配套存在
+    ws_api = _read_backend("api/v1/market_ws.py")
+    assert '@router.websocket("/ws/quotes")' in ws_api, "后端应提供 WS /api/market/ws/quotes 路由"
+    main = _read_backend("main_new.py")
+    assert "ws: wss:" in main, "CSP connect-src 应放行 ws/wss"
+
+
+def test_realtime_warn_thresholds_constants():
+    """FR-3.17.7 实时化: 预警阈值常量（|涨速|>1%、量比>2.5），与后端一致"""
+    core = _read("js/core.js")
+    assert "WARN_RISE_SPEED_THRESHOLD = 1.0" in core, "涨速阈值应为 1.0"
+    assert "WARN_VOLUME_RATIO_THRESHOLD = 2.5" in core, "量比阈值应为 2.5"
+    assert "function checkQuoteWarning" in core, "core.js 应提供 checkQuoteWarning 纯函数"
+    wl = _read("js/watchlist.js")
+    assert "WARN_RISE_SPEED_THRESHOLD" in wl and "WARN_VOLUME_RATIO_THRESHOLD" in wl, \
+        "watchlist.js 应消费预警阈值"
+    assert "quoteWarningFor" in wl, "watchlist.js 应提供 quoteWarningFor 预警标记"
+    backend = _read_backend("realtime_quotes.py")
+    assert "WARN_RISE_SPEED_THRESHOLD = 1.0" in backend, "后端涨速阈值应与前端一致"
+    assert "WARN_VOLUME_RATIO_THRESHOLD = 2.5" in backend, "后端量比阈值应与前端一致"
+
+
+def test_realtime_degraded_placeholder_text():
+    """FR-3.17.7 实时化: degraded 占位文案'数据不可达'（core.js 常量 + 模板使用）"""
+    core = _read("js/core.js")
+    assert "REALTIME_DEGRADED_TEXT" in core and "'数据不可达'" in core, \
+        "core.js 应定义 REALTIME_DEGRADED_TEXT='数据不可达'"
+    wl = _read("js/watchlist.js")
+    assert "REALTIME_DEGRADED_TEXT" in wl, "watchlist.js 应消费占位文案"
+    page = _read("js/components/ai-page.js")
+    assert "数据不可达" in page, "自选页模板应显示'数据不可达'占位"
+    assert "rt-degraded" in page, "降级态应使用 rt-degraded 样式类"
+
+
+def test_realtime_fallback_path_exists():
+    """FR-3.17.7 实时化: WS 不可用时回退路径存在（降级不刷新，不中断其它功能）"""
+    wl = _read("js/watchlist.js")
+    # 回退轮询路径: WS 不可用/失败 → 降级占位 + 不刷新（对其它功能零影响）
+    assert "REALTIME_FALLBACK_TEXT" in wl, "watchlist.js 应定义回退文案常量"
+    assert "'不刷新'" in wl or "REALTIME_FALLBACK_TEXT" in wl, "回退路径应存在"
+    assert "REALTIME_RETRY_MAX" in wl, "应限制连续重连次数（防抖）"
+    assert "realtimeDegraded.value = true" in wl, "onerror/onclose 应置降级标记"
+    page = _read("js/components/ai-page.js")
+    assert "REALTIME_FALLBACK_TEXT" in page, "自选页模板应消费回退文案"
+    assert "realtimeQuotes" in wl, "watchlist.js 应维护行内报价状态"
+
+
+def test_realtime_no_inline_style():
+    """FR-3.17.7 实时化: 实时报价新增片段不得使用内联 style（走 CSS 类 + 动态绑定色）"""
+    page = _read("js/components/ai-page.js")
+    seg = page[page.index("v3.17.7 实时化 (FR-3.17.7): 自选实时报价区"):]
+    seg = seg[:seg.index("<!-- 搜索添加 -->")]
+    assert 'style="' not in seg, "实时报价区不应含静态内联 style 属性"
+    assert ":style=\"{color: realtimeQuoteColor" in page, "涨跌色应经动态绑定（--color-rise/fall）"
+    wl = _read("js/watchlist.js")
+    assert "quoteFmt.color" in wl or "var(--color-rise)" in wl, "涨跌色应使用 --color-rise/fall 令牌"
+
+
+def test_realtime_css_classes_defined():
+    """FR-3.17.7 实时化: 实时报价区新增类已定义于 themes.css"""
+    css = _read("css/themes.css")
+    for cls in (".rt-bar", ".rt-title", ".rt-live", ".rt-connecting",
+                ".rt-degraded", ".rt-degraded-text", ".watchlist-quote",
+                ".quote-price", ".quote-pct", ".quote-meta", ".rt-warn-tag"):
+        assert cls in css, f"themes.css 应定义 {cls}"
+
+
+def test_realtime_backend_pure_function_exists():
+    """FR-3.17.7 实时化: 后端报价聚合纯函数 + 订阅校验 + 数据源降级齐备"""
+    rt = _read_backend("realtime_quotes.py")
+    assert "def build_quote_payload" in rt, "应提供 build_quote_payload 纯函数"
+    assert "def parse_subscribe" in rt, "应提供 parse_subscribe 订阅校验"
+    assert "class RealtimeQuoteSource" in rt, "应提供 RealtimeQuoteSource 数据源"
+    assert "degraded" in rt, "应支持 degraded 降级标记"
+    assert "MAX_SUBSCRIBE_CODES" in rt, "应定义订阅上限"
+    ws_api = _read_backend("api/v1/market_ws.py")
+    assert "get_current_user" in ws_api, "WS 鉴权应复用现有 JWT 校验"
+    assert "QUOTE_PUSH_INTERVAL" in ws_api, "WS 应按间隔推送"
+
+
+def test_realtime_core_node_pure():
+    """FR-3.17.7 实时化: core.js checkQuoteWarning 纯函数 node 单测（涨速/量比阈值）"""
+    import shutil
+    import subprocess
+
+    if shutil.which("node") is None:
+        pytest.skip("node 不可用")
+    core_path = os.path.join(FRONTEND_ROOT, "js", "core.js")
+    code = (
+        "const C = require(process.argv[1]);\n"
+        "const out = (function(){\n"
+        "  return {\n"
+        "    riseUp: C.checkQuoteWarning({rise_speed: 1.5, volume_ratio: 1.0}),\n"
+        "    riseDown: C.checkQuoteWarning({rise_speed: -1.5, volume_ratio: 1.0}),\n"
+        "    vol: C.checkQuoteWarning({rise_speed: 0.0, volume_ratio: 3.0}),\n"
+        "    none: C.checkQuoteWarning({rise_speed: 0.5, volume_ratio: 2.0}),\n"
+        "    path: C.REALTIME_WS_PATH,\n"
+        "    price: C.quoteFmt.price(12.345),\n"
+        "    pct: C.quoteFmt.pct(-1.234),\n"
+        "    colorUp: C.quoteFmt.color({change_pct: 1.0}),\n"
+        "    colorDown: C.quoteFmt.color({change_pct: -1.0}),\n"
+        "  };\n"
+        "})();\n"
+        "process.stdout.write(JSON.stringify(out));\n"
+    )
+    proc = subprocess.run(["node", "-e", code, core_path], capture_output=True, text=True, timeout=15)
+    assert proc.returncode == 0, f"node 执行失败: {proc.stderr}"
+    import json as _json
+    out = _json.loads(proc.stdout)
+    assert out["riseUp"] == "涨速预警"
+    assert out["riseDown"] == "跌速预警"
+    assert out["vol"] == "放量预警"
+    assert out["none"] is None
+    assert out["path"] == "/api/market/ws/quotes"
+    assert out["price"] == "12.35"
+    assert out["pct"] == "-1.23%"
+    assert out["colorUp"] == "var(--color-rise)"
+    assert out["colorDown"] == "var(--color-fall)"
+
 
 
