@@ -12,7 +12,7 @@
                 <div v-if="currentPage === 'system'" key="system" class="system-page-root">
                     <div v-if="currentSubPage === 'status'" class="card system-status-card">
                         <div class="card-title flex-between">
-                            <span>🖥️ 系统状态</span>
+                            <span>{{ t('system.title') }}</span>
                             <div class="flex-c-gap-8">
                                 <span class="text-sm-secondary" v-if="dashboardData.latest_date">📅 {{ dashboardData.latest_date }}</span>
                             </div>
@@ -21,86 +21,86 @@
                             <div class="status-item">
                                 <div class="status-icon">📈</div>
                                 <div class="status-info">
-                                    <div class="status-label">股票数据</div>
-                                    <div class="status-value color-primary">{{ stockCount || '---' }} 只</div>
+                                    <div class="status-label">{{ t('system.stockData') }}</div>
+                                    <div class="status-value color-primary">{{ stockCount || '---' }} {{ t('common.unitStock') }}</div>
                                 </div>
                             </div>
                             <div class="status-item">
                                 <div class="status-icon">🎯</div>
                                 <div class="status-info">
-                                    <div class="status-label">选股策略</div>
+                                    <div class="status-label">{{ t('system.strategyData') }}</div>
                                     <div class="status-value color-primary">{{ dashboardData.stats?.strategy_count || '---' }} 个</div>
                                 </div>
                             </div>
                             <div class="status-item clickable" @click="currentSubPage = 'autoeval'" title="点击配置 AI 自动评估">
                                 <div class="status-icon">🤖</div>
                                 <div class="status-info">
-                                    <div class="status-label">AI服务</div>
+                                    <div class="status-label">{{ t('system.aiService') }}</div>
                                     <div class="status-value" :style="{color: aiStatus === 'ok' ? 'var(--primary-color)' : 'var(--text-secondary)'}">
-                                        {{ aiStatus === 'ok' ? '正常' : '⏳ 需配置' }}
+                                        {{ aiStatus === 'ok' ? t('system.ok') : t('system.needsConfig') }}
                                     </div>
                                 </div>
                             </div>
                             <div class="status-item clickable" @click="currentSubPage = 'feature'" title="点击配置飞书推送">
                                 <div class="status-icon">📢</div>
                                 <div class="status-info">
-                                    <div class="status-label">飞书推送</div>
+                                    <div class="status-label">{{ t('system.feishuPush') }}</div>
                                     <div class="status-value" :style="{color: feishuConfig.webhook_url ? 'var(--primary-color)' : 'var(--text-secondary)'}">
-                                        {{ feishuConfig.webhook_url ? '已配置' : '⏳ 未配置' }}
+                                        {{ feishuConfig.webhook_url ? t('system.configured') : t('system.notConfigured') }}
                                     </div>
                                 </div>
                             </div>
                             <div class="status-item clickable" @click="currentSubPage = 'datasource'" title="点击配置数据源">
                                 <div class="status-icon">📊</div>
                                 <div class="status-info">
-                                    <div class="status-label">Tushare</div>
+                                    <div class="status-label">{{ t('system.tushare') }}</div>
                                     <div class="status-value" :style="{color: tushareStatus === 'connected' ? 'var(--primary-color)' : 'var(--text-secondary)'}">
-                                        {{ tushareStatus === 'connected' ? '已连接' : '⏳ 未连接' }}
+                                        {{ tushareStatus === 'connected' ? t('system.connected') : t('system.notConnected') }}
                                     </div>
                                 </div>
                             </div>
                             <div class="status-item">
                                 <div class="status-icon">📆</div>
                                 <div class="status-info">
-                                    <div class="status-label">交易日历</div>
-                                    <div class="status-value color-primary">{{ tradeDateCount || '---' }} 天</div>
+                                    <div class="status-label">{{ t('system.tradeCalendar') }}</div>
+                                    <div class="status-value color-primary">{{ tradeDateCount || '---' }} {{ t('system.unitDays') }}</div>
                                 </div>
                             </div>
                             <div class="status-item">
                                 <div class="status-icon">💎</div>
                                 <div class="status-info">
-                                    <div class="status-label">在池股票</div>
-                                    <div class="status-value color-primary">{{ currentPoolSize }} 只</div>
+                                    <div class="status-label">{{ t('system.poolStocks') }}</div>
+                                    <div class="status-value color-primary">{{ currentPoolSize }} {{ t('common.unitStock') }}</div>
                                 </div>
                             </div>
                         </div>
 
                         <!-- v3.4.0-T4: 系统监控面板 -->
                         <div class="section-block-top">
-                            <div class="section-title-base">📊 资源监控</div>
+                            <div class="section-title-base">{{ t('system.resourceMonitor') }}</div>
                             <div class="grid-auto-fit-140">
                                 <div class="status-item soft-tile">
-                                    <div class="status-label">CPU</div>
+                                    <div class="status-label">{{ t('system.cpu') }}</div>
                                     <div class="status-value color-primary">{{ sysMonitor.cpu_percent ?? '--' }}%</div>
                                 </div>
                                 <div class="status-item soft-tile">
-                                    <div class="status-label">内存</div>
+                                    <div class="status-label">{{ t('system.memory') }}</div>
                                     <div class="status-value color-primary">{{ sysMonitor.mem_percent ?? '--' }}%</div>
                                 </div>
                                 <div class="status-item soft-tile">
-                                    <div class="status-label">磁盘</div>
+                                    <div class="status-label">{{ t('system.disk') }}</div>
                                     <div class="status-value color-primary">{{ sysMonitor.percent ?? '--' }}%</div>
                                 </div>
                                 <div class="status-item soft-tile">
-                                    <div class="status-label">运行时长</div>
+                                    <div class="status-label">{{ t('system.uptime') }}</div>
                                     <div class="status-value color-primary">{{ sysMonitor.uptime ? sysMonitor.uptime.toFixed(1) + 'h' : '--' }}</div>
                                 </div>
                                 <div class="status-item soft-tile">
-                                    <div class="status-label">平均延迟</div>
+                                    <div class="status-label">{{ t('system.avgLatency') }}</div>
                                     <div class="status-value color-primary">{{ sysMonitor.metrics?.avg_ms ?? '--' }}ms</div>
                                 </div>
                                 <div class="status-item soft-tile">
-                                    <div class="status-label">错误率</div>
+                                    <div class="status-label">{{ t('system.errorRate') }}</div>
                                     <div class="status-value" :style="{color: (sysMonitor.metrics?.error_rate ?? 0) > 5 ? 'var(--el-danger)' : 'var(--primary-color)'}">{{ sysMonitor.metrics?.error_rate ?? 0 }}%</div>
                                 </div>
                             </div>
@@ -174,14 +174,14 @@
                     <!-- v3.16 (FR-3.16.1): 配置管理 — 通用操作栏 (保存全部/重置/导出/导入) -->
                     <div class="card mt-24">
                         <div class="card-title flex-between">
-                            <span>⚙️ 配置管理</span>
-                            <span class="text-xs-tertiary" v-if="lastSavedTime">上次保存: {{ lastSavedTime }}</span>
+                            <span>{{ t('system.configManage') }}</span>
+                            <span class="text-xs-tertiary" v-if="lastSavedTime">{{ t('system.lastSaved') }}{{ lastSavedTime }}</span>
                         </div>
                         <div class="flex-wrap-gap-10">
-                            <el-button type="primary" :loading="configSaving" @click="saveAllConfig">💾 保存全部配置</el-button>
-                            <el-button @click="resetAllConfig">🔄 重置配置</el-button>
-                            <el-button @click="exportConfig">📤 导出配置</el-button>
-                            <el-button @click="$refs.importFileInput && $refs.importFileInput.click()">📥 导入配置</el-button>
+                            <el-button type="primary" :loading="configSaving" @click="saveAllConfig">{{ t('system.saveAll') }}</el-button>
+                            <el-button @click="resetAllConfig">{{ t('system.reset') }}</el-button>
+                            <el-button @click="exportConfig">{{ t('system.exportConfig') }}</el-button>
+                            <el-button @click="$refs.importFileInput && $refs.importFileInput.click()">{{ t('system.importConfig') }}</el-button>
                             <input class="hide" ref="importFileInput" type="file" accept=".json,application/json" @change="importConfig"/>
                         </div>
                         <div class="text-sm-tertiary-mt10">保存全部：将 AI / 数据源 / 飞书 / 限流 / 主题 / 图标等配置一并写入后端；重置：从后端重新加载已保存配置；导出 / 导入：配置文件整体备份与迁移。</div>
@@ -208,6 +208,18 @@
                                 </div>
                                 <span v-if="currentTheme === key" class="theme-current-badge">当前</span>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- v3.17.14 (FR-3.17.14): 语言切换（立即生效 + 偏好持久化） -->
+                    <div class="card">
+                        <div class="card-title">{{ t('system.language') }}</div>
+                        <div class="flex-c-gap-12-wrap">
+                            <el-select class="w-180" :model-value="locale" size="small" @change="changeLanguage">
+                                <el-option value="zh-CN" :label="t('lang.zh-CN')" />
+                                <el-option value="en" :label="t('lang.en')" />
+                            </el-select>
+                            <span class="text-sm-tertiary-ml4">{{ t('system.languageDesc') }}</span>
                         </div>
                     </div>
 
