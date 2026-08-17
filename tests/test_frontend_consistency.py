@@ -843,3 +843,47 @@ def test_storage_convergence_no_json_double_write():
     # 用户写路径: _save_users 内不得再写 users.json
     um_seg = um_src[um_src.index("def _save_users"):um_src.index("def _hash_password")]
     assert "json.dump" not in um_seg, "_save_users 不应再写 JSON (SQLite 为主)"
+
+
+# ─── v3.17.8 (FR-3.17.8 / 移动端一等公民) 回归 ─────────────────────
+
+def test_responsive_mobile_breakpoints():
+    """FR-3.17.8: responsive.css 含移动端断点（≥375px 适配：768 / 480）"""
+    css = _read("css/responsive.css")
+    assert "@media (max-width: 768px)" in css, "缺少 <768px 移动断点"
+    assert "@media (max-width: 480px)" in css, "缺少 <480px 小屏断点"
+
+
+def test_responsive_overflow_guard():
+    """FR-3.17.8: 移动端防横向溢出守卫存在（body/.main-content overflow-x:hidden）"""
+    css = _read("css/responsive.css")
+    assert "overflow-x: hidden" in css, "应含 overflow-x:hidden 横向溢出守卫"
+    assert "@media (max-width: 768px)" in css
+
+
+def test_responsive_dialog_internal_scroll():
+    """FR-3.17.8: 移动端弹窗高度封顶 + 内部滚动（375px 弹窗可滚动不超出视口）"""
+    css = _read("css/responsive.css")
+    assert "max-height: calc(100vh" in css, "弹窗应高度封顶"
+    assert ".el-dialog__body" in css, "应控制弹窗 body"
+
+
+def test_responsive_swipe_reveal_classes():
+    """FR-3.17.8: 左滑露出操作面板类齐备（.swipe-reveal / .swipe-reveal-actions）"""
+    css = _read("css/responsive.css")
+    assert ".swipe-reveal" in css and ".swipe-reveal-actions" in css and ".swipe-reveal-main" in css, \
+        "应定义左滑露出面板三件套类"
+
+
+def test_manifest_fields_complete():
+    """FR-3.17.8: manifest 字段齐全（name/short_name/icons/theme_color/display/start_url）"""
+    import json as _json
+    man = _json.loads(_read("manifest.json"))
+    assert man.get("name") and man.get("short_name"), "应含 name/short_name"
+    assert man.get("start_url") == "/", "start_url 应为 /"
+    assert man.get("display") == "standalone", "display 应为 standalone"
+    assert man.get("theme_color") and man.get("background_color"), "应含主题/背景色"
+    assert isinstance(man.get("icons"), list) and len(man["icons"]) >= 3, "应含 ≥3 个图标"
+    assert man.get("id"), "应含 id（PWA 唯一标识）"
+    assert man.get("orientation") == "portrait-primary", "应限竖屏"
+

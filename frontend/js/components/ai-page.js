@@ -543,7 +543,9 @@
                                 <!-- v3.16 (16.7): 虚拟滚动，仅渲染可视区行（500+ 自选不卡顿） -->
                                 <qc-virtual-list class="vlist-h-calc" :items="sortedWatchlist" :row-height="56">
                                     <template #default="{ item: stock }">
-                                    <div class="watchlist-item" @click="showStockKline(stock.code, stock.name)" :class="{'watchlist-item-selected': selectedWatchlistCodes.includes(stock.code)}">
+                                    <!-- v3.17.8 (FR-3.17.8): 移动端左滑露出删除操作（.swipe-reveal），长按复制代码 -->
+                                    <div class="watchlist-item swipe-reveal" :data-copy-code="stock.code" @click="showStockKline(stock.code, stock.name)" :class="{'watchlist-item-selected': selectedWatchlistCodes.includes(stock.code)}">
+                                        <div class="swipe-reveal-main">
                                         <div class="watchlist-checkbox" @click.stop="toggleSelectWatchlist(stock.code)">
                                             <span v-if="selectedWatchlistCodes.includes(stock.code)" class="watchlist-checkbox-check">✓</span>
                                         </div>
@@ -559,6 +561,10 @@
                                             <el-button size="small" @click.stop="watchlistEvaluate(stock.code, stock.name)" :disabled="aiLoading">📊 评估</el-button>
                                             <el-button size="small" @click.stop="showStockKline(stock.code, stock.name)">📈 K线</el-button>
                                             <el-button size="small" type="danger" text @click.stop="removeFromWatchlist(stock.code)">🗑️</el-button>
+                                        </div>
+                                        </div>
+                                        <div class="swipe-reveal-actions">
+                                            <el-button size="small" type="danger" @click.stop="removeFromWatchlist(stock.code)">🗑️ 删除</el-button>
                                         </div>
                                     </div>
                                     </template>

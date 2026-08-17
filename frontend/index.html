@@ -6,6 +6,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="量化日历">
+    <!-- theme-color meta 需字面量色值（浏览器不解析 CSS 变量），与 manifest 品牌色一致 -->
+    <meta name="theme-color" content="#667eea"><!-- qc-allow-hardcode -->
+    <link rel="manifest" href="/manifest.json">
     <title>🗓️ 量化日历</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -47,6 +50,8 @@
     <script nonce="{{NONCE}}" src="/static/js/components/research-page.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/virtual-list-core.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/components/virtual-list.js?v={{APP_VERSION}}"></script>
+    <!-- v3.17.8 (FR-3.17.8): 移动端手势核心（左滑露出/下拉刷新判定/长按复制，纯函数可测） -->
+    <script nonce="{{NONCE}}" src="/static/js/mobile-gestures.js?v={{APP_VERSION}}"></script>
     <!-- v3.11 (FR-3.11.5): 状态面板（四态核心纯数据 + 组件，先加载 core） -->
     <script nonce="{{NONCE}}" src="/static/js/state-panel-core.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" src="/static/js/components/state-panel.js?v={{APP_VERSION}}"></script>
@@ -284,6 +289,24 @@
         }
         app.mount('#app');
 
+    </script>
+    <script nonce="{{NONCE}}">
+        // v3.17.8 (FR-3.17.8): PWA Service Worker 注册 + 移动端手势装配
+        // - SW: cacheName 含 APP_VERSION（后端 /sw.js 注入），发布新版本即缓存爆破
+        // - 手势: 左滑露出操作 / 长按复制代码（委托式，仅移动端生效由 CSS/touch 天然限制）
+        (function () {
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('/sw.js').catch(function (err) {
+                        console.warn('[sw] 注册失败:', err);
+                    });
+                });
+            }
+            if (window.__quantModules && window.__quantModules.gestures
+                && typeof window.__quantModules.gestures.initGestures === 'function') {
+                window.__quantModules.gestures.initGestures();
+            }
+        })();
     </script>
 </body>
 </html>
