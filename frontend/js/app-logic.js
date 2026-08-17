@@ -217,6 +217,11 @@ const allMenuDefs = [
                 function renderBacktestChart(equityCurve) {
                     const el = document.getElementById('backtestEquityChart');
                     if (!el || !equityCurve || equityCurve.length === 0) return;
+                    // v3.17.9 (FR-3.17.9): echarts 懒加载 — 非首屏按需引入后再渲染
+                    const ensure = (window.__quantModules && window.__quantModules.charts
+                        && typeof window.__quantModules.charts.ensureEcharts === 'function')
+                        ? window.__quantModules.charts.ensureEcharts : null;
+                    const doRender = () => {
                     _backtestCurve = equityCurve;  // v3.15: 主题重绘缓存
                     if (backtestChart) { backtestChart.dispose(); backtestChart = null; }
                     backtestChart = echarts.init(el);
@@ -235,6 +240,9 @@ const allMenuDefs = [
                             areaStyle: { opacity: 0.1 },
                         }],
                     });
+                    };
+                    if (ensure) { ensure().then(doRender).catch(() => {}); }
+                    else { doRender(); }
                 }
                 // v3.15 (15.4): 注册主题切换 → ECharts 按新主题重建（缓存数据, 保留 MA 图例选择）
                 if (window.__quantModules && window.__quantModules.echartsTheme && !window.__quantModules.echartsTheme.__appChartsRegistered) {
@@ -273,6 +281,15 @@ const allMenuDefs = [
 
                 // ===== 登录状态 =====
                 const currentUser = ref(null);
+                // v3.17.9 (FR-3.17.9): 会话先行恢复 — 主界面首帧即渲染（无需等 onMounted 再恢复登录态）
+                (function() {
+                    if (typeof localStorage === 'undefined') return;
+                    const savedUser = localStorage.getItem('quant_user');
+                    const savedToken = localStorage.getItem('quant_token');
+                    if (savedUser && savedToken) {
+                        try { currentUser.value = JSON.parse(savedUser); } catch (e) { /* 解析失败按未登录 */ }
+                    }
+                })();
                 // 登录表单/密码/初始化向导已下沉 js/app-logic/auth.js
 
                 // ===== v3.11(11.3): AI 问股域 — 共享状态（前置，供 ai-chat 域 deps 与 K线/评分/自选段引用）=====
@@ -606,6 +623,8 @@ const allMenuDefs = [
                         markKlineLoaded, watchlistSearch, watchlistResults, watchlistSearching,
                         dataRefreshConfig, dataRefreshReloading, dataRefreshSaving,
                         aiHistoryLoading, aiHistoryError,
+                        aiHistoryTotal, aiHistoryLoadingMore, hasMoreAiHistory, loadMoreAiHistory,
+                        watchlistLoading,
                         doAiEvaluate, loadAiHistory, deleteSingleHistory, toggleSelectHistory, clearSelection,
                         clearWatchlistSelection, batchReevaluateHistory, batchAddToWatchlist, batchRemoveWatchlist,
                         toggleSelectWatchlist, selectAllHistory, selectAllWatchlist, deleteSelectedHistory,
@@ -828,6 +847,8 @@ const allMenuDefs = [
                     statusCounts, stockPool, poolSignals, aiResult, aiHistory, groupedByDate, groupedByMonth, expandedDates,
                     expandedMonths, aiHistoryByStock, aiHistoryStockCount, expandedStocks, aiHistoryView,
                     aiHistoryLoading, aiHistoryError,
+                    aiHistoryTotal, aiHistoryLoadingMore, hasMoreAiHistory, loadMoreAiHistory,
+                    watchlistLoading,
                     scoreDistribution, quickEvalStock, evalStrategy, checklistItems, evalHistoryComparison, quickEvaluate,
                     selectedHistoryIds, showAutoEvaluateSettings, savingConfig, autoEvaluateConfig, autoEvaluateScope, strategyList,
                     toggleDateExpand, toggleMonthExpand, toggleSelectDate, toggleSelectMonth, toggleSelectStock, toggleStockExpand, registerTrendChart,

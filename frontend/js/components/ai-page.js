@@ -353,6 +353,13 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- v3.17.9 (FR-3.17.9): 评估历史懒加载 — 滚动触底 + 手动按钮加载更多 -->
+                        <div v-if="aiHistory.length > 0 && hasMoreAiHistory" class="ai-history-loadmore">
+                            <el-button size="small" :loading="aiHistoryLoadingMore" @click="loadMoreAiHistory">
+                                加载更多（剩余 {{ aiHistoryTotal - aiHistory.length }} 条）
+                            </el-button>
+                        </div>
                     </div>
                     </div>
 
@@ -530,9 +537,11 @@
                                     <el-radio-button label="score">评分</el-radio-button>
                                 </el-radio-group>
                             </div>
+                            <!-- v3.17.9 (FR-3.17.9): 自选加载骨架屏（数据到达前展示, 到达后替换） -->
+                            <qc-state-panel v-if="watchlistLoading" type="loading"></qc-state-panel>
                             <!-- 空状态 -->
                             <!-- v3.16 (16.7): 离线检测 -->
-                            <qc-state-panel v-if="!isOnline && watchlist.length === 0" type="offline" @retry="loadWatchlist"></qc-state-panel>
+                            <qc-state-panel v-else-if="!isOnline && watchlist.length === 0" type="offline" @retry="loadWatchlist"></qc-state-panel>
                             <div v-else-if="watchlist.length === 0" class="watchlist-empty">
                                 <div class="watchlist-empty-icon">⭐</div>
                                 <div class="watchlist-empty-title">暂无自选股</div>
@@ -749,9 +758,21 @@
                     </div>
                 </div>`,
     setup() {
-      const { ref, watch } = Vue;
+      const { ref, watch, onUnmounted } = Vue;
       const state = inject('qcState');
       if (!state) return {};
+
+      // v3.17.9 (FR-3.17.9): 评估历史滚动加载更多 — 窗口触底自动拉取下一页 (懒加载)
+      function onHistoryScroll() {
+        if (!state.hasMoreAiHistory || !state.loadMoreAiHistory) return;
+        if (state.currentPage.value !== 'ai' || state.currentSubPage.value !== 'history') return;
+        const d = document.documentElement;
+        if (d.scrollTop + window.innerHeight >= d.scrollHeight - 300) {
+          state.loadMoreAiHistory();
+        }
+      }
+      window.addEventListener('scroll', onHistoryScroll, { passive: true });
+      onUnmounted(() => window.removeEventListener('scroll', onHistoryScroll));
 
       // v3.17.6 (FR-3.17.6): 评估命中率（决策复盘闭环）
       const trackData = ref(null);

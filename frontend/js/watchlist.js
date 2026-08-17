@@ -143,6 +143,12 @@ async function doAiEvaluate() {
     }
 }
 
+// v3.17.9 (FR-3.17.9): 评估历史懒加载分页 — 首屏只拉前 N 条, 滚动/按钮加载更多
+const AI_HISTORY_PAGE_SIZE = 50;
+const aiHistoryTotal = ref(0);
+const aiHistoryLoadingMore = ref(false);
+const hasMoreAiHistory = computed(() => aiHistory.value.length < aiHistoryTotal.value);
+
 async function loadAiHistory() {
     // v3.16 (16.7): 统一错误态状态机
     aiHistoryLoading.value = true;
@@ -150,7 +156,8 @@ async function loadAiHistory() {
     try {
         const token = localStorage.getItem('quant_token');
         if (!token) { aiHistory.value = []; return; }
-        const res = await fetch('/api/ai/history');
+        // v3.17.9: 分页首屏只拉前 N 条 (offset=0)
+        const res = await fetch(`/api/ai/history?limit=${AI_HISTORY_PAGE_SIZE}&offset=0`);
         if (res.status === 401) {
             // token 过期，清除登录状态
             console.warn('[loadAiHistory] 401, clearing session');
@@ -161,12 +168,30 @@ async function loadAiHistory() {
         }
         const data = await res.json();
         if (data.success) {
-            aiHistory.value = data.data;
+            aiHistory.value = data.data || [];
+            aiHistoryTotal.value = (data.total != null) ? data.total : aiHistory.value.length;
         } else {
             aiHistoryError.value = true;
         }
     } catch (e) { console.error('[loadAiHistory] error:', e); aiHistoryError.value = true; }
     finally { aiHistoryLoading.value = false; }
+}
+
+// 滚动/按钮加载下一页 (offset = 已加载条数), 去重追加
+async function loadMoreAiHistory() {
+    if (aiHistoryLoadingMore.value || !hasMoreAiHistory.value) return;
+    aiHistoryLoadingMore.value = true;
+    try {
+        const res = await fetch(`/api/ai/history?limit=${AI_HISTORY_PAGE_SIZE}&offset=${aiHistory.value.length}`);
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data)) {
+            const existing = new Set(aiHistory.value.map(r => r.id));
+            const fresh = data.data.filter(r => !existing.has(r.id));
+            aiHistory.value = aiHistory.value.concat(fresh);
+            if (data.total != null) aiHistoryTotal.value = data.total;
+        }
+    } catch (e) { console.warn('[loadMoreAiHistory] error:', e); }
+    finally { aiHistoryLoadingMore.value = false; }
 }
 
 // 删除单条记录
@@ -342,12 +367,16 @@ async function saveAutoEvaluateConfig() {
 }
 
 // v1.8.0: 自选股 CRUD
+// v3.17.9 (FR-3.17.9): 自选加载态（自选区骨架屏）
+const watchlistLoading = ref(false);
 async function loadWatchlist() {
+    watchlistLoading.value = true;
     try {
         const res = await fetch('/api/watchlist');
         const data = await res.json();
         if (data.success) watchlist.value = data.stocks || [];
     } catch (e) { console.warn('loadWatchlist failed:', e); }
+    finally { watchlistLoading.value = false; }
 }
 async function addToWatchlist(code, name) {
     try {
@@ -745,6 +774,11 @@ function registerTrendChart(el, code, records) {
     if (!el) return; // dispose
     if (records) _trendChartData[code] = { el, records };
     if (_trendChartCache[code] === el) return; // same element
+    // v3.17.9 (FR-3.17.9): echarts 懒加载 — 非首屏按需引入, 未加载先注入再渲染
+    const ensureCharts = (window.__quantModules && window.__quantModules.charts
+        && typeof window.__quantModules.charts.ensureEcharts === 'function')
+        ? window.__quantModules.charts.ensureEcharts : null;
+    const doRender = () => {
     // dispose old instance if exists
     Object.keys(_trendChartCache).forEach(key => {
         if (_trendChartCache[key] && _trendChartCache[key] !== el) {
@@ -792,6 +826,12 @@ function registerTrendChart(el, code, records) {
         }],
     });
     _trendChartCache[code] = chart;
+    };
+    if (ensureCharts) {
+        ensureCharts().then(doRender).catch(() => { /* echarts 加载失败则跳过趋势图 */ });
+    } else {
+        doRender();
+    }
 }
 // v3.15 (15.4): 趋势图随主题重绘 — dispose 后按缓存数据重建
 function _refreshTrendCharts() {
@@ -979,6 +1019,8 @@ async function doBatchEvaluate() {
         markKlineLoaded, watchlistSearch, watchlistResults, watchlistSearching,
         dataRefreshConfig, dataRefreshReloading, dataRefreshSaving,
         aiHistoryLoading, aiHistoryError,
+        aiHistoryTotal, aiHistoryLoadingMore, hasMoreAiHistory, loadMoreAiHistory,
+        watchlistLoading,
         doAiEvaluate, loadAiHistory, deleteSingleHistory, toggleSelectHistory, clearSelection,
         clearWatchlistSelection, batchReevaluateHistory, batchAddToWatchlist, batchRemoveWatchlist,
         toggleSelectWatchlist, selectAllHistory, selectAllWatchlist, deleteSelectedHistory,

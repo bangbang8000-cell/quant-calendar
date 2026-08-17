@@ -56,9 +56,11 @@ def test_qcstate_no_duplicate_keys():
 
 
 def test_qcstate_key_count_stable():
-    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 439（v3.17.12 健康面板 +2）"""
+    """FR-3.16.2/3.16.4/3.16.5: qcState 唯一键数量应为当前基线 444（v3.17.12 健康面板 +2；
+    v3.17.9 FR-3.17.9 历史懒加载/自选骨架屏 +5: aiHistoryTotal/aiHistoryLoadingMore/
+    hasMoreAiHistory/loadMoreAiHistory/watchlistLoading）"""
     keys = _extract_qcstate_keys(_read("js/app-logic.js"))
-    assert len(set(keys)) == 439, f"qcState 唯一键数异常: {len(set(keys))} (期望 439)"
+    assert len(set(keys)) == 444, f"qcState 唯一键数异常: {len(set(keys))} (期望 444)"
 
 
 def test_watch_currentpage_single():
@@ -886,4 +888,90 @@ def test_manifest_fields_complete():
     assert isinstance(man.get("icons"), list) and len(man["icons"]) >= 3, "应含 ≥3 个图标"
     assert man.get("id"), "应含 id（PWA 唯一标识）"
     assert man.get("orientation") == "portrait-primary", "应限竖屏"
+
+
+# ─── v3.17.9 (FR-3.17.9 / 首屏性能优化) 回归 ─────────────────────
+
+def test_index_all_external_scripts_deferred():
+    """FR-3.17.9: index.html 全部外链 <script src> 均带 defer（并行下载、按序执行，首屏不被阻塞）；
+    非首屏大组件同样以 defer 在首屏清单注册（避免挂载后注册触发 KeepAlive 重建错误）"""
+    idx = _read("index.html")
+    src_tags = re.findall(r'<script[^>]*src="([^"]+)"[^>]*>', idx)
+    assert len(src_tags) >= 50, f"脚本数量异常: {len(src_tags)}"
+    for m in re.finditer(r'<script[^>]*src="[^"]+"[^>]*>', idx):
+        tag = m.group(0)
+        assert "defer" in tag, f"脚本未加 defer: {tag}"
+    assert "components/dialogs/stock-detail.js" in idx, "对话框组件应在首屏清单 (defer)"
+    assert "components/ai-page.js" in idx, "页面组件应在首屏清单 (defer)"
+
+
+def test_index_echarts_lazy_loaded():
+    """FR-3.17.9: echarts 不再同步加载（移除首屏 1MB 阻塞），改由 charts.js ensureEcharts 按需注入"""
+    idx = _read("index.html")
+    assert "echarts.min.js" not in idx, "index.html 不应再同步引入 echarts.min.js"
+    charts = _read("js/charts.js")
+    assert "function ensureEcharts" in charts, "charts.js 应提供 ensureEcharts 懒加载器"
+    assert "echarts.min.js" in charts, "ensureEcharts 应动态加载 /static/lib/echarts.min.js"
+    # 三个渲染入口均先确保 echarts 就绪
+    assert "await ensureEcharts()" in charts, "renderKlineTo 应 await ensureEcharts"
+
+
+def test_index_boot_skeleton_and_vcloak():
+    """FR-3.17.9: 启动骨架屏（#qc-boot）+ v-cloak 防模板闪现 + 挂载后移除"""
+    idx = _read("index.html")
+    assert 'id="qc-boot"' in idx, "index.html 应含启动骨架屏 #qc-boot"
+    assert 'class="qc-boot-skeleton"' in idx, "骨架屏应使用 qc-boot-skeleton CSS 类"
+    assert 'v-cloak' in idx and 'id="app" v-cloak' in idx, "#app 应带 v-cloak 防原始模板闪现"
+    assert "bootEl.remove()" in idx, "挂载后应移除启动骨架屏"
+    css = _read("css/tokens.css")
+    assert "[v-cloak]" in css, "tokens.css 应定义 [v-cloak]{display:none}"
+    css2 = _read("css/themes.css")
+    for cls in (".qc-boot-skeleton", ".qc-boot-skeleton-sidebar", ".qc-boot-skeleton-card"):
+        assert cls in css2, f"themes.css 应定义 {cls}"
+
+
+def test_skeleton_classes_no_inline_style():
+    """FR-3.17.9: 骨架屏零内联样式（骨架屏结构不得携带 style 属性）"""
+    idx = _read("index.html")
+    boot = idx[idx.index('id="qc-boot"'):idx.index('id="app"')]
+    assert 'style="' not in boot, "启动骨架屏不应含内联 style"
+    assert "style={" not in boot, "启动骨架屏不应含绑定式内联 style"
+    page = _read("js/components/ai-page.js")
+    assert 'type="loading"' in page and "watchlistLoading" in page, \
+        "自选加载态应接入骨架屏 (qc-state-panel loading)"
+
+
+def test_lazy_history_pagination_params():
+    """FR-3.17.9: 评估历史懒加载 — 前端首屏只拉前 N 条 (limit/offset) + loadMore 追加; 后端支持 offset"""
+    wl = _read("js/watchlist.js")
+    assert "AI_HISTORY_PAGE_SIZE" in wl, "应定义分页大小"
+    assert "limit=${AI_HISTORY_PAGE_SIZE}&offset=0" in wl, "loadAiHistory 首屏应带 limit/offset=0"
+    assert "async function loadMoreAiHistory" in wl, "应提供 loadMoreAiHistory"
+    assert "offset=${aiHistory.value.length}" in wl, "loadMore 应以已加载数作为 offset"
+    assert "hasMoreAiHistory" in wl, "应提供 hasMoreAiHistory 判断"
+    ai_api = _read_backend("api/v1/ai.py")
+    assert "offset: int = 0" in ai_api, "后端 /api/ai/history 应支持 offset 参数"
+    assert '"total": total' in ai_api, "后端应返回 total 供前端判断是否还有更多"
+    ai_eval = _read_backend("ai_evaluator.py")
+    assert "def count_history" in ai_eval, "ai_evaluator 应提供 count_history"
+
+
+def test_chat_history_backend_pagination():
+    """FR-3.17.9: 问股历史接口支持 limit/offset 分页（后端切片会话后再分组）"""
+    chat = _read_backend("api/v1/chat.py")
+    assert "limit: int = 50, offset: int = 0" in chat, "chat 历史应支持 limit/offset"
+    assert "sessions[offset:offset + limit]" in chat, "应切片会话再分组"
+
+
+def test_lifecycle_first_screen_parallel():
+    """FR-3.17.9: 首屏请求并行化 — 有会话在 setup 先恢复主界面, 业务数据后台并行加载"""
+    app = _read("js/app-logic.js")
+    lc = _read("js/app-logic/lifecycle.js")
+    assert "currentUser.value = JSON.parse(savedUser)" in app, "app-logic setup 应先行恢复会话"
+    assert "Promise.all" in lc, "业务数据应并行加载 (Promise.all)"
+    assert "loadUserConfig(), 2000" in lc and "loadDates(), 2000" in lc, \
+        "用户配置与交易日历应并行"
+    assert "loadUsers(), 2000" in lc and "loadAiHistory(), 2000" in lc, \
+        "用户列表与评估历史应并行"
+
 
