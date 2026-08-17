@@ -268,6 +268,9 @@
     return body.innerHTML;
   }
 
+  // ─── v3.17.15 (FR-3.17.15): 开放 API v2 路由常量 ──
+  const OPENAPI_ROUTE_BASE = '/api/openapi';
+
   // ─── v3.17.7 实时化 (FR-3.17.7): 实时报价 WS 常量 + 预警/格式化纯函数 ──
   // 阈值与后端 backend/realtime_quotes.py 保持一致；纯逻辑，node 可 require 单测。
   const REALTIME_WS_PATH = '/api/market/ws/quotes';
@@ -339,6 +342,7 @@
     createTtlCache,
     silentRefresh,
     sanitizeHtml,
+    OPENAPI_ROUTE_BASE,
     REALTIME_WS_PATH,
     WARN_RISE_SPEED_THRESHOLD,
     WARN_VOLUME_RATIO_THRESHOLD,

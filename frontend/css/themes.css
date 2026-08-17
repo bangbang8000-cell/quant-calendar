@@ -4158,6 +4158,13 @@ text {
     .eval-track-overall { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 }
 
+/* ===== v3.17.15 (FR-3.17.15): 开放 API — API Key 管理 ===== */
+.openapi-new-key { margin: 8px 0 12px; padding: 10px 12px; background: var(--bg-card-header); border-radius: 8px; }
+.openapi-key-code { display: inline-block; max-width: 100%; word-break: break-all; font-family: var(--font-mono, monospace); font-size: var(--font-sm); color: var(--primary-color); background: var(--bg-card-header); padding: 4px 8px; border-radius: 6px; }
+.openapi-key-row { padding: 8px 0; border-bottom: 1px solid var(--border-light); }
+.openapi-key-row:last-child { border-bottom: none; }
+.openapi-key-prefix { font-family: var(--font-mono, monospace); font-size: var(--font-sm); font-weight: var(--font-semibold); color: var(--text-primary); margin-right: 8px; }
+
 /* ===== v3.17.8 (FR-3.17.5): 组合/模拟持仓 ===== */
 .portfolio-view { display: flex; flex-direction: column; gap: 16px; }
 .portfolio-summary-card { margin: 0; }

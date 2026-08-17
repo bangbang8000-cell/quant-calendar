@@ -714,6 +714,42 @@
                     <div class="text-center-tertiary-pad20" v-if="Object.keys(allGroups).length === 0">暂无分组数据</div>
                     </div>
 
+                    <!-- v3.17.15 (FR-3.17.15): 开放 API — API Key 管理 -->
+                    <div class="card mt-14">
+                        <div class="card-title">🔑 开放 API</div>
+                        <p class="color-secondary">为外部程序签发只读 API Key（库中仅存哈希，明文只展示一次；行情数据不可达时开放接口返回 degraded 占位）。</p>
+                        <div class="flex-gap-8-mb12">
+                            <el-input class="w-160" v-model="openApiKeyName" placeholder="Key 名称（可选）" size="small" />
+                            <el-select class="w-120" v-model="openApiKeyRole" size="small">
+                                <el-option label="只读" value="read" />
+                            </el-select>
+                            <el-button type="primary" size="small" :loading="openApiLoading" @click="generateOpenApiKey">生成 Key</el-button>
+                            <el-button size="small" @click="loadOpenApiKeys">刷新</el-button>
+                        </div>
+                        <div v-if="newOpenApiKey" class="openapi-new-key">
+                            <div class="text-sm-secondary">新 Key（仅展示一次，请立即复制保存）:</div>
+                            <div class="flex-gap-6">
+                                <code class="openapi-key-code">{{ newOpenApiKey }}</code>
+                                <el-button size="small" @click="copyOpenApiKey">复制</el-button>
+                            </div>
+                        </div>
+                        <div class="section-sub-block-top" v-if="openApiKeys.length">
+                            <div v-for="k in openApiKeys" :key="k.id" class="openapi-key-row">
+                                <div class="flex-between-wrap-gap6">
+                                    <div class="flex-1-min200">
+                                        <span class="openapi-key-prefix">{{ k.prefix }}...</span>
+                                        <span class="text-sm-tertiary">{{ k.name }} · {{ k.role }} · {{ k.created_at }}</span>
+                                        <span v-if="k.enabled === 0" class="user-disabled-badge">已吊销</span>
+                                    </div>
+                                    <div class="flex-gap-6-shrink0">
+                                        <el-button v-if="k.enabled" size="small" type="danger" @click="revokeOpenApiKey(k)">吊销</el-button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-sm-tertiary" v-else>暂无 API Key</div>
+                    </div>
+
                     </div>
                     </div>
                     <div v-else-if="currentSubPage === 'about'">
@@ -817,7 +853,84 @@
       const state = inject('qcState');
       if (!state) return {};
       // 展开全部状态 (100+ 字段, 避免遗漏导致模板静默 undefined)
-      return { ...state };
+      // v3.17.15 (FR-3.17.15): 开放 API — API Key 管理 (组件本地状态/方法, 不进 qcState)
+      const openApiKeys = Vue.ref([]);
+      const openApiKeyName = Vue.ref('');
+      const openApiKeyRole = Vue.ref('read');
+      const newOpenApiKey = Vue.ref('');
+      const openApiLoading = Vue.ref(false);
+      const _core = () => (window.__quantModules && window.__quantModules.core) || {};
+      // 开放 API 路由常量 (core.js 单一来源, 供一致性测试断言)
+      const _openapiBase = () => _core().OPENAPI_ROUTE_BASE || '/api/openapi';
+
+      async function loadOpenApiKeys() {
+        openApiLoading.value = true;
+        try {
+          const r = await _core().apiFetch(_openapiBase() + '/keys');
+          openApiKeys.value = (r && r.data) || [];
+        } catch (e) {
+          ElementPlus.ElMessage.error('加载 API Key 失败: ' + (e.message || ''));
+        } finally {
+          openApiLoading.value = false;
+        }
+      }
+
+      async function generateOpenApiKey() {
+        try {
+          const r = await _core().apiFetch(_openapiBase() + '/keys', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: openApiKeyName.value || '未命名',
+              role: openApiKeyRole.value || 'read',
+              expire_days: 365,
+            }),
+          });
+          if (r && r.success) {
+            // 明文仅本次返回一次性展示, 不落库/不落日志
+            newOpenApiKey.value = r.api_key || '';
+            openApiKeyName.value = '';
+            ElementPlus.ElMessage.success('API Key 已生成（明文仅展示一次）');
+            await loadOpenApiKeys();
+          } else {
+            ElementPlus.ElMessage.error((r && (r.detail || r.message)) || '生成失败');
+          }
+        } catch (e) {
+          ElementPlus.ElMessage.error('生成失败: ' + (e.message || ''));
+        }
+      }
+
+      async function copyOpenApiKey() {
+        if (!newOpenApiKey.value) return;
+        try {
+          await navigator.clipboard.writeText(newOpenApiKey.value);
+          ElementPlus.ElMessage.success('已复制');
+        } catch (e) {
+          ElementPlus.ElMessage.error('复制失败，请手动复制');
+        }
+      }
+
+      async function revokeOpenApiKey(k) {
+        try {
+          const r = await _core().apiFetch(_openapiBase() + '/keys/' + k.id, { method: 'DELETE' });
+          if (r && r.success) {
+            ElementPlus.ElMessage.success('Key 已吊销');
+            if (newOpenApiKey.value && k.prefix && newOpenApiKey.value.includes(k.prefix)) {
+              newOpenApiKey.value = '';
+            }
+            await loadOpenApiKeys();
+          } else {
+            ElementPlus.ElMessage.error((r && (r.detail || r.message)) || '吊销失败');
+          }
+        } catch (e) {
+          ElementPlus.ElMessage.error('吊销失败: ' + (e.message || ''));
+        }
+      }
+
+      return {
+        ...state,
+        openApiKeys, openApiKeyName, openApiKeyRole, newOpenApiKey, openApiLoading,
+        loadOpenApiKeys, generateOpenApiKey, copyOpenApiKey, revokeOpenApiKey,
+      };
     },
   };
 })();

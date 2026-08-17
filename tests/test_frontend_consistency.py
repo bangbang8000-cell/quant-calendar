@@ -1210,4 +1210,65 @@ def test_realtime_core_node_pure():
     assert out["colorDown"] == "var(--color-fall)"
 
 
+# ─── v3.17.15 (FR-3.17.15 / 开放 API v2) 一致性回归 ─────────────
+
+def test_system_page_openapi_card():
+    """FR-3.17.15: 系统配置页应含'开放 API'卡片 + Key 管理入口"""
+    src = _read("js/components/system-page.js")
+    assert "开放 API" in src, "system-page 应含'开放 API'卡片"
+    assert "生成 Key" in src, "应提供 Key 生成入口"
+    assert "吊销" in src, "应提供 Key 吊销入口"
+    assert "只读" in src, "应说明 Key 为只读权限"
+
+
+def test_system_page_openapi_no_plaintext():
+    """FR-3.17.15: 生成不显示明文 — 列表只显示前缀, 明文一次性展示且注明不落库"""
+    src = _read("js/components/system-page.js")
+    start = src.index("<!-- v3.17.15 (FR-3.17.15): 开放 API — API Key 管理 -->")
+    end = src.index("// v3.17.15 (FR-3.17.15): 开放 API — API Key 管理")
+    seg = src[start:end]
+    # 列表只显示前缀 (prefix...), 不展示完整明文
+    assert "k.prefix" in seg, "Key 列表应只显示前缀"
+    assert "明文" in seg and "仅展示一次" in seg, "应注明明文只展示一次"
+    assert "哈希" in seg, "应注明库中仅存哈希"
+    # 后端管理端点在签发响应才一次性返回明文
+    oa = _read_backend("api/v1/openapi.py")
+    assert '"api_key": plain_key' in oa, "明文应仅在签发响应一次性返回"
+
+
+def test_system_page_openapi_no_inline_style():
+    """FR-3.17.15: 开放 API 卡片新增模板不得使用内联 style（走 CSS 类 + tokens）"""
+    src = _read("js/components/system-page.js")
+    start = src.index("<!-- v3.17.15 (FR-3.17.15): 开放 API — API Key 管理 -->")
+    end = src.index("// v3.17.15 (FR-3.17.15): 开放 API — API Key 管理")
+    seg = src[start:end]
+    assert 'style="' not in seg, "开放 API 卡片不应含内联 style 属性"
+    assert "style={" not in seg, "开放 API 卡片不应含绑定式内联 style"
+    css = _read("css/themes.css")
+    for cls in (".openapi-new-key", ".openapi-key-code", ".openapi-key-row", ".openapi-key-prefix"):
+        assert cls in css, f"themes.css 应定义 {cls}"
+
+
+def test_openapi_route_constant():
+    """FR-3.17.15: openapi 路由常量单一来源 (core.js) 且被系统页消费"""
+    core = _read("js/core.js")
+    assert "OPENAPI_ROUTE_BASE" in core and "'/api/openapi'" in core, \
+        "core.js 应定义 OPENAPI_ROUTE_BASE=/api/openapi"
+    page = _read("js/components/system-page.js")
+    assert "OPENAPI_ROUTE_BASE" in page, "system-page 应消费 OPENAPI_ROUTE_BASE 路由常量"
+    # 后端路由配套存在
+    oa = _read_backend("api/v1/openapi.py")
+    assert 'prefix="/openapi"' in oa, "后端应提供 /api/openapi 路由"
+    assert '@router.get("/keys"' in oa, "后端应提供 GET /api/openapi/keys"
+    assert '@router.post("/keys"' in oa, "后端应提供 POST /api/openapi/keys"
+    assert '@router.delete("/keys/{key_id}"' in oa, "后端应提供 DELETE /api/openapi/keys/{key_id}"
+    assert 'X-API-Key' in oa, "开放 API 应以 X-API-Key 鉴权"
+    # config 提供 OPENAPI_ENABLED 开关
+    cfg = _read_backend("config.py")
+    assert "OPENAPI_ENABLED" in cfg, "config 应提供 OPENAPI_ENABLED 开关"
+    # main_new 按开关挂载 Swagger
+    main = _read_backend("main_new.py")
+    assert "OPENAPI_ENABLED" in main, "main_new 应按 OPENAPI_ENABLED 挂载 Swagger"
+
+
 
