@@ -817,6 +817,14 @@
         openTradeForm, submitTrade, loadTrades, loadEquity,
         fmtSigned, fmtSignedPct, signClass,
       } = __portfolioDomain;
+      // v3.17.10 (FR-3.17.10): 持仓纳入本地拼音检索索引（自选/持仓/评估历史构造可测索引）
+      watch(positions, function (list) {
+        if (window.__quantModules && window.__quantModules.pinyin) {
+          window.__quantModules.pinyin.registerExtraStocks((list || []).map(function (p) {
+            return { code: p.stock_code, name: p.stock_name || p.stock_code };
+          }));
+        }
+      }, { deep: true });
       // 进入「组合」子页 / 概览时加载数据 (概览用于统计卡计数)
       watch(
         function () { return state.currentPage.value + '/' + state.currentSubPage.value; },

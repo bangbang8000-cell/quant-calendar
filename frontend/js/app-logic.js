@@ -374,6 +374,15 @@ const allMenuDefs = [
                     {label: '年线', value: 'yearly'}
                 ];
                 const currentKlinePeriod = ref('daily');
+                // v3.17.10 (FR-3.17.10): 图表默认周期应用用户偏好（chart_period: 日/周/月）
+                (function () {
+                    try {
+                        const __pref0 = (window.__quantModules && window.__quantModules.preferences)
+                            ? window.__quantModules.preferences.getLocal() : {};
+                        const cp = __pref0.chart_period;
+                        if (cp === 'weekly' || cp === 'monthly') currentKlinePeriod.value = cp;
+                    } catch (e) { /* 偏好不可用则保持默认 daily */ }
+                })();
                 const klineLoading = ref(false);
                 const indexKlineLoading = ref(false);
                 const stockKlineLoaded = ref(false);
@@ -525,6 +534,10 @@ const allMenuDefs = [
                 // ===== 详情弹窗（护栏片段保留: 先弹窗后拉数据, 加载态）=====
                 async function showStockDetail(stockCode) {
                     rememberDialogTrigger(); // v3.16 (16.6): 记录打开前焦点，关闭后归还
+                    // v3.17.10 (FR-3.17.10): 记录最近查看（先记代码，数据返回后补名称）
+                    if (window.__quantModules && window.__quantModules.recent) {
+                        window.__quantModules.recent.recordViewed(stockCode, '');
+                    }
                     // v3.16 (16.10-fix): 立即弹窗（加载态），数据异步填充 —
                     // 原实现先 await 行情接口（tushare 同步拉取可长达 10s）再弹窗，导致点击后迟迟无响应
                     aiResult.value = null;
@@ -540,6 +553,11 @@ const allMenuDefs = [
                     try {
                         const res = await fetch(`/api/calendar/stock/${stockCode}?date=${selectedDate.value}`);
                         stockDetail.value = await res.json();
+                        // v3.17.10 (FR-3.17.10): 数据返回后补全最近查看名称
+                        if (stockDetail.value && stockDetail.value.name
+                            && window.__quantModules && window.__quantModules.recent) {
+                            window.__quantModules.recent.recordViewed(stockCode, stockDetail.value.name);
+                        }
                     } catch (e) {
                         ElementPlus.ElMessage.error('加载失败');
                         stockDetail.value = { stock: stockCode, name: '', total_days: 0 };
@@ -687,7 +705,7 @@ const allMenuDefs = [
                 // ===== v3.17.11.1: 生命周期初始化域 (js/app-logic/lifecycle.js) =====
                 const __lifecycle = window.__quantAppLogic.lifecycle.create({
                     handleGlobalKeydown, applyTheme, menus,
-                    currentPage, currentSubPage, currentView,
+                    currentPage, currentSubPage, currentView, currentKlinePeriod,
                     selectedDate, dates, loadDates, loadConsensusData, loadDashboardCached,
                     appVersion, themes, fetchMarketData,
                     fetchMerrillStages, fetchMerrillClock,

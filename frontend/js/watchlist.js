@@ -421,6 +421,10 @@ async function toggleWatchlist(code, name) {
     }
 }
 async function showStockKline(code, name) {
+    // v3.17.10 (FR-3.17.10): 记录最近查看
+    if (window.__quantModules && window.__quantModules.recent) {
+        window.__quantModules.recent.recordViewed(code, name || '');
+    }
     // v1.8.0: 先获取完整股票详情（含今日行情+均线+评分）
     const today = new Date().toISOString().split('T')[0];
     const date = selectedDate.value || today;

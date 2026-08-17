@@ -28,6 +28,11 @@
 
     <!-- Module JS (v3.17.9: 全部 defer, 按文档顺序执行, 依赖通过 window.__quantModules 全局保持) -->
     <script nonce="{{NONCE}}" defer src="/static/js/themes.js?v={{APP_VERSION}}"></script>
+    <!-- v3.17.10 (FR-3.17.10): 个性化与搜索纯模块（拼音/偏好/最近查看/i18n，早于 app-logic 装配） -->
+    <script nonce="{{NONCE}}" defer src="/static/js/i18n.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" defer src="/static/js/pinyin.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" defer src="/static/js/preferences.js?v={{APP_VERSION}}"></script>
+    <script nonce="{{NONCE}}" defer src="/static/js/recent.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" defer src="/static/js/icons.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" defer src="/static/js/core.js?v={{APP_VERSION}}"></script>
     <script nonce="{{NONCE}}" defer src="/static/js/charts.js?v={{APP_VERSION}}"></script>

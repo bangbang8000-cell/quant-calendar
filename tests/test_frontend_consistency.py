@@ -975,3 +975,104 @@ def test_lifecycle_first_screen_parallel():
         "用户列表与评估历史应并行"
 
 
+# ─── v3.17.10 (FR-3.17.10) 个性化与搜索 一致性回归 ───────────────────
+
+def test_preferences_keys_constants():
+    """FR-3.17.10: 偏好键常量齐备（default_view/theme/chart_period + localStorage key）"""
+    prefs = _read("js/preferences.js")
+    for key in ("'default_view'", "'theme'", "'chart_period'"):
+        assert key in prefs, f"preferences.js 应含偏好键 {key}"
+    assert "PREFERENCE_KEYS" in prefs and "PREFERENCE_DEFAULTS" in prefs, \
+        "应定义 PREFERENCE_KEYS/PREFERENCE_DEFAULTS"
+    assert "'quant_preferences'" in prefs, "偏好 localStorage key 应为 quant_preferences"
+    # 偏好键与后端 PREFERENCE_KEYS 一致（后端三键）
+    ucfg = _read_backend("api/v1/user_config.py")
+    for key in ("default_view", "theme", "chart_period"):
+        assert f'"{key}"' in ucfg, f"后端 user_config 应支持偏好键 {key}"
+    assert "PREFERENCE_KEYS" in ucfg, "后端应定义 PREFERENCE_KEYS"
+
+
+def test_preferences_valid_values():
+    """FR-3.17.10: 各偏好键合法取值约束（default_view=页面; theme=亮/暗/系统; chart_period=日/周/月）"""
+    prefs = _read("js/preferences.js")
+    assert "'strategies'" in prefs and "'calendar'" in prefs, "default_view 应含 strategies/calendar"
+    assert "'light'" in prefs and "'dark'" in prefs and "'system'" in prefs, \
+        "theme 应支持 light/dark/system"
+    assert "'daily'" in prefs and "'weekly'" in prefs and "'monthly'" in prefs, \
+        "chart_period 应支持 daily/weekly/monthly"
+
+
+def test_theme_authority_not_duplicated_in_preferences():
+    """FR-3.17.10: 偏好模块不得另起主题实现 — data-theme/quant_theme 仍唯一于 themes.js"""
+    prefs = _read("js/preferences.js")
+    assert "setAttribute('data-theme'" not in prefs, "preferences.js 不应重复设置 data-theme"
+    assert "localStorage.setItem('quant_theme'" not in prefs, "preferences.js 不应重复持久化 quant_theme"
+    # 偏好通过 themes.applyTheme 权威实现应用（映射具体主题名）
+    assert "THEME_MODE_TO_THEME" in prefs, "偏好应提供主题模式→具体主题映射"
+    assert "resolveTheme" in prefs, "偏好应提供 resolveTheme"
+    # 主题仍走 applyTheme 单一权威（既有断言持续生效）
+    themes = _read("js/themes.js")
+    assert "function applyTheme(theme)" in themes, "themes.js 应保持唯一 applyTheme 权威"
+
+
+def test_i18n_module_exists():
+    """FR-3.17.10: i18n.js 骨架存在且含 t()/setLocale/getLocale/语言包占位 zh-CN+en"""
+    i18n = _read("js/i18n.js")
+    assert "function t(key" in i18n or "t: t" in i18n, "i18n.js 应提供 t(key)"
+    assert "function setLocale" in i18n, "应提供 setLocale"
+    assert "function getLocale" in i18n, "应提供 getLocale"
+    assert "'zh-CN'" in i18n and "'en'" in i18n, "语言包占位应含 zh-CN 与 en"
+    assert "DEFAULT_LOCALE" in i18n and "zh-CN" in i18n.split("DEFAULT_LOCALE")[1][:60], \
+        "默认语言应为 zh-CN"
+    assert "window.__quantModules.i18n" in i18n, "应注册到 __quantModules.i18n"
+
+
+def test_recent_viewed_localstorage_key():
+    """FR-3.17.10: 最近查看 localStorage key 断言（quant_recent_viewed，上限 10）"""
+    recent = _read("js/recent.js")
+    assert "RECENT_VIEWED_KEY" in recent and "'quant_recent_viewed'" in recent, \
+        "最近查看 localStorage key 应为 quant_recent_viewed"
+    assert "RECENT_MAX" in recent, "应定义上限 RECENT_MAX"
+    assert "function recordViewed" in recent, "应提供 recordViewed（去重、最近在前）"
+    assert "function getRecentViewed" in recent, "应提供 getRecentViewed"
+    # 记录点接线：app-logic showStockDetail 与 watchlist showStockKline 均记录
+    app = _read("js/app-logic.js")
+    assert "recordViewed(stockCode" in app, "showStockDetail 应记录最近查看"
+    wl = _read("js/watchlist.js")
+    assert "recordViewed" in wl, "watchlist 应记录最近查看"
+
+
+def test_new_personalization_modules_registered():
+    """FR-3.17.10: 新模块（i18n/pinyin/preferences/recent）已注册到入口 HTML 且早于 app-logic"""
+    idx = _read("index.html")
+    for mod in ("i18n.js", "pinyin.js", "preferences.js", "recent.js"):
+        assert mod in idx, f"index.html 应加载 {mod}"
+        assert idx.index(mod) < idx.index("app-logic.js"), f"{mod} 应早于 app-logic.js 加载"
+    # preferences 早于 app-logic（启动 setup 同步读偏好）
+    assert idx.index("preferences.js") < idx.index("app-logic.js")
+
+
+def test_pinyin_module_pure_functions():
+    """FR-3.17.10: pinyin.js 提供拼音纯函数 + 内置核心股票清单"""
+    p = _read("js/pinyin.js")
+    for fn in ("toPinyinInitials", "toPinyin", "buildStockIndex", "searchStocksByQuery",
+               "registerExtraStocks", "searchCoreStocks"):
+        assert fn in p, f"pinyin.js 应提供 {fn}"
+    assert "CORE_STOCKS" in p, "应内置核心股票清单"
+    assert "CHAR_PINYIN" in p, "应内置汉字拼音映射"
+    assert "'贵州茅台'" in p, "内置清单应含 贵州茅台（测试样例）"
+    assert "module.exports" in p, "应支持 Node require（供 pytest 单测）"
+
+
+def test_command_panel_pinyin_quick_entries():
+    """FR-3.17.10: 命令面板接入本地拼音检索 + 空查询直达（最近查看/自选）"""
+    cp = _read("js/components/command-panel.js")
+    assert "searchLocal" in cp and "buildLocalIndex" in cp, "命令面板应构建本地拼音索引"
+    assert "window.__quantModules.pinyin" in cp, "命令面板应消费 pinyin 模块"
+    assert "buildQuickEntries" in cp, "命令面板应提供空查询直达条目"
+    assert "最近查看" in cp, "直达条目应含'最近查看'"
+    assert "我的自选" in cp, "直达条目应含'我的自选'"
+    keys = _read("js/app-logic/keys.js")
+    assert "searchCoreStocks" in keys, "全局搜索应接本地拼音兜底"
+
+
