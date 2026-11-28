@@ -2,8 +2,7 @@
 // 装配见同目录 view.js（按 + 顺序拼接 = 拆分前原模板，指纹逐项对拍）
 window.__quantModules = window.__quantModules || {};
 window.__quantModules.systemPage = window.__quantModules.systemPage || {};
-window.__quantModules.systemPage.part2 = `                            <el-form-item label="API Token">
-
+window.__quantModules.systemPage.part2 = `
                     <!-- akshare 卡片 -->
                     <div class="card mb-14">
                         <div class="card-title flex-between">

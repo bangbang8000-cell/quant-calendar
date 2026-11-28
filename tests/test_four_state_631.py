@@ -97,7 +97,7 @@ def _assembled_template(page_rel):
     frag_dir = os.path.join(page_dir, domain)
     view_src = _read(os.path.join(frag_dir, "view.js"))
     # 装配表达式属性为 ``partN``（如 aiPage.part1），对应文件 ``view-partN.js``
-    parts = re.findall(r"\.(part\d+)\b", view_src)
+    parts = re.findall(r"\.(part\d+[a-z]?)\b", view_src)
     assert parts, "未在 %s/view.js 中解析到模板片段装配表达式" % frag_dir
     out = []
     for name in parts:

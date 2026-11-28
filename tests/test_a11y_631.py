@@ -122,11 +122,10 @@ def test_focus_visible_ring_global():
     css = "\n".join(_read("css/" + f) for f in (
         "themes.css", "themes-market.css", "themes-features.css",
         "themes-components.css", "themes-pages.css"))
-    m = re.search(r":focus-visible\s*\{([^}]*)\}", css)
-    assert m, "全局 :focus-visible 规则缺失 —— 键盘用户看不到焦点"
-    block = m.group(1)
-    assert "outline:" in block and "var(--primary-color)" in block, "焦点环描边缺失"
-    assert "outline-offset" in block, "焦点环 offset 缺失"
+    blocks = [m.group(1) for m in re.finditer(r":focus-visible\s*\{([^}]*)\}", css)]
+    assert blocks, "全局 :focus-visible 规则缺失 —— 键盘用户看不到焦点"
+    assert any("outline:" in b and "var(--primary-color)" in b and "outline-offset" in b
+               for b in blocks), "焦点环描边缺失"
 
 
 def test_interactive_rows_are_keyboard_focusable():

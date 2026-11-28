@@ -959,7 +959,7 @@
 .ai-overview .ai-drag-handle {
   cursor: grab;
   color: var(--text-tertiary);
-  font-size: 12px;
+  font-size: var(--qc-font-size-xs);
   user-select: none;
 }
 .ai-overview .ai-drag-handle:active { cursor: grabbing; }

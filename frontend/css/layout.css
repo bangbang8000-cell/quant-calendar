@@ -533,7 +533,7 @@
   overflow-y: auto;
 }
 .shortterm-date-item {
-  padding: 10px 12px 10px 14px;
+  padding: 8px 12px 8px 14px;
   cursor: pointer;
   border-bottom: 1px solid var(--border-light);
   border-left: 3px solid transparent;
@@ -543,7 +543,7 @@
 .shortterm-date-item.is-active {
   background: var(--bg-tertiary);
   border-left-color: var(--color-primary);
-  padding-left: 11px;
+  padding-left: 12px;
 }
 .shortterm-date-item-date {
   font-weight: var(--font-semibold, 600);
@@ -604,7 +604,7 @@
   overflow-y: auto;
 }
 .market-review-date-item {
-  padding: 10px 12px 10px 14px;
+  padding: 8px 12px 8px 14px;
   cursor: pointer;
   border-bottom: 1px solid var(--border-light);
   border-left: 3px solid transparent;
@@ -614,7 +614,7 @@
 .market-review-date-item.is-active {
   background: var(--bg-tertiary);
   border-left-color: var(--color-primary);
-  padding-left: 11px;
+  padding-left: 12px;
 }
 .market-review-date-item-date {
   font-weight: var(--font-semibold, 600);

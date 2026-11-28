@@ -30,8 +30,9 @@ FRONTEND = os.path.join(BASE, "frontend")
 SYSTEM_DIR = os.path.join(FRONTEND, "js", "components", "system")
 
 KEY_TEMPLATES = {
-    "view-part1.js": ["toggleVendorKeyReveal(v)", "toggleDatasourceEdit('sxsc_tushare')"],
-    "view-part2.js": ["toggleDatasourceEdit('tushare')"],
+    "view-part1.js": ["toggleVendorKeyReveal(v)"],
+    # v7.26: 数据源密钥区块随系统页拆片下沉到 view-part1b.js
+    "view-part1b.js": ["toggleDatasourceEdit('sxsc_tushare')", "toggleDatasourceEdit('tushare')"],
 }
 
 

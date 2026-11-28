@@ -85,6 +85,7 @@ VIEW_FILES = [
     "js/components/strategies/view-part1.js",
     "js/components/strategies/view-part2.js",
     "js/components/system/view-part1.js",
+    "js/components/system/view-part1b.js",
     "js/components/system/view-part2.js",
 ]
 MSG_FILES = ["js/components/research-page.js", "js/components/research/logic-factor.js"]

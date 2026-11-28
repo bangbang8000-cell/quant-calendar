@@ -213,6 +213,11 @@
         } catch (e) { return false; }
       }
 
+      function _smBtNotifyError(message) {
+        const ep = window.ElementPlus || {};
+        if (ep.ElMessage && ep.ElMessage.error) ep.ElMessage.error(message);
+      }
+
       async function deleteSmBtRecord(row) {
         if (!row || !row.id || row.legacy) return;
         if (!(await _smBtConfirm('确定删除该条回测结果？删除后不可恢复。'))) return;
@@ -224,8 +229,7 @@
           await loadResearchHistory();
         } catch (e) {
           console.error('[strategy-manage] 删除回测记录失败:', e);
-          const ep = window.ElementPlus || {};
-          if (ep.ElMessage && ep.ElMessage.error) ep.ElMessage.error('删除失败: ' + e.message);
+          _smBtNotifyError('删除失败: ' + e.message);
         }
       }
 
@@ -246,8 +250,7 @@
           await loadResearchHistory();
         } catch (e) {
           console.error('[strategy-manage] 批量删除回测记录失败:', e);
-          const ep = window.ElementPlus || {};
-          if (ep.ElMessage && ep.ElMessage.error) ep.ElMessage.error('批量删除失败: ' + e.message);
+          _smBtNotifyError('批量删除失败: ' + e.message);
         }
       }
 
