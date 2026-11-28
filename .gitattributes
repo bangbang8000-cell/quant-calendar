@@ -1,0 +1,4 @@
+# 构建产物按字节比对：PWA manifest 经 Vite 原样复制，禁用 CRLF 转换以保证
+# Windows/Linux 构建结果一致（dist-sync 门禁）。
+frontend/public/manifest.json -text
+frontend/dist/manifest.json -text

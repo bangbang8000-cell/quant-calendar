@@ -1063,7 +1063,7 @@ def test_responsive_swipe_reveal_classes():
 def test_manifest_fields_complete():
     """FR-3.17.8: manifest 字段齐全（name/short_name/icons/theme_color/display/start_url）"""
     import json as _json
-    man = _json.loads(_read("manifest.json"))
+    man = _json.loads(_read("public/manifest.json"))
     assert man.get("name") and man.get("short_name"), "应含 name/short_name"
     assert man.get("start_url") == "/", "start_url 应为 /"
     assert man.get("display") == "standalone", "display 应为 standalone"
