@@ -312,6 +312,9 @@ def run_execution(signal_weights: Dict[str, Dict[str, float]],
             lot = cfg.star_lot_size if board_of(code) == 'star' else cfg.lot_size
             budget = min(max(target_value - cur_value, 0.0), cash)
             shares = int(budget / max(price or 1e-9, 1e-9) // lot) * lot
+            # 防御: 价格/净值异常时 shares 可能放大到天文数字, 先按现金上限收敛,
+            # 否则下面的逐手回退会跑上亿次(真实故障: FakePortal 随机 OHLC 触发请求挂死)。
+            shares = min(shares, int(cash / max(price or 1e-9, 1e-9) // lot) * lot)
             # 资金不足则逐手回退，确保 现金 ≥0
             while shares > 0:
                 notional = shares * price

@@ -259,9 +259,14 @@ async def backtest_strategy(sid: str, body: Dict[str, Any],
         # v7.19 (T3.1): 30 → 18 个月。30 个月跨两轮风格切换，样本内/外切分后样本外只剩半年，
         # 夏普与胜率的置信区间过宽；18 个月（≈360 交易日）是"够统计、覆盖一轮行业轮动"的折中，
         # 也是 PRD 需求 ⑧ 指定的默认建议区间。
-        _dstart, _dend = await _default_research_range(months=18)
-        end = body.get('end_date') or _dend
-        start = body.get('start_date') or _dstart
+        # v7.26-fix: 已显式传区间时不再探测「最近交易日」—— 探测会走数据源网络/超时，
+        # 测试与离线环境会被无谓阻塞；默认窗口只在缺省时计算。
+        if body.get('start_date') and body.get('end_date'):
+            start, end = body.get('start_date'), body.get('end_date')
+        else:
+            _dstart, _dend = await _default_research_range(months=18)
+            end = body.get('end_date') or _dend
+            start = body.get('start_date') or _dstart
         # v7.19 (T3.1): 金额与成本三件套 —— 之前 initial_capital 只被记录、未参与任何计算，
         # 用户填 100 万和填 1 万得到同一条曲线，是"回测结果不可信"的来源之一。
         # 注意 `body.get(...) or 1_000_000` 会把用户填的 0 静默吞成默认值 ——
@@ -286,13 +291,17 @@ async def backtest_strategy(sid: str, body: Dict[str, Any],
         ctx = StrategyContext(portal=portal, params=params, as_of=end)
         holdings = st.generate_signals(ctx)
         # 真实收益序列 + v7.24 FR-2 价格面板: 前复权 OHLC → T+1 开盘撮合
+        # v7.26-fix: 仅真实数据源才走 T+1 撮合。FakePortal 的 OHLC 是独立随机数
+        # (close 与 open 不同步), 用它撮合会产生数量级失真的净值并让买入回退循环
+        # 放大到上亿次 —— 数据降级时必须回退到收益近似路径。
         returns = prices = None
-        try:
-            from backtest_execution import panel_to_returns_and_prices
-            returns, prices = panel_to_returns_and_prices(
-                portal.get_panel(['open', 'close', 'high', 'low'], start, end, universe=universe))
-        except Exception as e:
-            logger.info('行情面板取数失败(%s), 回退收盘价近似', e)
+        if is_real:
+            try:
+                from backtest_execution import panel_to_returns_and_prices
+                returns, prices = panel_to_returns_and_prices(
+                    portal.get_panel(['open', 'close', 'high', 'low'], start, end, universe=universe))
+            except Exception as e:
+                logger.info('行情面板取数失败(%s), 回退收盘价近似', e)
         result = backtest_holdings(
             holdings, returns=returns, start_date=body.get('start_date'),
             end_date=body.get('end_date'), commission_rate=fee_rate,
