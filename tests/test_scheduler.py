@@ -245,3 +245,69 @@ class TestSchedulerHelpersCoverage:
         assert executed == []
         assert len(errors) == 1
         assert "模拟失败" in errors[0]["error"]
+
+# ─── v7.25 FR-6/FR-8: 指数刷新 / 分批预计算 任务循环覆盖 ─────────────
+class _HealthTaskStub:
+    """最小可运行桩：只提供任务循环依赖的 running / 记录方法。"""
+
+    running = True
+
+    def __init__(self):
+        self.records = []
+        self.freshness = []
+
+    def _record_task_run(self, *args):
+        self.records.append(args)
+
+    def _record_freshness(self, *args, **kwargs):
+        self.freshness.append((args, kwargs))
+
+
+def _patch_health_loop(monkeypatch, stub, now_dt):
+    """把 _core_health 模块的 asyncio/datetime 换成可控桩，第二次 sleep 时停循环。"""
+    import asyncio as aio
+    from datetime import datetime as real_dt
+    from types import SimpleNamespace
+    from scheduler import _core_health as H
+
+    state = {"sleeps": 0}
+
+    async def _sleep(_seconds):
+        state["sleeps"] += 1
+        if state["sleeps"] >= 2:
+            stub.running = False
+
+    class _FakeDT:
+        @classmethod
+        def now(cls):
+            return real_dt(*now_dt)
+
+    monkeypatch.setattr(H, "asyncio", SimpleNamespace(sleep=_sleep, to_thread=aio.to_thread))
+    monkeypatch.setattr(H, "datetime", _FakeDT)
+    import market_data
+    monkeypatch.setattr(market_data, "is_trading_day", lambda _now: True)
+    return H, aio
+
+
+def test_market_index_refresh_task_pre_open(monkeypatch):
+    """FR-6: 09:26 盘前槽位触发指数刷新并写 freshness。"""
+    stub = _HealthTaskStub()
+    H, aio = _patch_health_loop(monkeypatch, stub, (2026, 11, 27, 9, 26))
+    import market_data
+    monkeypatch.setattr(market_data.market_data, "refresh_market_indices",
+                        lambda: (True, "ok"), raising=False)
+    aio.run(H.SchedulerHealthMixin.market_index_refresh_task(stub))
+    assert stub.records and stub.records[0][0] == "market_index_refresh"
+    assert stub.records[0][1] is True and "pre_open" in stub.records[0][2]
+    assert stub.freshness and stub.freshness[0][1]["latest_date"] == "2026-11-27"
+
+
+def test_precompute_pipeline_task_market_phase(monkeypatch):
+    """FR-8: 15:35 进入 market 相位，按 ok/total 记录任务运行。"""
+    stub = _HealthTaskStub()
+    H, aio = _patch_health_loop(monkeypatch, stub, (2026, 11, 27, 15, 35))
+    import precompute
+    monkeypatch.setattr(precompute, "run_phase", lambda phase: {"ok": 3, "total": 5})
+    aio.run(H.SchedulerHealthMixin.precompute_pipeline_task(stub))
+    assert stub.records and stub.records[0][0] == "precompute_market"
+    assert stub.records[0][1] is True and stub.records[0][2] == "3/5"
