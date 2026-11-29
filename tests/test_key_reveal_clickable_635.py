@@ -17,7 +17,7 @@
 ``.key-field-row`` 容器内（禁用控件不得承载可交互后代）。
 
 守卫三条:
-  ① 三处密钥控件（AI 厂商 API Key / sxsc-tushare Token / tushare Token）落在 .key-field-row 内;
+  ① 两处密钥控件（AI 厂商 API Key 抽屉 / 数据源 Token 抽屉）落在 .key-field-row 内;
   ② 全前端模板：``disabled`` 的 el-input 不得在 #suffix 内放 el-button / .key-reveal-toggle;
   ③ 展示掩码的密钥输入框必须同时认 `_revealed`（否则验密成功仍显示掩码 = 查看无效）;
   ④ layout.css 定义 .key-field-row（控件移出后的落位样式）。
@@ -30,9 +30,10 @@ FRONTEND = os.path.join(BASE, "frontend")
 SYSTEM_DIR = os.path.join(FRONTEND, "js", "components", "system")
 
 KEY_TEMPLATES = {
-    "view-part1.js": ["toggleVendorKeyReveal(v)"],
-    # v7.26: 数据源密钥区块随系统页拆片下沉到 view-part1b.js
-    "view-part1b.js": ["toggleDatasourceEdit('sxsc_tushare')", "toggleDatasourceEdit('tushare')"],
+    # v7.26: AI 厂商卡片已并入编辑抽屉，密钥控件在抽屉内由 aiDrawerVendor 驱动
+    "view-part1.js": ["toggleVendorKeyReveal(aiDrawerVendor)"],
+    # v7.26: 数据源卡片收敛为统一表 + 编辑抽屉（view-part2.js），密钥控件由 dsDrawerKey 驱动
+    "view-part2.js": ["toggleDatasourceEdit(dsDrawerKey)"],
 }
 
 
