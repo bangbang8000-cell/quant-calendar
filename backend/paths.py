@@ -46,7 +46,15 @@ if os.path.isdir(DIST_DIR) and os.path.isfile(os.path.join(DIST_DIR, "index.html
     INDEX_HTML_FILE = os.path.join(DIST_DIR, "index.html")
 else:
     INDEX_HTML_FILE = os.path.join(FRONTEND_DIR, "index.html")
-MANIFEST_JSON_FILE = os.path.join(FRONTEND_DIR, "manifest.json")
+# v7.26: manifest 迁至 frontend/public/（Vite 构建时原样复制到 dist/），旧版位于 frontend 根
+_MANIFEST_CANDIDATES = (
+    os.path.join(DIST_DIR, "manifest.json"),
+    os.path.join(FRONTEND_DIR, "public", "manifest.json"),
+    os.path.join(FRONTEND_DIR, "manifest.json"),
+)
+MANIFEST_JSON_FILE = next(
+    (p for p in _MANIFEST_CANDIDATES if os.path.isfile(p)), _MANIFEST_CANDIDATES[-1]
+)
 SW_JS_FILE = os.path.join(FRONTEND_DIR, "sw.js")
 
 # 外部数据目录（策略 CSV 文件位置）
