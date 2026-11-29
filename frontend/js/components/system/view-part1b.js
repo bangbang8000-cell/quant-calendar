@@ -48,9 +48,10 @@ window.__quantModules.systemPage.part1b = `
                                     <span v-else class="color-tertiary">—</span>
                                 </template>
                             </el-table-column>
-                            <el-table-column label="操作" width="88">
+                            <el-table-column label="操作" width="132">
                                 <template #default="{ row }">
                                     <el-button size="small" type="text" :loading="datasourceStatus[row] === 'testing'" @click="testDatasource(row)">测试</el-button>
+                                    <el-button size="small" type="text" @click="openDsDrawer(row)">编辑</el-button>
                                 </template>
                             </el-table-column>
                         </el-table>
@@ -94,62 +95,4 @@ window.__quantModules.systemPage.part1b = `
                         </div>
                     </div>
 
-                    <!-- sxsc-tushare 卡片 -->
-                    <div class="card mb-14">
-                        <div class="card-title flex-between">
-                            <span><qc-icon name="external-link" :size="14" /> sxsc-tushare（券商版）</span>
-                            <div class="flex-c-gap-10">
-                                <el-switch v-model="datasourceConfig.sxsc_tushare.enabled" @change="saveDatasourceConfig" size="small" />
-                                <span class="text-success-sm" v-if="datasourceStatus.sxsc_tushare === 'connected'">已连接</span>
-                                <span class="text-warning-sm" v-else-if="datasourceStatus.sxsc_tushare === 'testing'">测试中...</span>
-                                <span class="text-sm-tertiary" v-else><qc-icon name="clock" :size="12" /> 未检测</span>
-                            </div>
-                        </div>
-                        <el-form label-width="80px">
-                            <el-form-item label="API Token">
-                                <!-- 6.3.5 (BUG-FIX): 眼睛移出 #suffix 插槽 —— 禁用输入框的 suffix 不可点击 -->
-                                <div class="key-field-row">
-                                    <el-input :model-value="datasourceConfig.sxsc_tushare._revealed ? datasourceConfig.sxsc_tushare.token : datasourceConfig.sxsc_tushare._masked" :disabled="!datasourceConfig.sxsc_tushare._editing" @update:model-value="val => { if (datasourceConfig.sxsc_tushare._editing) { datasourceConfig.sxsc_tushare.token = val; if (!datasourceConfig.sxsc_tushare._revealed) datasourceConfig.sxsc_tushare._masked = val; } }" placeholder="输入 sxsc-tushare Token" @change="saveDatasourceConfig"></el-input>
-                                    <span class="key-reveal-toggle" :title="datasourceConfig.sxsc_tushare._editing ? '锁定（重新掩码）' : '编辑（查看完整 Token，需密码）'" @click="toggleDatasourceEdit('sxsc_tushare')" v-html="sanitizeHtml(viewIcon(datasourceConfig.sxsc_tushare._editing))"></span>
-                                </div>
-                            </el-form-item>
-                            <el-form-item label="超时 (秒)">
-                                <el-input-number v-model="datasourceConfig.sxsc_tushare.timeout" :min="5" :max="120" @change="saveDatasourceConfig" />
-                            </el-form-item>
-                            <el-form-item>
-                                <el-button @click="testDatasource('sxsc_tushare')" :loading="datasourceStatus.sxsc_tushare === 'testing'" type="primary" size="small"><qc-icon name="flask-conical" :size="14" /> 测试连接</el-button>
-                            </el-form-item>
-                        </el-form>
-                    </div>
-
-                    <!-- tushare 卡片 -->
-                    <div class="card mb-14">
-                        <div class="card-title flex-between">
-                            <span><qc-icon name="radio-tower" :size="14" /> tushare（标准版 Pro）</span>
-                            <div class="flex-c-gap-10">
-                                <el-switch v-model="datasourceConfig.tushare.enabled" @change="saveDatasourceConfig" size="small" />
-                                <span class="text-success-sm" v-if="datasourceStatus.tushare === 'connected'">已连接</span>
-                                <span class="text-warning-sm" v-else-if="datasourceStatus.tushare === 'testing'">测试中...</span>
-                                <span class="text-sm-tertiary" v-else><qc-icon name="clock" :size="12" /> 未检测</span>
-                            </div>
-                        </div>
-                        <el-form label-width="80px">
-                            <el-form-item label="API Token">
-                                <!-- 6.3.5 (BUG-FIX): 眼睛移出 #suffix 插槽 —— 禁用输入框的 suffix 不可点击 -->
-                                <div class="key-field-row">
-                                    <el-input :model-value="datasourceConfig.tushare._revealed ? datasourceConfig.tushare.token : datasourceConfig.tushare._masked" :disabled="!datasourceConfig.tushare._editing" @update:model-value="val => { if (datasourceConfig.tushare._editing) { datasourceConfig.tushare.token = val; if (!datasourceConfig.tushare._revealed) datasourceConfig.tushare._masked = val; } }" placeholder="输入 Tushare Token" @change="saveDatasourceConfig"></el-input>
-                                    <span class="key-reveal-toggle" :title="datasourceConfig.tushare._editing ? '锁定（重新掩码）' : '编辑（查看完整 Token，需密码）'" @click="toggleDatasourceEdit('tushare')" v-html="sanitizeHtml(viewIcon(datasourceConfig.tushare._editing))"></span>
-                                </div>
-                            </el-form-item>
-                            <el-form-item label="Endpoint">
-                                <el-input v-model="datasourceConfig.tushare.endpoint" placeholder="http://api.tushare.pro" @change="saveDatasourceConfig" />
-                            </el-form-item>
-                            <el-form-item label="超时 (秒)">
-                                <el-input-number v-model="datasourceConfig.tushare.timeout" :min="5" :max="120" @change="saveDatasourceConfig" />
-                            </el-form-item>
-                            <el-form-item>
-                                <el-button @click="testDatasource('tushare')" :loading="datasourceStatus.tushare === 'testing'" type="primary" size="small"><qc-icon name="flask-conical" :size="14" /> 测试连接</el-button>
-                            </el-form-item>
-                        </el-form>
-                    </div>
 `;

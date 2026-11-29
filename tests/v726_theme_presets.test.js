@@ -65,20 +65,13 @@ it('面板色相/名称与 themes.js 同步为 6 档, 且不再含 320/25/250', 
   assert.ok(!names[1].includes('粉色') && !names[1].includes('橙色') && !names[1].includes('靛蓝'));
 });
 
-it('设置页 = 左锚点 + 右两列 + 分组折叠, 默认展开「界面」', () => {
+it('基础配置为常规平铺卡片（无左侧分组锚点/折叠）', () => {
   const v = read('js/components/system/view-part2.js');
-  assert.ok(v.includes('qc-settings-layout') && v.includes('qc-settings-nav'), '需要左锚点导航');
-  assert.ok(v.includes('qc-settings-body'), '需要右侧内容区');
-  assert.ok(v.includes("settingsOpen") && v.includes("'ui'"), '默认展开界面分组');
-  ['ui', 'data', 'strategy'].forEach((g) => {
-    assert.ok(v.includes("settingsOpen === '" + g + "'"), '缺少分组折叠 ' + g);
+  assert.ok(!v.includes('qc-settings-layout') && !v.includes('qc-settings-nav'), '不应再有分组锚点导航');
+  assert.ok(!v.includes('qc-settings-group-head') && !v.includes('settingsOpen'), '不应再有分组折叠');
+  ['策略筛选', '数据备份与恢复', '报表导出', '美林时钟', '策略数据刷新', '界面与导航', '界面与个性化'].forEach((t) => {
+    assert.ok(v.includes(t), '缺少配置卡片 ' + t);
   });
-  const css = read('css/components.css');
-  const idx = css.indexOf('.qc-settings-body {');
-  assert.ok(idx > 0, '需要 .qc-settings-body 样式');
-  const block = css.slice(idx, idx + 400);
-  assert.ok(block.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), '右侧应为两列表单');
-  assert.ok(css.includes('.qc-settings-group-head {'), '分组标题需跨两列');
 });
 
 if (!process.exitCode) console.log('\n  ' + passed + ' passed');

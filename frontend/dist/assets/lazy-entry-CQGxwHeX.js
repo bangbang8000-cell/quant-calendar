@@ -665,9 +665,10 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                                     <span v-else class="color-tertiary">—</span>
                                 </template>
                             </el-table-column>
-                            <el-table-column label="操作" width="88">
+                            <el-table-column label="操作" width="132">
                                 <template #default="{ row }">
                                     <el-button size="small" type="text" :loading="datasourceStatus[row] === 'testing'" @click="testDatasource(row)">测试</el-button>
+                                    <el-button size="small" type="text" @click="openDsDrawer(row)">编辑</el-button>
                                 </template>
                             </el-table-column>
                         </el-table>
@@ -711,105 +712,46 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                         </div>
                     </div>
 
-                    <!-- sxsc-tushare 卡片 -->
-                    <div class="card mb-14">
-                        <div class="card-title flex-between">
-                            <span><qc-icon name="external-link" :size="14" /> sxsc-tushare（券商版）</span>
-                            <div class="flex-c-gap-10">
-                                <el-switch v-model="datasourceConfig.sxsc_tushare.enabled" @change="saveDatasourceConfig" size="small" />
-                                <span class="text-success-sm" v-if="datasourceStatus.sxsc_tushare === 'connected'">已连接</span>
-                                <span class="text-warning-sm" v-else-if="datasourceStatus.sxsc_tushare === 'testing'">测试中...</span>
-                                <span class="text-sm-tertiary" v-else><qc-icon name="clock" :size="12" /> 未检测</span>
-                            </div>
-                        </div>
-                        <el-form label-width="80px">
-                            <el-form-item label="API Token">
-                                <!-- 6.3.5 (BUG-FIX): 眼睛移出 #suffix 插槽 —— 禁用输入框的 suffix 不可点击 -->
-                                <div class="key-field-row">
-                                    <el-input :model-value="datasourceConfig.sxsc_tushare._revealed ? datasourceConfig.sxsc_tushare.token : datasourceConfig.sxsc_tushare._masked" :disabled="!datasourceConfig.sxsc_tushare._editing" @update:model-value="val => { if (datasourceConfig.sxsc_tushare._editing) { datasourceConfig.sxsc_tushare.token = val; if (!datasourceConfig.sxsc_tushare._revealed) datasourceConfig.sxsc_tushare._masked = val; } }" placeholder="输入 sxsc-tushare Token" @change="saveDatasourceConfig"></el-input>
-                                    <span class="key-reveal-toggle" :title="datasourceConfig.sxsc_tushare._editing ? '锁定（重新掩码）' : '编辑（查看完整 Token，需密码）'" @click="toggleDatasourceEdit('sxsc_tushare')" v-html="sanitizeHtml(viewIcon(datasourceConfig.sxsc_tushare._editing))"></span>
-                                </div>
-                            </el-form-item>
-                            <el-form-item label="超时 (秒)">
-                                <el-input-number v-model="datasourceConfig.sxsc_tushare.timeout" :min="5" :max="120" @change="saveDatasourceConfig" />
-                            </el-form-item>
-                            <el-form-item>
-                                <el-button @click="testDatasource('sxsc_tushare')" :loading="datasourceStatus.sxsc_tushare === 'testing'" type="primary" size="small"><qc-icon name="flask-conical" :size="14" /> 测试连接</el-button>
-                            </el-form-item>
-                        </el-form>
-                    </div>
-
-                    <!-- tushare 卡片 -->
-                    <div class="card mb-14">
-                        <div class="card-title flex-between">
-                            <span><qc-icon name="radio-tower" :size="14" /> tushare（标准版 Pro）</span>
-                            <div class="flex-c-gap-10">
-                                <el-switch v-model="datasourceConfig.tushare.enabled" @change="saveDatasourceConfig" size="small" />
-                                <span class="text-success-sm" v-if="datasourceStatus.tushare === 'connected'">已连接</span>
-                                <span class="text-warning-sm" v-else-if="datasourceStatus.tushare === 'testing'">测试中...</span>
-                                <span class="text-sm-tertiary" v-else><qc-icon name="clock" :size="12" /> 未检测</span>
-                            </div>
-                        </div>
-                        <el-form label-width="80px">
-                            <el-form-item label="API Token">
-                                <!-- 6.3.5 (BUG-FIX): 眼睛移出 #suffix 插槽 —— 禁用输入框的 suffix 不可点击 -->
-                                <div class="key-field-row">
-                                    <el-input :model-value="datasourceConfig.tushare._revealed ? datasourceConfig.tushare.token : datasourceConfig.tushare._masked" :disabled="!datasourceConfig.tushare._editing" @update:model-value="val => { if (datasourceConfig.tushare._editing) { datasourceConfig.tushare.token = val; if (!datasourceConfig.tushare._revealed) datasourceConfig.tushare._masked = val; } }" placeholder="输入 Tushare Token" @change="saveDatasourceConfig"></el-input>
-                                    <span class="key-reveal-toggle" :title="datasourceConfig.tushare._editing ? '锁定（重新掩码）' : '编辑（查看完整 Token，需密码）'" @click="toggleDatasourceEdit('tushare')" v-html="sanitizeHtml(viewIcon(datasourceConfig.tushare._editing))"></span>
-                                </div>
-                            </el-form-item>
-                            <el-form-item label="Endpoint">
-                                <el-input v-model="datasourceConfig.tushare.endpoint" placeholder="http://api.tushare.pro" @change="saveDatasourceConfig" />
-                            </el-form-item>
-                            <el-form-item label="超时 (秒)">
-                                <el-input-number v-model="datasourceConfig.tushare.timeout" :min="5" :max="120" @change="saveDatasourceConfig" />
-                            </el-form-item>
-                            <el-form-item>
-                                <el-button @click="testDatasource('tushare')" :loading="datasourceStatus.tushare === 'testing'" type="primary" size="small"><qc-icon name="flask-conical" :size="14" /> 测试连接</el-button>
-                            </el-form-item>
-                        </el-form>
-                    </div>
 `;window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage=window.__quantModules.systemPage||{};window.__quantModules.systemPage.part2=`
-                    <!-- akshare 卡片 -->
-                    <div class="card mb-14">
-                        <div class="card-title flex-between">
-                            <span><qc-icon name="languages" :size="14" /> akshare（开源免费）</span>
-                            <div class="flex-c-gap-10">
-                                <el-switch v-model="datasourceConfig.akshare.enabled" @change="saveDatasourceConfig" size="small" />
-                                <span class="text-success-sm" v-if="datasourceStatus.akshare === 'connected'">可用</span>
-                                <span class="text-warning-sm" v-else-if="datasourceStatus.akshare === 'testing'">测试中...</span>
-                                <span class="text-sm-tertiary" v-else><qc-icon name="clock" :size="12" /> 未检测</span>
+                    <!-- v7.26: 数据源编辑抽屉（统一表行内「编辑」进入；保留掩码/解锁/测试逻辑） -->
+                    <el-drawer v-model="dsDrawerOpen" :title="dsDrawerKey ? ('编辑数据源 · ' + datasourceName(dsDrawerKey)) : '编辑数据源'" size="420px">
+                        <div v-if="dsDrawerKey && datasourceConfig[dsDrawerKey]">
+                            <el-form label-width="82px" size="small">
+                                <el-form-item label="启用">
+                                    <el-switch v-model="datasourceConfig[dsDrawerKey].enabled" @change="saveDatasourceConfig" size="small" />
+                                    <span class="text-sm-tertiary-ml4">优先级 {{ DATASOURCE_PRIORITY.indexOf(dsDrawerKey) + 1 }}（按 ①②③ 顺序回退）</span>
+                                </el-form-item>
+                                <el-form-item v-if="dsDrawerKey !== 'akshare'" label="API Token">
+                                    <div class="key-field-row">
+                                        <el-input :model-value="datasourceConfig[dsDrawerKey]._revealed ? datasourceConfig[dsDrawerKey].token : datasourceConfig[dsDrawerKey]._masked" :disabled="!datasourceConfig[dsDrawerKey]._editing" placeholder="输入 Token" @update:model-value="val => { const c = datasourceConfig[dsDrawerKey]; if (c._editing) { c.token = val; if (!c._revealed) c._masked = val; } }" @change="saveDatasourceConfig"></el-input>
+                                        <span class="key-reveal-toggle" :title="datasourceConfig[dsDrawerKey]._editing ? '锁定（重新掩码）' : '编辑（查看完整 Token，需密码）'" @click="toggleDatasourceEdit(dsDrawerKey)" v-html="sanitizeHtml(viewIcon(datasourceConfig[dsDrawerKey]._editing))"></span>
+                                    </div>
+                                </el-form-item>
+                                <el-form-item v-if="dsDrawerKey === 'tushare'" label="Endpoint">
+                                    <el-input v-model="datasourceConfig[dsDrawerKey].endpoint" placeholder="http://api.tushare.pro" @change="saveDatasourceConfig" />
+                                </el-form-item>
+                                <el-form-item v-if="dsDrawerKey !== 'akshare'" label="超时 (秒)">
+                                    <el-input-number v-model="datasourceConfig[dsDrawerKey].timeout" :min="5" :max="120" @change="saveDatasourceConfig" />
+                                </el-form-item>
+                                <el-form-item label="最近测试">
+                                    <span class="text-sm-secondary">{{ (datasourceTestResults[dsDrawerKey] && datasourceTestResults[dsDrawerKey].message) || '尚未测试' }}</span>
+                                </el-form-item>
+                            </el-form>
+                            <div class="flex-c-gap-8">
+                                <el-button size="small" type="primary" :loading="datasourceStatus[dsDrawerKey] === 'testing'" @click="testDatasource(dsDrawerKey)"><qc-icon name="flask-conical" :size="14" /> 测试连接</el-button>
+                                <el-button size="small" @click="saveDatasourceConfig">保存</el-button>
                             </div>
                         </div>
-                        <div class="text-base-secondary-pad">
-                            开源免费数据接口，从东方财富等公开网站获取数据，无需 Token
-                        </div>
-                        <el-form label-width="80px">
-                            <el-form-item>
-                                <el-button @click="testDatasource('akshare')" :loading="datasourceStatus.akshare === 'testing'" type="primary" size="small"><qc-icon name="flask-conical" :size="14" /> 测试连接</el-button>
-                            </el-form-item>
-                        </el-form>
-                    </div>
+                    </el-drawer>
                 </div>
 
                     <!-- feature 子页: 功能开关与配置 -->
                     <div v-else-if="currentSubPage === 'feature'">
                         <qc-state-panel v-if="feishuConfigError" type="error" :title="t('state.featureConfigError')" :desc="t('state.descService')" @retry="loadFeishuConfig"></qc-state-panel>
                         <template v-else>
-                        <!-- v7.26 (FR-14): 设置页紧凑化 — 左侧分组锚点 + 右侧两列表单 + 分组折叠,
-                             默认只展开「界面」; 各分组独立保存 (字段变更即存, 不跨组写 AI/数据源配置)。 -->
-                        <div class="qc-settings-layout">
-                          <nav class="qc-settings-nav" aria-label="设置分组">
-                            <button v-for="g in settingsGroups" :key="g.id" type="button"
-                                    class="qc-settings-nav-item" :class="{ active: settingsOpen === g.id }"
-                                    @click="toggleSettingsGroup(g.id)">{{ g.label }}</button>
-                          </nav>
-                          <div class="qc-settings-body">
-                        <div class="qc-settings-group-head" @click="toggleSettingsGroup('strategy')" role="button" tabindex="0">
-                          <span><qc-icon name="target" :size="14" /> 策略与任务</span>
-                          <span class="qc-settings-group-toggle">{{ settingsOpen === 'strategy' ? '收起' : '展开' }}</span>
-                        </div>
-                        <div class="card" v-show="settingsOpen === 'strategy'">
+                        <!-- 平铺：常规卡片纵向堆叠；各分组独立保存 (字段变更即存) -->
+                        <div class="qc-settings-flat">
+                        <div class="card">
                         <div class="card-title"><qc-icon name="sliders-horizontal" :size="14" /> 策略筛选</div>
                         <div class="mb-12">
                             <el-checkbox-group v-model="strategyFilter.selected" @change="saveStrategyFilter">
@@ -836,40 +778,8 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                         </div>
                     </div>
 
-                    <!-- v3.3.0-T8: 数据备份与恢复 -->
-                    <div class="qc-settings-group-head" @click="toggleSettingsGroup('data')" role="button" tabindex="0">
-                      <span><qc-icon name="database" :size="14" /> 数据与同步</span>
-                      <span class="qc-settings-group-toggle">{{ settingsOpen === 'data' ? '收起' : '展开' }}</span>
-                    </div>
-                    <div class="card" v-show="settingsOpen === 'data'">
-                        <div class="card-title"><qc-icon name="hard-drive" :size="14" /> 数据备份与恢复</div>
-                        <div class="flex-wrap-gap-10-mb12">
-                            <el-button size="small" type="primary" :loading="backupCreating" @click="createBackup">立即备份</el-button>
-                            <el-button size="small" @click="loadBackups">刷新列表</el-button>
-                        </div>
-                        <div class="max-h-220-scroll" v-if="backups.length">
-                            <div class="backup-row" v-for="b in backups" :key="b.name">
-                                <span><qc-icon name="clock" :size="12" /> {{ b.time }} <span class="text-xs-tertiary">({{ (b.size / 1024).toFixed(0) }} KB)</span></span>
-                                <el-button size="small" type="warning" plain :disabled="currentUser?.role !== 'admin'" @click="restoreBackup(b.name)">恢复</el-button>
-                            </div>
-                        </div>
-                        <div class="text-sm-tertiary" v-else>暂无备份</div>
-                    </div>
-                    <!-- V5.3.0 (T-5.3.5.5): 报表导出 (PDF/Excel/HTML) -->
-                    <div class="card" v-show="settingsOpen === 'data'">
-                        <div class="card-title"><qc-icon name="file-text" :size="14" /> 报表导出</div>
-                        <div class="flex-between-mb12">
-                            <span class="text-base-secondary">量化选股日报 (当日) · 可导出 PDF / Excel / HTML</span>
-                            <div class="flex-c-gap-8">
-                                <el-button size="small" :loading="reportExporting === 'pdf'" @click="exportReport('pdf')">PDF</el-button>
-                                <el-button size="small" :loading="reportExporting === 'excel'" @click="exportReport('excel')">Excel</el-button>
-                                <el-button size="small" type="primary" :loading="reportExporting === 'html'" @click="exportReport('html')">HTML</el-button>
-                            </div>
-                        </div>
-                        <div class="text-sm-tertiary" v-if="reportExportMsg">{{ reportExportMsg }}</div>
-                    </div>
                     <!-- v2.0: 美林时钟配置 -->
-                    <div class="card" v-show="settingsOpen === 'strategy'">
+                    <div class="card">
                         <div class="card-title"><qc-icon name="clock" :size="14" /> 美林时钟</div>
                         <div class="flex-between-mb12">
                             <span class="text-base-secondary">
@@ -899,8 +809,36 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                         </div>
                     </div>
 
+                    <!-- v3.3.0-T8: 数据备份与恢复 -->
+                    <div class="card">
+                        <div class="card-title"><qc-icon name="hard-drive" :size="14" /> 数据备份与恢复</div>
+                        <div class="flex-wrap-gap-10-mb12">
+                            <el-button size="small" type="primary" :loading="backupCreating" @click="createBackup">立即备份</el-button>
+                            <el-button size="small" @click="loadBackups">刷新列表</el-button>
+                        </div>
+                        <div class="max-h-220-scroll" v-if="backups.length">
+                            <div class="backup-row" v-for="b in backups" :key="b.name">
+                                <span><qc-icon name="clock" :size="12" /> {{ b.time }} <span class="text-xs-tertiary">({{ (b.size / 1024).toFixed(0) }} KB)</span></span>
+                                <el-button size="small" type="warning" plain :disabled="currentUser?.role !== 'admin'" @click="restoreBackup(b.name)">恢复</el-button>
+                            </div>
+                        </div>
+                        <div class="text-sm-tertiary" v-else>暂无备份</div>
+                    </div>
+                    <!-- V5.3.0 (T-5.3.5.5): 报表导出 (PDF/Excel/HTML) -->
+                    <div class="card">
+                        <div class="card-title"><qc-icon name="file-text" :size="14" /> 报表导出</div>
+                        <div class="flex-between-mb12">
+                            <span class="text-base-secondary">量化选股日报 (当日) · 可导出 PDF / Excel / HTML</span>
+                            <div class="flex-c-gap-8">
+                                <el-button size="small" :loading="reportExporting === 'pdf'" @click="exportReport('pdf')">PDF</el-button>
+                                <el-button size="small" :loading="reportExporting === 'excel'" @click="exportReport('excel')">Excel</el-button>
+                                <el-button size="small" type="primary" :loading="reportExporting === 'html'" @click="exportReport('html')">HTML</el-button>
+                            </div>
+                        </div>
+                        <div class="text-sm-tertiary" v-if="reportExportMsg">{{ reportExportMsg }}</div>
+                    </div>
                     <!-- v1.8.0: 数据刷新配置 -->
-                    <div class="card" v-show="settingsOpen === 'data'">
+                    <div class="card">
                         <div class="card-title"><qc-icon name="refresh" :size="14" /> 策略数据刷新</div>
                         <div class="flex-between-mb12">
                             <span class="text-base-secondary">
@@ -986,11 +924,7 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                     </div>
                     <!-- V6.3 (PRD-6.3 F4): 界面与导航 — 导航形态 (V6.4: 动态页签开关已移除) -->
                     <!-- V6.6.1 (F-6.6.9): 三形态说明文案 (V6.4 P0 遗留) -->
-                    <div class="qc-settings-group-head" @click="toggleSettingsGroup('ui')" role="button" tabindex="0">
-                      <span><qc-icon name="palette" :size="14" /> 界面</span>
-                      <span class="qc-settings-group-toggle">{{ settingsOpen === 'ui' ? '收起' : '展开' }}</span>
-                    </div>
-                    <div class="card" v-show="settingsOpen === 'ui'">
+                    <div class="card">
                         <div class="card-title"><qc-icon name="layout-dashboard" :size="14" /> 界面与导航</div>
                         <div class="flex-c-gap-12">
                             <div class="flex-c-gap-6">
@@ -1005,7 +939,7 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                         <div class="text-sm-tertiary-mt8">中栏二级（默认）：左侧一级 + 中栏常驻二级，适合二级页较多的页面。侧栏树状：二级直接展开在侧栏内，节省中栏空间。顶部二级标签：二级以横排标签置于头部，适合二级项较少的页面。</div>
                     </div>
                     <!-- V6.6.1 (PRD F-6.6.8 方案A): 界面与个性化 — 外观/语言/K线显示自 status 归位至此 (个性化设置集中) -->
-                    <div class="card" v-show="settingsOpen === 'ui'">
+                    <div class="card">
                         <div class="card-title"><qc-icon name="palette" :size="14" /> 界面与个性化 <span class="text-sm-tertiary">主题 · 语言 · 图表 · 详情展示</span></div>
                         <!-- V5.16 (F2): 详情展示模式 — 内嵌双栏 / 弹窗 (移动端强制弹窗) -->
                         <div class="theme-section-label">详情展示模式 <span class="text-xs-tertiary" v-if="isNarrow">窄屏自动使用弹窗</span></div>
@@ -1052,8 +986,7 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                             </div>
                         </div>
                     </div>
-                          </div><!-- /qc-settings-body -->
-                        </div><!-- /qc-settings-layout -->
+                        </div>
                         </template>
                 </div>
                     <div v-else-if="currentSubPage === 'datadict'">
@@ -1463,4 +1396,4 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                         </div>
                     </div>
                     </div>
-    `;window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage=window.__quantModules.systemPage||{};window.__quantModules.systemPage.view=window.__quantModules.systemPage.part1+window.__quantModules.systemPage.part1b+window.__quantModules.systemPage.part2;(function(){const{inject:de}=Vue;window.__quantComponents=window.__quantComponents||{},window.__quantComponents.SystemPage={name:"qc-system-page",template:window.__quantModules.systemPage.view,setup(){const s=de("qcState");if(!s)return{};function ue(e){s.currentSubPage.value=e}function ve(){o.value=!1,m(),T(),E()}Vue.watch(()=>s.currentSubPage&&s.currentSubPage.value,e=>{e==="autoeval"&&s.loadAiVendors&&s.loadAiVendors(),e==="datadict"&&ae(),e==="health"&&ee(),e==="notification"&&ve(),e==="datasource"&&W(),e!=="usage"&&Y()});const pe=s.themeHues||[45,220,0,140,270,180],K=s.themeHueNames||{},me=s.themeMode||Vue.computed(()=>"light"),ge=s.themeHue||Vue.ref(45);function he(e){s.changeThemeMode&&s.changeThemeMode(e)}function fe(e){s.changeThemeHue&&s.changeThemeHue(parseInt(e,10))}function be(e){return s.hueColor?s.hueColor(e):e<0?"hsl(0, 0%, 46%)":"hsl("+e+", 75%, 42%)"}function ye(e){return s.hueName?s.hueName(e):K[e]||"自定义 "+e}function we(e){s.setNavMode&&s.setNavMode(e)}const xe=[{id:"ui",label:"界面"},{id:"data",label:"数据与同步"},{id:"strategy",label:"策略与任务"}],U=Vue.ref("ui");function ke(e){U.value=e}const G=Vue.ref([]),B=Vue.ref([]),y=Vue.ref(!1),g=Vue.ref(!1);async function W(){y.value=!0,g.value=!1;try{const a=await(await fetch("/api/meta/freshness")).json();a&&a.success?B.value=a.items||[]:g.value=!0}catch{g.value=!0}y.value=!1}const w=Vue.ref(""),J=Vue.ref("read"),d=Vue.ref(""),x=Vue.ref(!1),c=()=>window.__quantModules&&window.__quantModules.core||{},k=Vue.ref([]),_=Vue.ref(!1);async function _e(){_.value=!0;try{const e=await fetch("/api/audit/logs?limit=20",{headers:c().authHeaders?c().authHeaders():{}}).then(function(a){if(!a.ok)throw new Error("HTTP "+a.status);return a.json()});k.value=e&&e.logs||[]}catch(e){console.error("[system] 审计加载失败:",e),k.value=[]}finally{_.value=!1}}const z=Vue.ref(!1),q=Vue.ref(null),$=Vue.ref(null),Q=Vue.ref([]),h=Vue.ref(null);function ze(e){return e==="completed"?"完成":e==="running"?"运行中":e==="pending"?"排队中":e==="cancelled"?"已取消":"失败"}async function f(){try{const a=await(await fetch("/api/jobs?limit=20")).json();a&&a.success&&(Q.value=a.data&&a.data.tasks||[])}catch(e){console.warn("[system] 加载任务队列失败:",e)}}async function qe(e){try{await fetch("/api/jobs/"+e+"/cancel",{method:"POST"}),ElementPlus.ElMessage.success("已请求取消任务"),f()}catch(a){console.warn("[system] 取消任务失败:",a)}}function Ce(){f(),h.value=window.setInterval(f,15e3)}function Y(){h.value&&(clearInterval(h.value),h.value=null)}Vue.onBeforeUnmount&&Vue.onBeforeUnmount(function(){Y()});const v=Vue.ref({items:[]}),C=Vue.ref([]),X=Vue.ref(null),Z=Vue.ref({data_sources:[],alerts:[]}),De=function(){return c().authHeaders?c().authHeaders():{}},p=function(e){return fetch(e,{headers:De()}).then(function(a){if(!a.ok)throw new Error("HTTP "+a.status);return a.json()})};async function ee(){z.value=!0,q.value=null;try{const[e,a,t,i]=await Promise.all([p("/api/reliability/freshness"),p("/api/reliability/heal-history?limit=20"),p("/api/reliability/startup-report"),p("/api/reliability/source-health")]);v.value=e&&e.data||{items:[]},C.value=a&&a.data||[],X.value=t&&t.data||null,Z.value=i||{data_sources:[],alerts:[]},$.value=new Date().toLocaleTimeString()}catch(e){console.warn("[health] 加载失败:",e),q.value="健康数据加载失败: "+(e.message||""),v.value={items:[]},C.value=[]}finally{z.value=!1}}const D=Vue.ref(!1),V=Vue.ref(""),M=Vue.ref(""),A=Vue.ref({fields:[]});async function ae(){D.value=!0,V.value="";try{const e="/api/data-dict"+(M.value?"?category="+M.value:""),a=await p(e);A.value=a&&a.data||{fields:[]}}catch(e){console.warn("[dict] 加载失败:",e),V.value="数据字典加载失败: "+(e.message||""),A.value={fields:[]}}finally{D.value=!1}}function Ve(e){return{fresh:"var(--color-success)",stale:"var(--color-danger)",missing:"var(--text-tertiary)",unknown:"var(--color-warning)"}[e]||"var(--text-secondary)"}function Me(e){return{fresh:"正常",stale:"过期",missing:"缺失",unknown:"未知"}[e]||e}const Ae=Vue.computed(()=>(v.value?v.value.items||[]:[]).filter(a=>a.status==="stale"||a.status==="missing").length),se=Vue.ref("rules"),te=Vue.ref([]),le=Vue.ref([]),ie=Vue.ref([]),n=Vue.ref(!1),P=Vue.ref(""),R=Vue.ref("price_above"),S=Vue.ref(""),u=Vue.ref(!1),ne=Vue.ref(60),l=Vue.ref(""),o=Vue.ref(!1);function Pe(e){return{price_above:"价格突破",price_below:"价格跌破",pct_change:"涨跌幅超",volume_surge:"量比异动",new_pool:"入池"}[e]||e}async function m(){n.value=!0,o.value=!1;try{const e=await(await fetch("/api/alerts/rules")).json();te.value=e&&e.rules||[]}catch(e){l.value="规则加载失败: "+e,o.value=!0}finally{n.value=!1}}async function T(){n.value=!0,o.value=!1;try{const e=await(await fetch("/api/alerts/history?limit=50")).json();le.value=e&&e.history||[]}catch(e){l.value="历史加载失败: "+e,o.value=!0}finally{n.value=!1}}async function E(){n.value=!0,o.value=!1;try{const e=await(await fetch("/api/alerts/channels")).json(),a=await(await fetch("/api/alerts/silence")).json();ie.value=e&&e.channels||[],u.value=!!(a&&a.silenced)}catch(e){l.value="通道状态加载失败: "+e,o.value=!0}finally{n.value=!1}}function Re(e){se.value=e,e==="rules"?m():e==="history"?T():E()}async function Se(){const e=P.value.trim();if(!e){l.value="请填写股票代码";return}n.value=!0;try{const a={stock_code:e,rule_type:R.value};if(R.value!=="new_pool"){const i=Number(S.value);if(isNaN(i)){l.value="阈值必须为数值";return}a.threshold=i}const t=await(await fetch("/api/alerts/rules",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(a)})).json();t&&t.rule?(l.value="规则已添加",P.value="",S.value="",m()):l.value=t&&t.detail||"添加失败"}catch(a){l.value="添加失败: "+a}finally{n.value=!1}}async function Te(e){try{await fetch("/api/alerts/rules/"+e.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:!e.enabled})}),e.enabled=!e.enabled}catch(a){l.value="切换失败: "+a}}async function Ee(e){try{const a=await(await fetch("/api/alerts/rules/"+e.id,{method:"DELETE"})).json();a&&a.success?(l.value="规则已删除",m()):l.value="删除失败"}catch(a){l.value="删除失败: "+a}}async function ce(){try{const e=u.value?ne.value:0,a=await(await fetch("/api/alerts/silence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({minutes:e})})).json();u.value=!!(a&&a.silenced),l.value=u.value?"已静默":"已恢复推送"}catch(e){l.value="静默设置失败: "+e}}async function Fe(){u.value=!1,await ce()}function Ie(e){return!!e&&!e.degraded}const He=Vue.computed(()=>(s&&s.analyticsRank&&s.analyticsRank.value||[]).reduce((a,t)=>Math.max(a,t.views||0),0)||1),F=()=>c().OPENAPI_ROUTE_BASE||"/api/openapi";async function I(){x.value=!0;try{const e=await c().apiFetch(F()+"/keys");G.value=e&&e.data||[]}catch(e){ElementPlus.ElMessage.error("加载 API Key 失败: "+(e.message||""))}finally{x.value=!1}}async function je(){try{const e=await c().apiFetch(F()+"/keys",{method:"POST",body:JSON.stringify({name:w.value||"未命名",role:J.value||"read",expire_days:365})});e&&e.success?(d.value=e.api_key||"",w.value="",ElementPlus.ElMessage.success("API Key 已生成（明文仅展示一次）"),await I()):ElementPlus.ElMessage.error(e&&(e.detail||e.message)||"生成失败")}catch(e){ElementPlus.ElMessage.error("生成失败: "+(e.message||""))}}async function Oe(){if(d.value)try{await navigator.clipboard.writeText(d.value),ElementPlus.ElMessage.success("已复制")}catch{ElementPlus.ElMessage.error("复制失败，请手动复制")}}async function Le(e){try{const a=await c().apiFetch(F()+"/keys/"+e.id,{method:"DELETE"});a&&a.success?(ElementPlus.ElMessage.success("Key 已吊销"),d.value&&e.prefix&&d.value.includes(e.prefix)&&(d.value=""),await I()):ElementPlus.ElMessage.error(a&&(a.detail||a.message)||"吊销失败")}catch(a){ElementPlus.ElMessage.error("吊销失败: "+(a.message||""))}}const Ne={sxsc_tushare:"东财",tushare:"Tushare",akshare:"AkShare"};function Ke(e){return Ne[e]||e}const Ue=computed(()=>{var e;return(((e=s.healthMetrics)==null?void 0:e.value)||[]).map(a=>({name:Ke(a.name),source:a.name,success_rate:a.success_rate,avg_latency_ms:a.avg_latency_ms,calls:a.calls||0,degraded:!!a.degraded,data_age_hours:a.data_age_hours!=null?a.data_age_hours:null,stale:!!a.stale,last_fetch:a.last_fetch||a.last_success||null}))});function Ge(e){return e.degraded?"degraded":e.success_rate==null?"unknown":e.success_rate>=90?"ok":e.success_rate>=60?"warn":"bad"}function Be(e){return e==null?"":e<1?"刚刚":e<24?Math.round(e)+"小时前":Math.floor(e/24)+"天前"}const r=s.aiUsage||Vue.ref({}),b=Vue.computed(()=>{const e=r.value&&r.value.by_model||{};return Object.entries(e).map(([a,t])=>({name:a,count:t})).sort((a,t)=>t.count-a.count)}),We=Vue.computed(()=>b.value.reduce((e,a)=>Math.max(e,a.count),0)||1),H=Vue.ref(!1),j=Vue.ref(""),oe=Vue.computed(()=>(s.aiVendors&&s.aiVendors.value||[]).find(a=>a.vendor_key===j.value)||null);function Je(e){j.value=e.vendor_key,H.value=!0}function $e(e){return(e&&e.models||[]).some(a=>a.enabled!==!1)}function Qe(e){const a=(e&&e.models||[]).map(t=>t.name);return b.value.filter(t=>a.indexOf(t.name)>=0).reduce((t,i)=>t+i.count,0)}const O=Vue.ref(-1);function Ye(e){O.value=e}function Xe(e){const a=s.aiVendors&&s.aiVendors.value,t=O.value;if(O.value=-1,!a||t<0||t===e)return;const i=a.splice(t,1)[0];a.splice(e,0,i),s.saveAiVendors&&s.saveAiVendors()}async function Ze(){const e=oe.value;if(!e)return;const a=e.vendor_key;await s.removeVendor(e),(s.aiVendors&&s.aiVendors.value||[]).some(i=>i.vendor_key===a)||(H.value=!1)}const ea=Vue.computed(()=>b.value.reduce((e,a)=>e+a.count,0)||1),aa=Vue.computed(()=>L.value.reduce((e,a)=>Math.max(e,a.count),0)||0),L=Vue.computed(()=>{const e=r.value&&r.value.by_day||{},a=[],t=new Date;for(let i=29;i>=0;i--){const N=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i),re=N.getFullYear()+"-"+String(N.getMonth()+1).padStart(2,"0")+"-"+String(N.getDate()).padStart(2,"0");a.push({day:re,count:e[re]||0})}return a}),sa=Vue.computed(()=>L.value.reduce((e,a)=>Math.max(e,a.count),0)||1),ta=Vue.computed(()=>{const e=r.value&&r.value.by_day||{},a=new Date,t=a.getFullYear()+"-"+String(a.getMonth()+1).padStart(2,"0")+"-"+String(a.getDate()).padStart(2,"0");return e[t]||0}),la=Vue.computed(()=>{const e=r.value&&r.value.by_day||{},a=Object.keys(e).filter(t=>(e[t]||0)>0);return a.length?a[a.length-1]:""});function ia(e){s.analyticsDays&&(s.analyticsDays.value=e),typeof s.loadAnalytics=="function"&&s.loadAnalytics()}const na='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',ca='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';function oa(e){return e?ca:na}return Ce(),{...s,themeHues:pe,themeHueNames:K,themeMode:me,themeHue:ge,onThemeModeChange:he,setThemeHue:fe,hueColor:be,hueName:ye,onNavModeChange:we,settingsGroups:xe,settingsOpen:U,toggleSettingsGroup:ke,analyticsMaxViews:He,aiModelRank:b,aiModelMax:We,aiDayTrend:L,aiDayMax:sa,todayAiCalls:ta,lastAiCallDay:la,aiDrawerOpen:H,aiDrawerKey:j,aiDrawerVendor:oe,openAiDrawer:Je,aiVendorEnabled:$e,aiVendorCalls:Qe,aiDragStart:Ye,aiDrop:Xe,deleteDrawerVendor:Ze,aiTotal:ea,aiDayPeak:aa,setAnalyticsDays:ia,viewIcon:oa,openApiKeys:G,openApiKeyName:w,openApiKeyRole:J,newOpenApiKey:d,openApiLoading:x,loadOpenApiKeys:I,generateOpenApiKey:je,copyOpenApiKey:Oe,revokeOpenApiKey:Le,healthRows:Ue,healthClass:Ge,fmtAge:Be,staleAssetCount:Ae,jobQueue:Q,loadJobQueue:f,cancelJob:qe,jobStatusText:ze,auditLogs:k,auditLoading:_,loadAuditLogs:_e,healthLoading:z,healthError:q,healthUpdatedAt:$,freshnessData:v,healHistory:C,startupReport:X,sourceHealth:Z,refreshHealth:ee,statusColor:Ve,statusLabel:Me,sourceOk:Ie,dictLoading:D,dictError:V,dictCategory:M,dictData:A,loadDataDict:ae,ncTab:se,ncRules:te,ncHistory:le,ncChannels:ie,ncLoading:n,ncNewCode:P,ncNewType:R,ncNewThreshold:S,ncSilence:u,ncSilenceMinutes:ne,ncMsg:l,ncTypeLabel:Pe,onNcTab:Re,loadAlertRules:m,loadAlertHistory:T,loadAlertChannels:E,addAlertRule:Se,toggleAlertRule:Te,removeAlertRule:Ee,applySilence:ce,clearSilence:Fe,freshnessItems:B,freshnessLoading:y,freshnessError:g,loadFreshness:W,ncError:o,goSystemSub:ue}}}})();
+    `;window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage=window.__quantModules.systemPage||{};window.__quantModules.systemPage.view=window.__quantModules.systemPage.part1+window.__quantModules.systemPage.part1b+window.__quantModules.systemPage.part2;(function(){const{inject:ue}=Vue;window.__quantComponents=window.__quantComponents||{},window.__quantComponents.SystemPage={name:"qc-system-page",template:window.__quantModules.systemPage.view,setup(){const s=ue("qcState");if(!s)return{};function ve(e){s.currentSubPage.value=e}function pe(){r.value=!1,m(),S(),E()}Vue.watch(()=>s.currentSubPage&&s.currentSubPage.value,e=>{e==="autoeval"&&s.loadAiVendors&&s.loadAiVendors(),e==="datadict"&&ee(),e==="health"&&Z(),e==="notification"&&pe(),e==="datasource"&&G(),e!=="usage"&&Q()});const me=s.themeHues||[45,220,0,140,270,180],N=s.themeHueNames||{},ge=s.themeMode||Vue.computed(()=>"light"),he=s.themeHue||Vue.ref(45);function fe(e){s.changeThemeMode&&s.changeThemeMode(e)}function be(e){s.changeThemeHue&&s.changeThemeHue(parseInt(e,10))}function ye(e){return s.hueColor?s.hueColor(e):e<0?"hsl(0, 0%, 46%)":"hsl("+e+", 75%, 42%)"}function we(e){return s.hueName?s.hueName(e):N[e]||"自定义 "+e}function xe(e){s.setNavMode&&s.setNavMode(e)}const U=Vue.ref([]),B=Vue.ref([]),y=Vue.ref(!1),g=Vue.ref(!1);async function G(){y.value=!0,g.value=!1;try{const a=await(await fetch("/api/meta/freshness")).json();a&&a.success?B.value=a.items||[]:g.value=!0}catch{g.value=!0}y.value=!1}const w=Vue.ref(""),W=Vue.ref("read"),d=Vue.ref(""),x=Vue.ref(!1),c=()=>window.__quantModules&&window.__quantModules.core||{},k=Vue.ref([]),_=Vue.ref(!1);async function ke(){_.value=!0;try{const e=await fetch("/api/audit/logs?limit=20",{headers:c().authHeaders?c().authHeaders():{}}).then(function(a){if(!a.ok)throw new Error("HTTP "+a.status);return a.json()});k.value=e&&e.logs||[]}catch(e){console.error("[system] 审计加载失败:",e),k.value=[]}finally{_.value=!1}}const z=Vue.ref(!1),q=Vue.ref(null),J=Vue.ref(null),$=Vue.ref([]),h=Vue.ref(null);function _e(e){return e==="completed"?"完成":e==="running"?"运行中":e==="pending"?"排队中":e==="cancelled"?"已取消":"失败"}async function f(){try{const a=await(await fetch("/api/jobs?limit=20")).json();a&&a.success&&($.value=a.data&&a.data.tasks||[])}catch(e){console.warn("[system] 加载任务队列失败:",e)}}async function ze(e){try{await fetch("/api/jobs/"+e+"/cancel",{method:"POST"}),ElementPlus.ElMessage.success("已请求取消任务"),f()}catch(a){console.warn("[system] 取消任务失败:",a)}}function qe(){f(),h.value=window.setInterval(f,15e3)}function Q(){h.value&&(clearInterval(h.value),h.value=null)}Vue.onBeforeUnmount&&Vue.onBeforeUnmount(function(){Q()});const v=Vue.ref({items:[]}),D=Vue.ref([]),Y=Vue.ref(null),X=Vue.ref({data_sources:[],alerts:[]}),De=function(){return c().authHeaders?c().authHeaders():{}},p=function(e){return fetch(e,{headers:De()}).then(function(a){if(!a.ok)throw new Error("HTTP "+a.status);return a.json()})};async function Z(){z.value=!0,q.value=null;try{const[e,a,t,i]=await Promise.all([p("/api/reliability/freshness"),p("/api/reliability/heal-history?limit=20"),p("/api/reliability/startup-report"),p("/api/reliability/source-health")]);v.value=e&&e.data||{items:[]},D.value=a&&a.data||[],Y.value=t&&t.data||null,X.value=i||{data_sources:[],alerts:[]},J.value=new Date().toLocaleTimeString()}catch(e){console.warn("[health] 加载失败:",e),q.value="健康数据加载失败: "+(e.message||""),v.value={items:[]},D.value=[]}finally{z.value=!1}}const C=Vue.ref(!1),V=Vue.ref(""),M=Vue.ref(""),A=Vue.ref({fields:[]});async function ee(){C.value=!0,V.value="";try{const e="/api/data-dict"+(M.value?"?category="+M.value:""),a=await p(e);A.value=a&&a.data||{fields:[]}}catch(e){console.warn("[dict] 加载失败:",e),V.value="数据字典加载失败: "+(e.message||""),A.value={fields:[]}}finally{C.value=!1}}function Ce(e){return{fresh:"var(--color-success)",stale:"var(--color-danger)",missing:"var(--text-tertiary)",unknown:"var(--color-warning)"}[e]||"var(--text-secondary)"}function Ve(e){return{fresh:"正常",stale:"过期",missing:"缺失",unknown:"未知"}[e]||e}const Me=Vue.computed(()=>(v.value?v.value.items||[]:[]).filter(a=>a.status==="stale"||a.status==="missing").length),ae=Vue.ref("rules"),se=Vue.ref([]),te=Vue.ref([]),le=Vue.ref([]),n=Vue.ref(!1),R=Vue.ref(""),P=Vue.ref("price_above"),T=Vue.ref(""),u=Vue.ref(!1),ie=Vue.ref(60),l=Vue.ref(""),r=Vue.ref(!1);function Ae(e){return{price_above:"价格突破",price_below:"价格跌破",pct_change:"涨跌幅超",volume_surge:"量比异动",new_pool:"入池"}[e]||e}async function m(){n.value=!0,r.value=!1;try{const e=await(await fetch("/api/alerts/rules")).json();se.value=e&&e.rules||[]}catch(e){l.value="规则加载失败: "+e,r.value=!0}finally{n.value=!1}}async function S(){n.value=!0,r.value=!1;try{const e=await(await fetch("/api/alerts/history?limit=50")).json();te.value=e&&e.history||[]}catch(e){l.value="历史加载失败: "+e,r.value=!0}finally{n.value=!1}}async function E(){n.value=!0,r.value=!1;try{const e=await(await fetch("/api/alerts/channels")).json(),a=await(await fetch("/api/alerts/silence")).json();le.value=e&&e.channels||[],u.value=!!(a&&a.silenced)}catch(e){l.value="通道状态加载失败: "+e,r.value=!0}finally{n.value=!1}}function Re(e){ae.value=e,e==="rules"?m():e==="history"?S():E()}async function Pe(){const e=R.value.trim();if(!e){l.value="请填写股票代码";return}n.value=!0;try{const a={stock_code:e,rule_type:P.value};if(P.value!=="new_pool"){const i=Number(T.value);if(isNaN(i)){l.value="阈值必须为数值";return}a.threshold=i}const t=await(await fetch("/api/alerts/rules",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(a)})).json();t&&t.rule?(l.value="规则已添加",R.value="",T.value="",m()):l.value=t&&t.detail||"添加失败"}catch(a){l.value="添加失败: "+a}finally{n.value=!1}}async function Te(e){try{await fetch("/api/alerts/rules/"+e.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:!e.enabled})}),e.enabled=!e.enabled}catch(a){l.value="切换失败: "+a}}async function Se(e){try{const a=await(await fetch("/api/alerts/rules/"+e.id,{method:"DELETE"})).json();a&&a.success?(l.value="规则已删除",m()):l.value="删除失败"}catch(a){l.value="删除失败: "+a}}async function ne(){try{const e=u.value?ie.value:0,a=await(await fetch("/api/alerts/silence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({minutes:e})})).json();u.value=!!(a&&a.silenced),l.value=u.value?"已静默":"已恢复推送"}catch(e){l.value="静默设置失败: "+e}}async function Ee(){u.value=!1,await ne()}function Fe(e){return!!e&&!e.degraded}const Ke=Vue.computed(()=>(s&&s.analyticsRank&&s.analyticsRank.value||[]).reduce((a,t)=>Math.max(a,t.views||0),0)||1),F=()=>c().OPENAPI_ROUTE_BASE||"/api/openapi";async function K(){x.value=!0;try{const e=await c().apiFetch(F()+"/keys");U.value=e&&e.data||[]}catch(e){ElementPlus.ElMessage.error("加载 API Key 失败: "+(e.message||""))}finally{x.value=!1}}async function He(){try{const e=await c().apiFetch(F()+"/keys",{method:"POST",body:JSON.stringify({name:w.value||"未命名",role:W.value||"read",expire_days:365})});e&&e.success?(d.value=e.api_key||"",w.value="",ElementPlus.ElMessage.success("API Key 已生成（明文仅展示一次）"),await K()):ElementPlus.ElMessage.error(e&&(e.detail||e.message)||"生成失败")}catch(e){ElementPlus.ElMessage.error("生成失败: "+(e.message||""))}}async function Ie(){if(d.value)try{await navigator.clipboard.writeText(d.value),ElementPlus.ElMessage.success("已复制")}catch{ElementPlus.ElMessage.error("复制失败，请手动复制")}}async function je(e){try{const a=await c().apiFetch(F()+"/keys/"+e.id,{method:"DELETE"});a&&a.success?(ElementPlus.ElMessage.success("Key 已吊销"),d.value&&e.prefix&&d.value.includes(e.prefix)&&(d.value=""),await K()):ElementPlus.ElMessage.error(a&&(a.detail||a.message)||"吊销失败")}catch(a){ElementPlus.ElMessage.error("吊销失败: "+(a.message||""))}}const Le={sxsc_tushare:"东财",tushare:"Tushare",akshare:"AkShare"};function Oe(e){return Le[e]||e}const Ne=computed(()=>{var e;return(((e=s.healthMetrics)==null?void 0:e.value)||[]).map(a=>({name:Oe(a.name),source:a.name,success_rate:a.success_rate,avg_latency_ms:a.avg_latency_ms,calls:a.calls||0,degraded:!!a.degraded,data_age_hours:a.data_age_hours!=null?a.data_age_hours:null,stale:!!a.stale,last_fetch:a.last_fetch||a.last_success||null}))});function Ue(e){return e.degraded?"degraded":e.success_rate==null?"unknown":e.success_rate>=90?"ok":e.success_rate>=60?"warn":"bad"}function Be(e){return e==null?"":e<1?"刚刚":e<24?Math.round(e)+"小时前":Math.floor(e/24)+"天前"}const o=s.aiUsage||Vue.ref({}),b=Vue.computed(()=>{const e=o.value&&o.value.by_model||{};return Object.entries(e).map(([a,t])=>({name:a,count:t})).sort((a,t)=>t.count-a.count)}),Ge=Vue.computed(()=>b.value.reduce((e,a)=>Math.max(e,a.count),0)||1),H=Vue.ref(!1),I=Vue.ref(""),ce=Vue.computed(()=>(s.aiVendors&&s.aiVendors.value||[]).find(a=>a.vendor_key===I.value)||null);function We(e){I.value=e.vendor_key,H.value=!0}const re=Vue.ref(!1),oe=Vue.ref("");function Je(e){oe.value=e,re.value=!0}function $e(e){return(e&&e.models||[]).some(a=>a.enabled!==!1)}function Qe(e){const a=(e&&e.models||[]).map(t=>t.name);return b.value.filter(t=>a.indexOf(t.name)>=0).reduce((t,i)=>t+i.count,0)}const j=Vue.ref(-1);function Ye(e){j.value=e}function Xe(e){const a=s.aiVendors&&s.aiVendors.value,t=j.value;if(j.value=-1,!a||t<0||t===e)return;const i=a.splice(t,1)[0];a.splice(e,0,i),s.saveAiVendors&&s.saveAiVendors()}async function Ze(){const e=ce.value;if(!e)return;const a=e.vendor_key;await s.removeVendor(e),(s.aiVendors&&s.aiVendors.value||[]).some(i=>i.vendor_key===a)||(H.value=!1)}const ea=Vue.computed(()=>b.value.reduce((e,a)=>e+a.count,0)||1),aa=Vue.computed(()=>L.value.reduce((e,a)=>Math.max(e,a.count),0)||0),L=Vue.computed(()=>{const e=o.value&&o.value.by_day||{},a=[],t=new Date;for(let i=29;i>=0;i--){const O=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i),de=O.getFullYear()+"-"+String(O.getMonth()+1).padStart(2,"0")+"-"+String(O.getDate()).padStart(2,"0");a.push({day:de,count:e[de]||0})}return a}),sa=Vue.computed(()=>L.value.reduce((e,a)=>Math.max(e,a.count),0)||1),ta=Vue.computed(()=>{const e=o.value&&o.value.by_day||{},a=new Date,t=a.getFullYear()+"-"+String(a.getMonth()+1).padStart(2,"0")+"-"+String(a.getDate()).padStart(2,"0");return e[t]||0}),la=Vue.computed(()=>{const e=o.value&&o.value.by_day||{},a=Object.keys(e).filter(t=>(e[t]||0)>0);return a.length?a[a.length-1]:""});function ia(e){s.analyticsDays&&(s.analyticsDays.value=e),typeof s.loadAnalytics=="function"&&s.loadAnalytics()}const na='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',ca='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';function ra(e){return e?ca:na}return qe(),{...s,themeHues:me,themeHueNames:N,themeMode:ge,themeHue:he,onThemeModeChange:fe,setThemeHue:be,hueColor:ye,hueName:we,onNavModeChange:xe,analyticsMaxViews:Ke,aiModelRank:b,aiModelMax:Ge,aiDayTrend:L,aiDayMax:sa,todayAiCalls:ta,lastAiCallDay:la,aiDrawerOpen:H,aiDrawerKey:I,aiDrawerVendor:ce,openAiDrawer:We,dsDrawerOpen:re,dsDrawerKey:oe,openDsDrawer:Je,aiVendorEnabled:$e,aiVendorCalls:Qe,aiDragStart:Ye,aiDrop:Xe,deleteDrawerVendor:Ze,aiTotal:ea,aiDayPeak:aa,setAnalyticsDays:ia,viewIcon:ra,openApiKeys:U,openApiKeyName:w,openApiKeyRole:W,newOpenApiKey:d,openApiLoading:x,loadOpenApiKeys:K,generateOpenApiKey:He,copyOpenApiKey:Ie,revokeOpenApiKey:je,healthRows:Ne,healthClass:Ue,fmtAge:Be,staleAssetCount:Me,jobQueue:$,loadJobQueue:f,cancelJob:ze,jobStatusText:_e,auditLogs:k,auditLoading:_,loadAuditLogs:ke,healthLoading:z,healthError:q,healthUpdatedAt:J,freshnessData:v,healHistory:D,startupReport:Y,sourceHealth:X,refreshHealth:Z,statusColor:Ce,statusLabel:Ve,sourceOk:Fe,dictLoading:C,dictError:V,dictCategory:M,dictData:A,loadDataDict:ee,ncTab:ae,ncRules:se,ncHistory:te,ncChannels:le,ncLoading:n,ncNewCode:R,ncNewType:P,ncNewThreshold:T,ncSilence:u,ncSilenceMinutes:ie,ncMsg:l,ncTypeLabel:Ae,onNcTab:Re,loadAlertRules:m,loadAlertHistory:S,loadAlertChannels:E,addAlertRule:Pe,toggleAlertRule:Te,removeAlertRule:Se,applySilence:ne,clearSilence:Ee,freshnessItems:B,freshnessLoading:y,freshnessError:g,loadFreshness:G,ncError:r,goSystemSub:ve}}}})();

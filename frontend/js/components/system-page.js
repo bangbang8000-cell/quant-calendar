@@ -42,14 +42,6 @@
       function hueName(h) { return state.hueName ? state.hueName(h) : (themeHueNames[h] || ('自定义 ' + h)); }
       // V6.3 (PRD-6.3 F4): 界面与导航 — 导航形态即时生效 (V6.4: 页签开关已移除; state.navMode/setNavMode 经 ...state 展开)
       function onNavModeChange(v) { if (state.setNavMode) state.setNavMode(v); }
-      // v7.26 (FR-14): 设置页分组折叠 — 默认只展开「界面」; 点击锚点/组头切换 (手风琴, 一次一组)
-      const settingsGroups = [
-        { id: 'ui', label: '界面' },
-        { id: 'data', label: '数据与同步' },
-        { id: 'strategy', label: '策略与任务' },
-      ];
-      const settingsOpen = Vue.ref('ui');
-      function toggleSettingsGroup(id) { settingsOpen.value = id; }
       // 展开全部状态 (100+ 字段, 避免遗漏导致模板静默 undefined)
       // v3.17.15 (FR-3.17.15): 开放 API — API Key 管理 (组件本地状态/方法, 不进 qcState)
       const openApiKeys = Vue.ref([]);
@@ -406,6 +398,10 @@
         return arr.find((v) => v.vendor_key === aiDrawerKey.value) || null;
       });
       function openAiDrawer(v) { aiDrawerKey.value = v.vendor_key; aiDrawerOpen.value = true; }
+      // v7.26: 数据源统一表行内编辑抽屉
+      const dsDrawerOpen = Vue.ref(false);
+      const dsDrawerKey = Vue.ref('');
+      function openDsDrawer(row) { dsDrawerKey.value = row; dsDrawerOpen.value = true; }
       function aiVendorEnabled(v) {
         return ((v && v.models) || []).some((m) => m.enabled !== false);
       }
@@ -481,12 +477,11 @@
         onThemeModeChange, setThemeHue, hueColor, hueName,
         // V6.3 (PRD-6.3 F4): 界面与导航
         onNavModeChange,
-        // v7.26 (FR-14): 设置页分组折叠
-        settingsGroups, settingsOpen, toggleSettingsGroup,
         analyticsMaxViews,
         aiModelRank, aiModelMax, aiDayTrend, aiDayMax, todayAiCalls, lastAiCallDay,
         // v7.26 (FR-15): AI 总览表 / 抽屉 / 拖拽顺位
         aiDrawerOpen, aiDrawerKey, aiDrawerVendor, openAiDrawer,
+        dsDrawerOpen, dsDrawerKey, openDsDrawer,
         aiVendorEnabled, aiVendorCalls, aiDragStart, aiDrop, deleteDrawerVendor,
         aiTotal, aiDayPeak,
         setAnalyticsDays,

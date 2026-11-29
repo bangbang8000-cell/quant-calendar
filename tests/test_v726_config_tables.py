@@ -53,17 +53,12 @@ def test_datasource_unified_table_and_test_all():
     assert "/api/market/datasource/test-all" in state, "前端应调用全测端点"
 
 
-def test_settings_compact_group_layout():
-    """v7.26 FR-14 / TC-726-4-2 替代口径: 设置页为「左锚点 + 两列表单 + 分组折叠」结构。
-
-    e2e 首屏高度 −30% 依赖真实渲染环境; 这里以静态结构门禁替代 —— 只要分组锚点、
-    两列表单容器与折叠开关都在, 首屏只渲染一个分组即成立。
-    """
+def test_settings_flat_layout():
+    """基础配置改为常规平铺卡片：取消左侧分组锚点与折叠（用户反馈原两栏/分组布局费解）。"""
     src = _system_view()
-    assert "qc-settings-layout" in src, "缺少设置两栏布局容器"
-    assert "qc-settings-nav" in src, "缺少左侧分组锚点"
-    assert "qc-settings-nav-item" in src and "settingsGroups" in src, "分组锚点应由 settingsGroups 驱动"
-    assert "qc-settings-body" in src, "缺少右侧表单容器"
-    assert "toggleSettingsGroup" in src, "分组应可折叠"
-    page = _read("js/components/system-page.js")
-    assert "settingsGroups" in page and "toggleSettingsGroup" in page, "分组状态需由页面状态提供"
+    assert "qc-settings-layout" not in src, "不应再有设置两栏布局容器"
+    assert "qc-settings-nav" not in src, "不应再有左侧分组锚点"
+    assert "qc-settings-group-head" not in src, "不应再有分组折叠标题"
+    assert "settingsOpen" not in src, "卡片不应再受分组折叠控制"
+    for title in ("策略筛选", "数据备份与恢复", "报表导出", "美林时钟", "策略数据刷新", "界面与导航", "界面与个性化"):
+        assert title in src, "平铺后仍应保留配置卡片: " + title
