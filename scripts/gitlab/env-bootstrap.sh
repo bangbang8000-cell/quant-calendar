@@ -18,13 +18,23 @@ cd "$ROOT"
 CI_BIN="$ROOT/.ci-bin"
 CI_VENV="$ROOT/.ci-venv"
 READY="$CI_VENV/.ready"
+LOCK_HASH_FILE="$CI_VENV/.lock.sha256"
 UV_VERSION="0.11.7"
 PY_VERSION="3.11"
 
 qc_log() { printf '\n===== %s =====\n' "$*"; }
 
+# 锁文件指纹：两份 lock 拼接后取 sha256，作为「venv 是否按当前锁装」的判据。
+# 之前只检查关键命令存在 → 锁升级（如 uvicorn 0.54→0.55）后旧 venv 仍被复用，
+# 导致 test_deploy_env.py 的版本一致性断言失败。
+current_lock_hash() {
+  cat requirements.lock requirements-dev.lock | sha256sum | awk '{print $1}'
+}
+
 ready() {
   [ -f "$READY" ] && \
+  [ -f "$LOCK_HASH_FILE" ] && \
+  [ "$(cat "$LOCK_HASH_FILE")" = "$(current_lock_hash)" ] && \
   [ -x "$CI_VENV/bin/python" ] && \
   "$CI_VENV/bin/python" -c 'import pytest, fastapi, pandas' >/dev/null 2>&1 && \
   [ -x "$CI_VENV/bin/ruff" ] && \
@@ -35,9 +45,13 @@ ready() {
 mkdir -p "$CI_BIN"
 
 if ready; then
-  qc_log "环境已就绪，复用 .ci-venv（跳过自举）"
+  qc_log "环境已就绪，复用 .ci-venv（锁未变化，跳过自举）"
 else
-  qc_log "GitLab runner 环境自举"
+  if [ -f "$READY" ]; then
+    qc_log "锁文件已变化，重建 .ci-venv"
+  else
+    qc_log "GitLab runner 环境自举"
+  fi
 
   # 1. uv：系统预置优先，缺失才下载（带重试）
   if command -v uv >/dev/null 2>&1; then
@@ -79,6 +93,7 @@ else
     -r requirements.lock -r requirements-dev.lock
 
   touch "$READY"
+  current_lock_hash > "$LOCK_HASH_FILE"
   qc_log "环境自举完成"
 fi
 
