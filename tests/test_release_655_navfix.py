@@ -169,6 +169,79 @@ def test_weekly_report_catchup_wired():
     assert "timedelta(days=6)" in reports, "补偿阈值: 距上次周报超 6 天才补跑"
 
 
+# ── TC-655-06b (7.26.0 同步回归): 周报错过补偿必须兼容带时区的 last_update ──
+# 背景: reliability.freshness 自 v7.16 FR-6 起把 last_update 写成带偏移的 ISO
+# (如 2026-11-28T10:00:04+08:00)，而 _catchup_weekly_report 用 datetime.now() 直接相减
+# → TypeError("can't subtract offset-naive and offset-aware datetimes")，被外层 except
+# 吞成一条 ERROR 日志，补跑路径整体失效（记录再旧也不会补）。
+def _run_weekly_catchup(monkeypatch, last_update):
+    """跑一次 _catchup_weekly_report，返回 generate_weekly_report 被调用次数"""
+    import asyncio as _asyncio
+
+    from reliability import freshness as freshness_mod
+    from scheduler import _core_reports as cr
+
+    rec = {"last_update": last_update} if last_update else {}
+    monkeypatch.setattr(freshness_mod, "get_record", lambda aid: rec)
+    monkeypatch.setattr(freshness_mod, "record_update", lambda *a, **k: None)
+
+    called = {"n": 0}
+
+    def _gen():
+        called["n"] += 1
+        return {"success": True, "path": "/tmp/weekly.md"}
+
+    monkeypatch.setattr(cr, "generate_weekly_report", _gen)
+
+    async def _noop_sleep(*a, **k):
+        return None
+
+    monkeypatch.setattr(_asyncio, "sleep", _noop_sleep)
+
+    class _S(cr.SchedulerReportsMixin):
+        def _record_task_run(self, *a, **k):
+            return None
+
+    _asyncio.run(_S()._catchup_weekly_report())
+    return called["n"]
+
+
+def test_weekly_catchup_accepts_aware_recent_record(monkeypatch, caplog):
+    """带时区记录且 6 天内 → 正常早退，不得打 ERROR"""
+    import logging
+    from datetime import datetime, timedelta, timezone
+
+    recent = (datetime.now(timezone(timedelta(hours=8))) - timedelta(hours=2)).isoformat(timespec="seconds")
+    with caplog.at_level(logging.ERROR, logger="scheduler._core_reports"):
+        n = _run_weekly_catchup(monkeypatch, recent)
+    assert n == 0, "6 天内已有周报 → 不应补跑"
+    assert "周报错过补偿异常" not in caplog.text, "带的时区记录不得触发 naive/aware 相减异常"
+
+
+def test_weekly_catchup_accepts_aware_stale_record(monkeypatch, caplog):
+    """带时区记录且超 6 天 → 必须真正补跑"""
+    import logging
+    from datetime import datetime, timedelta, timezone
+
+    old = (datetime.now(timezone(timedelta(hours=8))) - timedelta(days=10)).isoformat(timespec="seconds")
+    with caplog.at_level(logging.ERROR, logger="scheduler._core_reports"):
+        n = _run_weekly_catchup(monkeypatch, old)
+    assert n == 1, "超 6 天 → 必须补跑一次"
+    assert "周报错过补偿异常" not in caplog.text
+
+
+def test_weekly_catchup_still_accepts_legacy_naive_record(monkeypatch, caplog):
+    """历史无时区记录（v7.16 之前写入）仍按本地时间处理"""
+    import logging
+    from datetime import datetime, timedelta
+
+    recent = (datetime.now() - timedelta(hours=2)).isoformat(timespec="seconds")
+    with caplog.at_level(logging.ERROR, logger="scheduler._core_reports"):
+        n = _run_weekly_catchup(monkeypatch, recent)
+    assert n == 0
+    assert "周报错过补偿异常" not in caplog.text
+
+
 # ── TC-655-07: 股票基础信息定时刷新 (stock_info 长期无生产者) ──
 def test_stock_info_refresh_task_wired():
     core = _read_be("scheduler/_core.py")

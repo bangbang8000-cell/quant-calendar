@@ -283,9 +283,16 @@ class SchedulerReportsMixin:
             last = rec.get("last_update")
             if last:
                 try:
-                    if datetime.now() - datetime.fromisoformat(last) < timedelta(days=6):
+                    last_dt = datetime.fromisoformat(str(last))
+                    # v7.16 FR-6 起 reliability.freshness 把 last_update 写成带偏移的 ISO
+                    # (如 2026-11-28T10:00:04+08:00)；此处 datetime.now() 是 naive，
+                    # 直接相减会抛 TypeError(naive-aware) 并被外层吞成 ERROR，导致补跑路径失效。
+                    # → 带时区的先折算到本地再抹掉 tzinfo；历史 naive 记录原样比较。
+                    if last_dt.tzinfo is not None:
+                        last_dt = last_dt.astimezone().replace(tzinfo=None)
+                    if datetime.now() - last_dt < timedelta(days=6):
                         return
-                except ValueError as e:
+                except (ValueError, TypeError) as e:
                     # 记录损坏/手工写入的非法时间 → 按「无有效记录」处理并补跑
                     logger.warning("[周报错过补偿] last_update 非法 (%s): %s", last, e)
             logger.info("[周报错过补偿] 无有效周报记录, 补跑一次")
