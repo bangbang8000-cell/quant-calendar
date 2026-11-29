@@ -901,6 +901,11 @@ def test_migrated_utility_classes_defined():
         # 6.5.1 (FR-657): sidebar.js 为 SFC (Sidebar.vue) 覆盖的死代码 (index.html 不加载),
         # 其 .sidebar 系 CSS 已随旧类清零删除; 类引用仅存于死文件, 登记基线防回归噪音
         "sidebar",
+        # 7.26.0 宽态策略格 (ff90aea/0d4f6a2): stock-pool-wide 是修饰类, 只出现在
+        #   `.qc-stock-list.stock-pool-wide .x {` 与 `.detail-split:has(.stock-pool-wide)` 这类
+        #   复合/伪类选择器中, 而本门禁的正则只认「独立 .cls, 或 .cls{」→ 恒判未定义。
+        #   样式确实存在 (components.css:783 / layout.css:666), 属审计正则漏检, 登记基线。
+        "stock-pool-wide",
     }
     undef = {c for c in refs if c not in defined}
     new_undef = undef - baseline_undef

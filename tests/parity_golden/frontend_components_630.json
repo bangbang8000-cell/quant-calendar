@@ -538,6 +538,7 @@
       "statusFilter",
       "stock-list",
       "stock-pool-body",
+      "stock-pool-wide",
       "text-base-semibold",
       "text-semibold-primary",
       "text-sm",
@@ -638,8 +639,8 @@
       "toggleManualSelection",
       "viewLabel"
     ],
-    "template_len": 18112,
-    "template_sha": "ad3179184b77f20d"
+    "template_len": 18128,
+    "template_sha": "fa6ceb953c562a42"
   },
   "ChangePasswordDialog": {
     "classes": [],
@@ -3080,6 +3081,7 @@
       "stat-value-36",
       "stats.last_status",
       "stats.success)",
+      "stock-pool-wide",
       "strategy-count",
       "strategy-header",
       "strategy-item",
@@ -3275,8 +3277,8 @@
       "todayText",
       "tradingStatus"
     ],
-    "template_len": 65949,
-    "template_sha": "611e181e7851b9a4"
+    "template_len": 66015,
+    "template_sha": "8f22a75aaf157199"
   },
   "StrategyBoard": {
     "classes": [
