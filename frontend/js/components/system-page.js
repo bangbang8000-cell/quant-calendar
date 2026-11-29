@@ -425,6 +425,15 @@
         arr.splice(vi, 0, moved);
         if (state.saveAiVendors) state.saveAiVendors();
       }
+      // v7.26: 抽屉内删除厂商 — 确认删除成功后关闭抽屉 (取消则保持打开)
+      async function deleteDrawerVendor() {
+        const v = aiDrawerVendor.value;
+        if (!v) return;
+        const key = v.vendor_key;
+        await state.removeVendor(v);
+        const still = ((state.aiVendors && state.aiVendors.value) || []).some(x => x.vendor_key === key);
+        if (!still) aiDrawerOpen.value = false;
+      }
       // v3.18.2 (UI 优化): 模型总调用数 / 趋势峰值 (用于占比与峰值标注)
       const aiTotal = Vue.computed(() => aiModelRank.value.reduce((s, r) => s + r.count, 0) || 1);
       const aiDayPeak = Vue.computed(() => aiDayTrend.value.reduce((m, d) => Math.max(m, d.count), 0) || 0);
@@ -478,7 +487,7 @@
         aiModelRank, aiModelMax, aiDayTrend, aiDayMax, todayAiCalls, lastAiCallDay,
         // v7.26 (FR-15): AI 总览表 / 抽屉 / 拖拽顺位
         aiDrawerOpen, aiDrawerKey, aiDrawerVendor, openAiDrawer,
-        aiVendorEnabled, aiVendorCalls, aiDragStart, aiDrop,
+        aiVendorEnabled, aiVendorCalls, aiDragStart, aiDrop, deleteDrawerVendor,
         aiTotal, aiDayPeak,
         setAnalyticsDays,
         viewIcon,

@@ -422,7 +422,7 @@ window.__quantModules.systemPage.part1 = `
                     <!-- AI 模型管理 (v3.14 厂商化: 以厂商为主配置卡, 卡内配 API 后管理多个模型名) -->
                     <div class="card mt-4">
                         <div class="card-title"><qc-icon name="bot" :size="14" /> AI 模型管理</div>
-                        <p class="text-sm-secondary-m0-16">以厂商为主配置卡，卡内配置 API（地址+密钥+超时）后选择多个模型名；按数组顺序（厂商 → 模型）串行调用，首个可用模型返回结果。</p>
+                        <p class="text-sm-secondary-m0-16">按数组顺序（厂商 → 模型）串行调用，首个可用模型返回结果；拖拽表格调整降级顺序，点「编辑」在抽屉中配置密钥与模型。</p>
                         <div class="flex-gap-8-mb16-wrap">
                             <el-button size="small" type="primary" @click="loadAiVendors"><qc-icon name="refresh" :size="14" /> 刷新</el-button>
                             <el-button size="small" type="primary" @click="testAllVendorModels" :loading="testingAllModels"><qc-icon name="flask-conical" :size="14" /> 探测全部</el-button>
@@ -471,7 +471,7 @@ window.__quantModules.systemPage.part1 = `
                         </div>
 
                         <!-- 编辑抽屉: 密钥掩码输入 + 模型启停; 保存分组化 (仅写 AI 配置) -->
-                        <el-drawer v-model="aiDrawerOpen" :title="aiDrawerVendor ? ('编辑厂商 · ' + aiDrawerVendor.name) : '编辑厂商'" size="420px">
+                        <el-drawer v-model="aiDrawerOpen" :title="aiDrawerVendor ? ('编辑厂商 · ' + aiDrawerVendor.name) : '编辑厂商'" size="480px">
                             <div v-if="aiDrawerVendor">
                                 <el-form label-width="82px" size="small">
                                     <el-form-item label="厂商名"><el-input v-model="aiDrawerVendor.name" :disabled="aiDrawerVendor.locked" /></el-form-item>
@@ -481,6 +481,8 @@ window.__quantModules.systemPage.part1 = `
                                             <el-option label="CodingPlan" value="CodingPlan" /><el-option label="自定义" value="自定义" />
                                         </el-select>
                                     </el-form-item>
+                                    <el-form-item label="套餐档位"><el-input class="w-220" v-model="aiDrawerVendor.tier" placeholder="CodingPlan: Lite/Pro" /></el-form-item>
+                                    <el-form-item label="官网"><el-input v-model="aiDrawerVendor.website" placeholder="https://..." /></el-form-item>
                                     <el-form-item label="Base URL"><el-input v-model="aiDrawerVendor.base_url" placeholder="https://.../v1" /></el-form-item>
                                     <el-form-item label="API Key">
                                         <div class="key-field-row">
@@ -492,12 +494,21 @@ window.__quantModules.systemPage.part1 = `
                                         </div>
                                     </el-form-item>
                                     <el-form-item label="超时(秒)"><el-input-number v-model="aiDrawerVendor.timeout" :min="10" :max="300" /></el-form-item>
-                                    <el-form-item label="模型">
+                                    <el-form-item label="模型列表">
                                         <div class="w-100">
-                                            <div class="model-row" v-for="(m, mi) in aiDrawerVendor.models" :key="mi">
+                                            <div class="model-row" v-for="(m, mi) in (aiDrawerVendor.models || [])" :key="aiDrawerVendor.vendor_key + '-' + mi">
                                                 <span class="model-index">{{ mi + 1 }}</span>
                                                 <el-switch v-model="m.enabled" size="small" />
-                                                <span class="ml-6">{{ m.name }}</span>
+                                                <el-input class="w-220" v-model="m.name" :disabled="m.locked" size="small" placeholder="模型名" />
+                                                <span class="text-sm-ellipsis" v-if="m.testResult !== undefined" :class="m.testResult.success ? 'qc-text-success' : 'qc-text-error'">
+                                                    <qc-icon :name="m.testResult.success ? 'check' : 'x'" :size="13" /> {{ m.testResult.message }}
+                                                </span>
+                                                <el-button size="small" type="primary" :loading="m._testing" @click="testVendorModel(aiDrawerVendor, m)"><qc-icon name="flask-conical" :size="14" /> 测试</el-button>
+                                                <el-button v-if="!m.locked" size="small" type="danger" @click="removeVendorModel(aiDrawerVendor, mi)"><qc-icon name="x" :size="14" /></el-button>
+                                            </div>
+                                            <div class="flex-gap-8-mt8">
+                                                <el-button size="small" @click="addVendorModel(aiDrawerVendor)"><qc-icon name="plus" :size="14" /> 添加模型</el-button>
+                                                <el-button size="small" :loading="aiDrawerVendor._fetching" @click="fetchVendorModels(aiDrawerVendor)"><qc-icon name="radio-tower" :size="14" /> 获取模型列表</el-button>
                                             </div>
                                         </div>
                                     </el-form-item>
@@ -505,63 +516,13 @@ window.__quantModules.systemPage.part1 = `
                                 <div class="flex-c-gap-8">
                                     <el-button size="small" @click="toggleVendorEdit(aiDrawerVendor)">{{ aiDrawerVendor._editing ? '锁定密钥' : '解锁密钥' }}</el-button>
                                     <el-button size="small" type="primary" :loading="savingAiModels" @click="saveAiVendors">保存</el-button>
+                                    <el-button v-if="!aiDrawerVendor.locked" size="small" type="danger" @click="deleteDrawerVendor()">删除厂商</el-button>
                                 </div>
                             </div>
                         </el-drawer>
 
                         <qc-state-panel v-if="aiModelsError" type="error" :title="aiModelsError" :desc="t('state.descAiModels')" @retry="loadAiVendors"></qc-state-panel>
-                        <div class="text-center-tertiary-pad20" v-if="!aiModelsError && aiVendors.length===0">加载中...</div>
-                        <div v-if="!aiModelsError && aiVendors.length>0">
-                        <div v-for="(v,vi) in aiVendors" :key="v.vendor_key" class="card mb-12">
-                            <div class="card-title flex-between-wrap-gap6">
-                                <span class="flex-c-gap-6-wrap">
-                                    {{ v.name }}
-                                    <el-tag size="small" :type="v.kind==='CodingPlan' ? 'warning' : v.kind==='国外' ? 'info' : v.kind==='国内' ? 'success' : 'primary'">{{ v.kind }}</el-tag>
-                                    <el-tag v-if="v.tier" size="small" type="warning">套餐: {{ v.tier }}</el-tag>
-                                    <span class="text-sm-tertiary" v-if="v.locked"><qc-icon name="lock" :size="12" /></span>
-                                    <a class="text-sm-link" v-if="v.website" :href="v.website" target="_blank" rel="noopener">官网 ↗</a>
-                                </span>
-                                <el-button size="small" type="danger" @click="removeVendor(v)"><qc-icon name="x" :size="14" /> 删除厂商</el-button>
-                            </div>
-                            <el-form class="mt-2" label-width="90px" size="small">
-                                <el-form-item label="厂商名"><el-input v-model="v.name" :disabled="v.locked" placeholder="厂商显示名"/></el-form-item>
-                                <el-form-item label="类型">
-                                    <el-select class="w-select-md" v-model="v.kind" :disabled="v.locked" size="small">
-                                        <el-option label="国内" value="国内"/><el-option label="国外" value="国外"/>
-                                        <el-option label="CodingPlan" value="CodingPlan"/><el-option label="自定义" value="自定义"/>
-                                    </el-select>
-                                </el-form-item>
-                                <el-form-item label="套餐档位"><el-input class="w-220" v-model="v.tier" :disabled="v.locked" placeholder="CodingPlan: Lite/Pro"/></el-form-item>
-                                <el-form-item label="Base URL"><el-input v-model="v.base_url" placeholder="https://.../v1"/></el-form-item>
-                                <el-form-item label="API Key">
-                                    <!-- 6.3.5 (BUG-FIX): ① 解锁按钮/眼睛移出 #suffix —— 禁用输入框的 suffix 在 EP 2.14.5 下 pointer-events:none, 放里面点不动;
-                                         ② 输入框取值补 v._revealed —— 原先只认 _editing, 眼睛验密成功后仍显示掩码 (查看密钥无效) -->
-                                    <div class="key-field-row">
-                                        <el-input :model-value="(v._editing || v._revealed) ? v.api_key : v._masked" :disabled="!v._editing" @update:model-value="val => { if (v._editing) { v.api_key = val; } else { v._masked = val; } }" placeholder="厂商级密钥，卡内模型共用"></el-input>
-                                        <el-button size="small" :type="v._editing ? 'warning' : 'primary'" plain @click="toggleVendorEdit(v)"><qc-icon name="lock" :size="14" /> {{ v._editing ? '锁定' : '编辑密钥' }}</el-button>
-                                        <span class="key-reveal-toggle" :title="v._revealed ? '收起（重新掩码）' : '查看完整密钥（需密码）'" @click="toggleVendorKeyReveal(v)" v-html="sanitizeHtml(viewIcon(v._revealed))"></span>
-                                    </div>
-                                </el-form-item>
-                                <el-form-item label="超时(秒)"><el-input-number v-model="v.timeout" :min="10" :max="300" size="small"/></el-form-item>
-                                <el-form-item label="模型列表">
-                                    <div class="w-100">
-                                        <div class="model-row" v-for="(m,mi) in v.models" :key="vi + '-' + mi">
-                                            <span class="model-index">{{ mi+1 }}</span>
-                                            <el-switch v-model="m.enabled" size="small"/>
-                                            <el-input class="w-220" v-model="m.name" :disabled="m.locked" size="small" placeholder="模型名"/>
-                                            <span class="text-sm-ellipsis" v-if="m.testResult!==undefined" :class="m.testResult.success?'qc-text-success':'qc-text-error'"><qc-icon :name="m.testResult.success ? 'check' : 'x'" :size="13" /> {{ m.testResult.message }}</span>
-                                            <el-button size="small" type="primary" :loading="m._testing" @click="testVendorModel(v,m)"><qc-icon name="flask-conical" :size="14" /> 测试</el-button>
-                                            <el-button v-if="!m.locked" size="small" type="danger" @click="removeVendorModel(v,mi)"><qc-icon name="x" :size="14" /></el-button>
-                                        </div>
-                                        <div class="flex-gap-8-mt8">
-                                            <el-button size="small" @click="addVendorModel(v)"><qc-icon name="plus" :size="14" /> 添加模型</el-button>
-                                            <el-button size="small" :loading="v._fetching" @click="fetchVendorModels(v)"><qc-icon name="radio-tower" :size="14" /> 获取模型列表</el-button>
-                                        </div>
-                                    </div>
-                                </el-form-item>
-                            </el-form>
-                        </div>
-                        </div>
+                        <div class="text-center-tertiary-pad20" v-if="!aiModelsError && aiVendors.length===0">暂无厂商，点击「新增厂商」开始配置</div>
                     </div>
                     </div>
 
