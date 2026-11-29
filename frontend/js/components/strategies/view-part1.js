@@ -167,6 +167,7 @@ window.__quantModules.strategiesPage.part1 = `
                         <!-- V6.9.3 (F1): 启用共识徽章/进度条/价格列, 移除冗余「N 策略」extra -->
                         <!-- v7.18 (FR-1101 个股列表统一): 图标收口组件内建 row-ops, 补齐 K线图标/键盘可达/i18n/copy-code -->
                         <qc-stock-list
+                          class="stock-pool-wide"
                           :items="filteredConsensusRank.slice(0, 5)"
                           empty-text="暂无共识数据"
                           show-rank

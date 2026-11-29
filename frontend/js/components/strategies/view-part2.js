@@ -57,7 +57,7 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                         <!-- V6.9.3 (F1.4): 统一 StockList 组件 (虚拟滚动 + 共识徽章/进度条/价格列) -->
                         <!-- v7.18 (FR-1101 个股列表统一): 图标收口组件内建 row-ops, title 走 i18n -->
                         <qc-stock-list
-                          class="h-calc-240"
+                          class="h-calc-240 stock-pool-wide"
                           :items="filteredConsensusRank"
                           :virtual="true"
                           empty-text="暂无共识数据"
