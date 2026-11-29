@@ -265,6 +265,7 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                         saveAiConfig, testAiApi, exportConfig, importConfig,
                         saveAllConfig, resetAllConfig, testTushareConnection, checkTushareConnection,
                         syncStockData, loadTushareConfig, loadDatasourceConfig, saveDatasourceConfig, testDatasource, toggleDatasourceKeyReveal,
+                        datasourceTestResults, datasourceTestingAll, testAllDatasources, datasourceName, DATASOURCE_PRIORITY,
                         toggleDatasourceEdit,
                         loadFeishuConfig, loadAiConfig, loadUserConfig, loadSystemStatus, loadDashboardData,
                         overviewError, feishuConfigError } = __systemDomain;
