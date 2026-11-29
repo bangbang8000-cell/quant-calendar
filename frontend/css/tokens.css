@@ -673,6 +673,8 @@ html[data-density="spacious"] {
      列宽不随密度/屏幕拉伸; 股票列表与策略列表/管理页共用同一组令牌。 */
   --qc-stock-strat-col-max: 72px;
   --qc-stock-strat-w: calc(var(--qc-stock-badge-w) + 4px + 2 * var(--qc-stock-strat-col-max) + 4px);
+  /* v7.27 (用户定版 20261129): 股票池宽列表策略格 = 8 个汉字宽 (13px×8 + 左右 padding 8px) */
+  --qc-stock-strat-col-wide: 112px;
   --qc-stock-icon: 16px;     /* 行内图标尺寸 */
   --qc-stock-tag-font: var(--qc-font-size-xs);  /* 策略 tag 12px */
 }

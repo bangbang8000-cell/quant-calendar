@@ -107,7 +107,7 @@
                                 <!-- v7.18 (FR-1101 个股列表统一): 图标收口组件内建 row-ops — 收藏/AI/K线/手动勾选
                                      位置·顺序·热区·a11y·i18n 单一来源, 与策略概览/共识榜一致 -->
                                 <qc-stock-list
-                                  class="h-calc-250"
+                                  class="h-calc-250 stock-pool-wide"
                                   :items="stockPool"
                                   :virtual="true"
                                   :copy-code="true"

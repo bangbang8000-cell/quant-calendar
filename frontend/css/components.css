@@ -775,6 +775,37 @@
 }
 .qc-stock-tag.is-more { background: var(--qc-primary-100); color: var(--qc-primary-800); font-weight: var(--qc-font-weight-medium); }
 .qc-stock-tag.is-count { background: var(--qc-primary-100); color: var(--qc-primary-800); font-weight: var(--qc-font-weight-semibold); }
+
+/* v7.27 (用户定版 20261129): 股票池列表专用宽态 ——
+   ① 名称 / 「N 策略」计数 / 2×2 策略网格三区间距加大 (行内 gap 8px, 计数与网格 10px);
+   ② 策略格宽 = 8 个汉字 (--qc-stock-strat-col-wide), 策略名水平垂直居中, 超长省略;
+   ③ 网格纵向 gap 6→8, 横向 4→8。 */
+.qc-stock-list.stock-pool-wide .qc-stock-row {
+  grid-template-columns: 16px var(--qc-stock-info-w) minmax(0, auto) minmax(var(--qc-stock-ops-w), 1fr);
+  gap: var(--qc-space-2);
+}
+.qc-stock-list.stock-pool-wide .qc-stock-tags { gap: 10px; }
+.qc-stock-list.stock-pool-wide .qc-strat-grid {
+  flex: 0 0 auto;
+  grid-template-columns: repeat(2, var(--qc-stock-strat-col-wide));
+  column-gap: 8px;
+  row-gap: 8px;
+}
+.qc-stock-list.stock-pool-wide .qc-strat-grid .qc-stock-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+/* 窄屏兜底：双栏列表不足 560px 时退回弹性两列, 避免撑破行 (名称仍省略+title 兜底) */
+@media (max-width: 1200px) {
+  .qc-stock-list.stock-pool-wide .qc-strat-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    flex: 1 1 auto;
+  }
+}
 /* V6.9.3 (F1): 共识度徽章 + 迷你进度条 + 价格列 */
 .qc-stock-badge {
   font-size: var(--qc-font-size-xs);

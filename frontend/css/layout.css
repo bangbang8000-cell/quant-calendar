@@ -662,6 +662,11 @@
   gap: 0 var(--qc-space-1);
   align-items: stretch;
 }
+/* v7.27: 股票池宽列表 (8 字策略格) 需要中栏至少 560px；窄屏仍按 35% 弹性收缩 */
+.detail-split:has(.stock-pool-wide) { --split-w: max(35%, 560px); }
+@media (max-width: 1200px) {
+  .detail-split:has(.stock-pool-wide) { --split-w: 35%; }
+}
 .detail-split-list {
   min-width: 0;
   display: flex;
