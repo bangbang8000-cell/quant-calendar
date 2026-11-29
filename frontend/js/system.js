@@ -472,7 +472,7 @@ async function saveDatasourceConfig() {
 // v7.26 (FR-15): 数据源统一表 — 一键全测 (按优先级), 失败原因可展开
 const datasourceTestResults = ref({});
 const datasourceTestingAll = ref(false);
-const DATASOURCE_LABELS = { sxsc_tushare: '东财', tushare: 'Tushare', akshare: 'AkShare', fuyao: 'Fuyao' };
+const DATASOURCE_LABELS = { sxsc_tushare: '山西证券', tushare: 'Tushare', akshare: 'AkShare', fuyao: 'Fuyao' };
 const DATASOURCE_PRIORITY = ['sxsc_tushare', 'tushare', 'akshare', 'fuyao'];
 function datasourceName(src) { return DATASOURCE_LABELS[src] || src; }
 async function testAllDatasources() {

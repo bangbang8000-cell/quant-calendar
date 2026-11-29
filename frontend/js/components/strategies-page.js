@@ -31,7 +31,7 @@
         return m;
       });
 
-      const HEALTH_NAMES = { 'sxsc_tushare': '东财', 'tushare': 'Tushare', 'akshare': 'AkShare' };
+      const HEALTH_NAMES = { 'sxsc_tushare': '山西证券', 'tushare': 'Tushare', 'akshare': 'AkShare' };
       function healthName(name) { return HEALTH_NAMES[name] || name; }
 
       // 今日日期 + 交易状态

@@ -358,7 +358,7 @@
       }
 
       // v3.17.5: 数据健康度 (自策略总览移入) — 各源成功率/degraded/延迟/新鲜度
-      const HEALTH_NAMES = { 'sxsc_tushare': '东财', 'tushare': 'Tushare', 'akshare': 'AkShare' };
+      const HEALTH_NAMES = { 'sxsc_tushare': '山西证券', 'tushare': 'Tushare', 'akshare': 'AkShare' };
       function healthName(name) { return HEALTH_NAMES[name] || name; }
       const healthRows = computed(() => (state.healthMetrics?.value || []).map(s => ({
         name: healthName(s.name), source: s.name,
