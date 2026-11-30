@@ -77,6 +77,7 @@ python3 -m pytest tests/test_ai_evaluator.py tests/test_ai_mock.py tests/test_ev
 python3 -m pytest tests/test_scheduler.py tests/test_file_watch.py tests/test_market_review_activation.py \
   tests/test_v492_day_view_fix.py tests/test_v492_daily_execution.py tests/test_reliability_atomic.py \
   tests/test_reliability_faults.py tests/test_metrics.py tests/test_holdings_concurrency.py \
+  tests/test_v727_strategy_tasks.py \
   --cov=scheduler --cov-report=term --cov-fail-under=30 -m "not e2e"
 
 # 16. 数据源门禁第二处 >=60% —— 同样必须含 Fuyao 测试（否则 52.33%）
