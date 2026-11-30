@@ -22,6 +22,14 @@ _HISTORY_MAX = 5000  # 最多保留 5000 条记录
 
 class SchedulerAlertsMixin:
     """V5.0.9 (T-5.0.92): Scheduler 拆分 Mixin (_alerts)"""
+    def _alert_bell(self, title: str, content: str = "") -> bool:
+        """v7.27 (FR-7): 写入通知铃铛面板(系统级投递日志), best-effort 不阻断任务。"""
+        try:
+            from events import log_system_notice
+            return bool(log_system_notice(title, content, ok=False))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("通知铃铛写入失败 (忽略): %s", e)
+            return False
     @staticmethod
     def _read_feishu_webhook() -> str:
         """读取飞书 Webhook (data/feishu_config.json), 未配置/读取失败返回空串"""

@@ -37,24 +37,38 @@ def _last_strategy_error(date: str) -> str:
 
 @router.get('/status/{date}')
 async def view_status(date: str):
-    """v7.24 FR-5: 日历空态三分类 —— 非交易日 / 尚未生成 / 生成失败。"""
+    """v7.24 FR-5 / v7.27 FR-5: 日历状态五分类 —— 非交易日 / 正常 / 继承 / 待生成 / 失败。"""
     trading = True
     try:
         from stock_calendar import is_trade_date_str
         trading = bool(is_trade_date_str(date))
     except Exception as e:  # noqa: BLE001 — 日历不可用时按交易日保守处理
         logger.info('交易日判断失败: %s', e)
-    total = 0
+    view = {}
     try:
-        total = int((views_aggregator.get_day_view(date) or {}).get('total') or 0)
+        view = views_aggregator.get_day_view(date) or {}
     except Exception:
-        total = 0
+        view = {}
+    total = int(view.get('total') or 0)
+    has_own = bool(view.get('has_own_data', views_aggregator.has_own_data(date)))
+    inherited = bool(view.get('data_inherited'))
+    inherited_from = view.get('inherited_from')
+    can_generate = False
     if not trading:
         status, reason = 'non_trading_day', '所选日期为非交易日'
+    elif has_own:
+        status, reason = 'ok', ''
+        if total <= 0:
+            status, reason = 'failed', '当日持仓文件存在但内容为空'
+    elif inherited:
+        status = 'inherited'
+        reason = '当日持仓尚未生成，当前沿用 %s 持仓' % (inherited_from or '上一交易日')
+        can_generate = True
     elif total > 0:
         status, reason = 'ok', ''
     else:
-        status, reason = 'not_generated', '尚未生成该交易日持仓'
+        status, reason = 'not_generated', '当日持仓尚未生成'
+        can_generate = True
         err = _last_strategy_error(date)
         if err:
             status, reason = 'failed', err
@@ -66,26 +80,57 @@ async def view_status(date: str):
         'total': total,
         'status': status,
         'reason': reason,
-        'can_generate': trading and total == 0,
+        'can_generate': can_generate,
+        'has_own_data': has_own,
+        'data_inherited': inherited,
+        'inherited_from': inherited_from,
+        'backfilled': bool(view.get('backfilled')),
     }
 
 
 @router.post('/generate-today')
 async def generate_today_holdings(_: Dict = Depends(get_non_guest_user)):
-    """v7.24 FR-5: 立即生成今日持仓（后台执行，避免阻塞请求）。"""
+    """v7.24 FR-5 / v7.27 FR-5: 立即生成**今日**持仓（后台执行，避免阻塞请求）。
+
+    - 今日已有自有持仓 → mode=noop
+    - 缺失/继承日     → mode=backfill（signal=上一交易日, target=今日）
+    - 非交易日         → mode=skipped
+    """
+    from timeutil import cst_today
+    from stock_calendar import is_trade_date_str, prev_trade_date_str
+    today = cst_today()
+    try:
+        trading = bool(is_trade_date_str(today))
+    except Exception:
+        trading = True
+    if not trading:
+        return {'success': True, 'accepted': False, 'mode': 'skipped',
+                'signal_date': None, 'target_date': today,
+                'message': '今日为非交易日，无需生成持仓'}
+    try:
+        has_own = views_aggregator.has_own_data(today)
+    except Exception:
+        has_own = False
+    signal = prev_trade_date_str(today)
+    if has_own:
+        return {'success': True, 'accepted': True, 'mode': 'noop',
+                'signal_date': signal, 'target_date': today,
+                'message': '今日持仓已存在，无需重复生成'}
+
     def _run():
         try:
             from scheduler import run_strategy_once
             from data_parser import parser as _parser
-            run_strategy_once()
+            run_strategy_once(mode='backfill', signal_date=signal, target_date=today)
             _parser.reload()
             views_aggregator.reload()
         except Exception as e:  # noqa: BLE001
             logger.exception('立即生成今日持仓失败: %s', e)
 
     threading.Thread(target=_run, daemon=True, name='qc-generate-today').start()
-    return {'success': True, 'accepted': True,
-            'message': '已开始生成今日持仓，请稍后刷新'}
+    return {'success': True, 'accepted': True, 'mode': 'backfill',
+            'signal_date': signal, 'target_date': today,
+            'message': '已按上一交易日收盘开始补生成今日持仓，请稍后刷新'}
 
 
 def _stocks_to_csv(stocks, view_type, date):

@@ -297,6 +297,8 @@ export default {
           <div v-else class="qc-bell-list">
             <div v-for="(n, i) in notifItems" :key="n.id || i" class="qc-bell-item" :class="{ 'is-fail': n.ok === 0 }">
               <div class="qc-bell-item-title">{{ n.title || n.event_type || '事件' }}</div>
+              <!-- v7.27 (FR-7): 系统级通知(夜间0行/补齐失败)展示正文 -->
+              <div v-if="n.channel === 'system' && n.error" class="qc-bell-item-meta">{{ n.error }}</div>
               <div class="qc-bell-item-meta">{{ n.channel || '' }}<span v-if="n.recipient"> · {{ n.recipient }}</span><span class="qc-bell-item-time">{{ n.created_at || '' }}</span></div>
             </div>
           </div>

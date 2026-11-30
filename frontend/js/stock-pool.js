@@ -11,7 +11,7 @@
     create(deps) {
       const { ref, computed, watch } = Vue;
       const { consensus, currentPage, currentSubPage, dashboardData, searchKeyword,
-               statusFilter, strategyFilter, strategyFilterCounts } = deps;
+               statusFilter, strategyFilter, strategyFilterCounts, viewInherited } = deps;
 
 // ===== 股票池 =====
 // 策略过滤函数（复用，兼容 strategies 和 strategy_names 字段）
@@ -29,11 +29,14 @@ function applyStrategyFilter(stocks) {
 }
 const statusCounts = computed(() => {
     const filtered = applyStrategyFilter(consensus.value || []);
+    // v7.27 (FR-6): 继承/缺失日 — 新入池不可计算, 前端显示「待生成」而非误导性的 0
+    const pending = !!(viewInherited && viewInherited.value && viewInherited.value.inherited);
     return {
         all: filtered.length,
         newCount: filtered.filter(s => s.status === 'new').length,
         current: filtered.filter(s => s.status === 'current').length,
         out: filtered.filter(s => s.status === 'out').length,
+        pending: pending,
     };
 });
 const stockPool = computed(() => {

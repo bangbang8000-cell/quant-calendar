@@ -132,16 +132,19 @@
                 <span v-else>Overlay 契约不变：矩阵只承载仓位系数，不产持仓、不进日历。</span>
               </div>
               <el-table :data="matrixRows" size="mini" border class="qc711-matrix-table">
-                <el-table-column label="标的" width="140" fixed="left">
+                <el-table-column label="标的" width="168" fixed="left">
                   <template #default="p">
-                    <span class="qc711-sym">{{ p.row.symbol }}</span>
-                    <span class="qc711-dim" v-if="p.row.name"> {{ p.row.name }}</span>
+                    <!-- v7.27 FR-1: 代码 + 名称同行（nowrap + 名称省略号 + title 全名），避免竖排折行 -->
+                    <div class="qc711-sym-cell">
+                      <span class="qc711-sym">{{ p.row.symbol }}</span>
+                      <span class="qc711-dim qc711-name" v-if="p.row.name" :title="p.row.name">{{ p.row.name }}</span>
+                    </div>
                     <div v-if="p.row.error" class="qc711-matrix-err">{{ p.row.error }}</div>
                   </template>
                 </el-table-column>
                 <el-table-column v-for="st in matrix.strategies" :key="st.id"
                                  :prop="'signals.' + st.id" :label="st.name"
-                                 min-width="68" align="center">
+                                 min-width="62" align="center">
                   <!-- v7.19 (T3.4): 表头横排简称 + hover 全名（全称会让 8 列一起换行/撑爆） -->
                   <template #header>
                     <span class="qc711-matrix-th" :title="st.name">{{ shortStrategyName(st.name) }}</span>
@@ -154,7 +157,7 @@
                     <span v-else class="qc711-dim">—</span>
                   </template>
                 </el-table-column>
-                <el-table-column label="平均仓位" width="84" align="center">
+                <el-table-column label="平均仓位" width="76" align="center">
                   <template #default="p">{{ S.pct(p.row.avg_exposure, 0) }}</template>
                 </el-table-column>
               </el-table>

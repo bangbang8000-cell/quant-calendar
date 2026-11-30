@@ -105,6 +105,7 @@
                     getLoadDashboardData, getLastRefreshTime, getFetchPoolSignals,
                 });
                 const { loading, loadingView, viewCache, dates, selectedDate, lastLoadTime, consensus, viewNote,
+                        viewInherited,
                         loadDates, refreshCalendarData, exportCSV, loadConsensusData, loadDashboardCached, consensusError,
                         calEmptyStatus, calGenerating, generateTodayHoldings } = __data;
                 // v3.17.11.1: 行情/指数详情/评分动画/触摸手势域 (js/app-logic/market.js)
@@ -184,7 +185,7 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
 
                 // ===== v3.11(11.3): 股票池域 — 逻辑移至 js/stock-pool.js 模块 =====
                 const __stockPoolDomain = (window.__quantModules && window.__quantModules['stock-pool'])
-                    ? window.__quantModules['stock-pool'].create({ consensus, currentPage, currentSubPage, dashboardData, searchKeyword, statusFilter, strategyFilter, strategyFilterCounts })
+                    ? window.__quantModules['stock-pool'].create({ consensus, currentPage, currentSubPage, dashboardData, searchKeyword, statusFilter, strategyFilter, strategyFilterCounts, viewInherited })
                     : {};
                 const { applyStrategyFilter, statusCounts, stockPool, strategyDistribution, strategyPreviewCount,
                         saveStrategyFilter, filteredConsensusRank, currentPoolSize, filteredStrategyCounts,
@@ -354,6 +355,7 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                     t, locale, changeLanguage,
                     currentPageName, currentSubName, subPageNames, searchQuery, searchStocks, onSearchSelect,
                     selectedDate, onDateChange, disabledDate, refreshCalendarData, exportCSV, viewNote,
+                    viewInherited,
                     calEmptyStatus, calGenerating, generateTodayHoldings,
                     loading, lastLoadTime, resetSetupWizard, showChangePassword,
                     themes, currentTheme, changeTheme, changeThemeMode, changeThemeHue, handleLogout,

@@ -21,6 +21,9 @@
       // 6.3.1 (T-6.3.1.3): 共识/视图取数失败标志 (loadConsensusData 主备接口均失败时置 true)
       const consensusError = ref(false);
       const viewNote = ref('');  // V4.9.4: 日视图对比基准/沿用持仓提示(来自 /api/view note 字段)
+      // v7.27 (FR-6): 当日视图来源标记 — { inherited, from, backfilled }
+      // 继承/缺失日不显示裸 0「新入池」, 改为「待生成」并提供一键补生成。
+      const viewInherited = ref(null);
       // v7.24 FR-5: 日历空态三分类（非交易日 / 尚未生成 / 生成失败）
       const calEmptyStatus = ref(null);
       const calGenerating = ref(false);
@@ -135,16 +138,25 @@
         const reqKey = (qcCache && typeof __core11.makeCacheKey === 'function')
           ? __core11.makeCacheKey('GET', `/api/view/${currentView.value}/${selectedDate.value}`, { status: 'all' })
           : null;
-        const applyStocks = (stocks, note) => {
+        const applyStocks = (stocks, note, meta) => {
           consensus.value = stocks;
           viewNote.value = note || '';
-          viewCache.set(cacheKey, { stocks, note: note || '' });
+          viewInherited.value = meta || null;
+          viewCache.set(cacheKey, { stocks, note: note || '', meta: (meta || null) });
           if (!stocks.length) probeCalendarEmptyStatus();
           else calEmptyStatus.value = null;
         };
+        // v7.27 (FR-6): 视图来源标记 — 继承日/补齐日由后端 provenance 字段下发
+        const _metaOf = (data) => ({
+          inherited: !!(data && data.data_inherited),
+          from: (data && data.inherited_from) || '',
+          backfilled: !!(data && data.backfilled)
+        });
         // V4.9.4: 应用完整视图数据(含 note 提示), 供主请求/缓存命中/后台静默刷新共用
         const applyViewData = (data) => {
-          applyStocks((data && data.stocks) || [], (data && data.note) || '');
+          if (!data) return;
+          const meta = (data.meta !== undefined) ? data.meta : _metaOf(data);
+          applyStocks(data.stocks || [], data.note || '', meta);
         };
         // 客户端缓存命中 → 直接渲染不闪烁，再后台静默刷新（有变才提示）
         if (viewCache.has(cacheKey)) {
@@ -168,8 +180,9 @@
           const res = await fetch(viewUrl);
           const data = await res.json();
           const stocks = data.stocks || [];
-          applyStocks(stocks, data.note || '');
-          if (qcCache && reqKey) qcCache.set(reqKey, { stocks, note: data.note || '' });  // 写入请求级 TTL 缓存
+          const meta = _metaOf(data);
+          applyStocks(stocks, data.note || '', meta);
+          if (qcCache && reqKey) qcCache.set(reqKey, { stocks, note: data.note || '', meta });  // 写入请求级 TTL 缓存
         } catch (e) {
           // 降级到旧API
           try {
@@ -182,6 +195,7 @@
               status: 'unknown'
             }));
             viewNote.value = '数据来自降级接口, 入池/出池状态未知, 仅供参考';
+            viewInherited.value = null;
           } catch (e2) {
             consensusError.value = true;
             ElementPlus.ElMessage.error('数据加载失败');
@@ -219,6 +233,7 @@
 
       return {
         loading, loadingView, viewCache, dates, selectedDate, lastLoadTime, consensus, viewNote, consensusError,
+        viewInherited,
         calEmptyStatus, calGenerating, generateTodayHoldings,
         loadDates, refreshCalendarData, exportCSV, loadConsensusData, loadDashboardCached,
       };

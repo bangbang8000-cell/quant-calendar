@@ -5,6 +5,7 @@
 支持：日视图、周视图、月视图、年视图
 """
 import logging
+import os
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 from data_parser import STRATEGY_CONFIG
@@ -20,6 +21,9 @@ class ViewsAggregator:
         self.data_file = data_file
         self.daily_data = {}  # date -> stocks
         self.all_dates = []
+        # v7.27 (FR-5): 真实持仓日期集合（parser.date_list，含引擎 overlay）——
+        # 继承判定改为来源判定，不再用"当日集合 == 上一交易日集合"猜测。
+        self.real_dates = set()
         self._cache = {}  # 视图结果缓存: key="view_date" → result dict
         # V4.7 (性能): 周期股票集合缓存 — 年/月视图 calculate_status O(N×D) → O(N)
         # key: ("year", 年份) → set | ("month", YYYY-MM) → set
@@ -42,6 +46,7 @@ class ViewsAggregator:
     def _build_from_parser(self, parser):
         """从 parser 构建内部数据结构（供 _load_data 和 reload 共用）"""
         self.all_dates = parser.get_available_dates()
+        self.real_dates = set(getattr(parser, 'date_list', None) or [])
         self.daily_data = {}
 
         for d in self.all_dates:
@@ -240,15 +245,20 @@ class ViewsAggregator:
             pass
         # V4.9.4: 显式暴露"上一交易日"(入池/出池对比基准 = 交易日而非日历昨天, 周末/节假日自动跳过)
         _prev = self.get_prev_trading_date(date)
+        _has_own = self.has_own_data(date)
         _inherited = self.is_inherited_day(date)
+        _missing = (not _has_own) and (not _inherited)
         result = {
             'view': 'day',
             'date': date,
             'total': len(formatted),
             'stocks': formatted,
             'prev_trading_date': _prev,
+            'has_own_data': _has_own,
             'data_inherited': _inherited,
             'inherited_from': _prev if _inherited else None,
+            'data_missing': _missing,
+            'backfilled': self.is_backfilled(date),
         }
         if _prev:
             if _inherited:
@@ -502,16 +512,31 @@ class ViewsAggregator:
         return self.all_dates[idx - 1] if idx > 0 else None
 
     def is_inherited_day(self, date: str) -> bool:
-        """当日持仓是否与上一交易日完全一致(尚未生成当日新持仓矩阵, 新入池/出池均为 0)."""
+        """当日是否"继承"上一交易日持仓（尚未生成当日自有矩阵）。
+
+        v7.27 (FR-5): 改为来源判定 —— 真实持仓日期(real_dates)一律非继承;
+        非真实日期但当日有沿用的股票集合且存在上一交易日 → 继承。
+        修复旧实现"集合恰好与上一日相同就判继承"，把「真实未调仓」误判为继承(new=0)。
+        """
+        if date in self.real_dates:
+            return False
         prev = self.get_prev_trading_date(date)
         if not prev:
             return False
+        return bool(self.daily_data.get(date))
 
-        def _codes(d):
-            return {s.get('stock') or s.get('code') for s in self.daily_data.get(d, [])}
+    def has_own_data(self, date: str) -> bool:
+        """当日是否存在真实持仓文件（parser.date_list，含引擎 overlay）。"""
+        return date in self.real_dates
 
-        c, p = _codes(date), _codes(prev)
-        return bool(c) and c == p
+    def is_backfilled(self, date: str) -> bool:
+        """v7.27 (FR-4): 当日持仓是否由开盘前补齐生成（holdings/{date}/.backfilled 标记）。"""
+        try:
+            import paths
+            marker = os.path.join(paths.DATA_DIR, 'holdings', str(date)[:10], '.backfilled')
+            return os.path.isfile(marker)
+        except Exception:
+            return False
 
 
 def pool_changes_between(curr_codes, prev_codes):

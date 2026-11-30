@@ -19,15 +19,20 @@ def test_bad_date_returns_as_is():
 def test_governance_writes_effective_date():
     src = (ROOT / 'backend' / 'strategy_governance.py').read_text(encoding='utf-8')
     assert 'def effective_date_for(' in src
-    assert 'out_dir = os.path.join(HOLDINGS_ROOT, effective_date)' in src
-    assert '"signal_date": date' in src
+    # v7.27 (FR-4): 落盘目录改为显式 target（夜间=next_trade_day，补齐=今日）
+    assert 'def run_once_for_target(' in src
+    assert 'out_dir = os.path.join(HOLDINGS_ROOT, target)' in src
+    assert '"signal_date": signal' in src
+    assert 'return run_once_for_target(' in src
 
 
 def test_scheduler_uses_effective_date_and_catchup():
     core = (ROOT / 'backend' / 'scheduler' / '_core.py').read_text(encoding='utf-8')
+    tasks = (ROOT / 'backend' / 'scheduler' / '_strategy_tasks.py').read_text(encoding='utf-8')
     helpers = (ROOT / 'backend' / 'scheduler' / '_helpers.py').read_text(encoding='utf-8')
-    assert 'strategy_catchup_due' in core
-    assert 'count_holdings_rows(effective)' in core
-    assert 'latest_date=effective' in core
+    src = core + tasks
+    assert 'strategy_catchup_due' in src
+    assert 'count_holdings_rows(effective)' in src
+    assert 'latest_date=effective' in src
     assert 'next_trade_date_str(today)' in helpers
     assert 'count_holdings_rows(_sc.next_trade_date_str(today))' in helpers

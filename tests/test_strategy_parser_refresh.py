@@ -13,7 +13,12 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def _scheduler_src():
     # V5.0.9 (T-5.0.92): scheduler.py 拆分为 scheduler/ 子包, 调度逻辑在 _core.py
-    return open(os.path.join(BASE, "backend", "scheduler", "_core.py"), encoding="utf-8").read()
+    # v7.27 (FR-4): 策略任务移至 _strategy_tasks.py (控制 _core 体积), 拼接两文件保持源码断言有效
+    base = os.path.join(BASE, "backend", "scheduler")
+    out = []
+    for fn in ("_strategy_tasks.py", "_core.py"):
+        out.append(open(os.path.join(base, fn), encoding="utf-8").read())
+    return "\n".join(out)
 
 
 def _parser_src():
@@ -31,8 +36,9 @@ def test_strategy_run_refreshes_parser_v482fix():
     # 2) scheduler 提供 _refresh_after_strategy_run (含 parser.reload + views_aggregator.reload)
     assert "_dp_parser.reload()" in s, "_refresh_after_strategy_run 缺 parser.reload()"
     assert "views_aggregator.reload()" in s, "_refresh_after_strategy_run 缺 views_aggregator.reload()"
-    # 3) 调用点: strategy_run_task 先 _refresh_after_strategy_run(today) 再 _record_task_run("strategy_run"
-    idx_refresh = s.find("_refresh_after_strategy_run(today)")
+    # 3) 调用点: strategy_run_task 先 _refresh_after_strategy_run(...) 再 _record_task_run("strategy_run"
+    # v7.27 (FR-4): 刷新以生效日为准 → _refresh_after_strategy_run(effective), 这里只校验调用先后。
+    idx_refresh = s.find("self._refresh_after_strategy_run(")
     idx_record = s.find('_record_task_run("strategy_run"')
     assert idx_refresh >= 0 and idx_record >= 0, "策略任务缺 _refresh_after_strategy_run 或 _record_task_run"
     assert idx_refresh < idx_record, "_refresh_after_strategy_run 应发生在记录任务之前"

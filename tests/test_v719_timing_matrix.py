@@ -24,13 +24,13 @@ def test_matrix_header_short_name_with_tooltip():
     assert "shortStrategyName" in src, "应有策略简称函数"
     assert '<template #header>' in src, "表头应走 #header 插槽以支持简称"
     assert ':title="st.name"' in src, "简称必须带 hover 全名"
-    assert "min-width=\"68\"" in src, "策略列宽保持 68px（文字标签 + 强度档）"
+    assert "min-width=\"62\"" in src, "策略列宽保持 62px（v7.27 FR-1 收窄，给标的列让宽）"
 
 
 def test_matrix_first_column_fixed_and_avoid_fab():
     """首列横向滚动固定 + 右侧 56px 避让悬浮球"""
     src = _read("js/components/overlay-radar.js")
-    assert 'label="标的" width="140" fixed="left"' in src, "标的列应 fixed=left（右滚不丢标的）"
+    assert 'label="标的" width="168" fixed="left"' in src, "标的列应 fixed=left（右滚不丢标的）"
     css = _read("css/components.css")
     assert ".qc711-matrix-card { padding-right: 56px; }" in css, "矩阵卡右侧应留 56px 避让 AI 悬浮球"
     assert "@media (max-width: 1024px)" in css, "窄屏应收回避让（否则内容被挤）"
@@ -71,3 +71,19 @@ def test_matrix_sort_and_filter():
     seg = seg[:1600]   # computed 体较长，切片要够覆盖排序分支
     assert "be - ae" in seg, "应按平均仓位倒序（仓位大的先看）"
     assert "exposure > 0" in seg, "「仅看有信号」应以 exposure>0 判定（持有=有仓位）"
+
+
+def test_v727_matrix_single_line_widths():
+    """v7.27 (FR-1): 标的列加宽到 168、平均仓位收到 76、代码名称同行且不换行。"""
+    src = _read("js/components/overlay-radar.js")
+    assert 'label="平均仓位" width="76"' in src, "平均仓位列应收到 76px"
+    assert 'class="qc711-sym-cell"' in src, "代码 + 名称应包在同行容器内"
+    assert ':title="p.row.name"' in src, "名称超长时须带 title 全名"
+    css = _read("css/components.css")
+    assert ".qc711-matrix-table .cell {" in css, "矩阵单元格应有统一样式"
+    seg = css[css.find(".qc711-matrix-table .cell {"):]
+    seg = seg[:200]
+    assert "white-space: nowrap" in seg, "矩阵单元格必须 nowrap（防止代码/名称折行）"
+    assert ".qc711-sym-cell" in css and ".qc711-name" in css, "同行容器与省略号样式须落地"
+    assert "text-overflow: ellipsis" in css
+

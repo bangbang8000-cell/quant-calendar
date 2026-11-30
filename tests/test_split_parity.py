@@ -304,8 +304,11 @@ SCHED_MIXINS = {
     "_alerts": ("SchedulerAlertsMixin", ["_read_feishu_webhook", "_send_feishu_alert",
                 "_check_disk_alert", "set_webhook"]),
     "_core": ("SchedulerCoreMixin", ["_should_execute_today", "daily_report_task",
-              "_self_heal_aggregator", "strategy_run_task", "data_refresh_task",
+              "_self_heal_aggregator", "data_refresh_task",
               "tushare_pull_task", "health_check_task", "start", "stop"]),
+    # v7.27 (FR-4): 策略任务拆分到独立 Mixin (控制 _core 体积 ≤700 行)
+    "_strategy_tasks": ("SchedulerStrategyTasksMixin", ["strategy_run_task",
+                        "strategy_backfill_task"]),
     "_review": ("SchedulerReviewMixin", ["run_daily_review", "_handle_review_outcome",
                 "_should_retry_review", "review_produced_today"]),
     "_helpers": (None, ["run_strategy_once", "verify_day_ingest", "scan_csv_files",

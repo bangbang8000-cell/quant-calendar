@@ -216,23 +216,34 @@ def effective_date_for(signal_date: str) -> str:
         return signal_date
 
 
-def run_once(sid: str, as_of: str = None) -> dict:
-    """run-once: 运行策略 + 生成持仓文件 + 更新纳管状态
+def run_once_for_target(sid: str, signal_date: str, target_date: str, backfill: bool = False) -> dict:
+    """v7.27 (FR-4): 显式指定信号日 / 生效日运行策略 — 夜间任务与开盘前补齐共用。
 
-    variant(基于内置复制)同样支持: 走 strategy_defs 参数 + 母本信号层。
+    signal_date: 策略计算使用的收盘数据日期 (T)
+    target_date: 持仓实际生效/展示日期 (通常 = next_trade_day(T); 补齐时 = 今日)
+    backfill:    是否为"开盘前补齐"(留痕, 供前端/调度可见)
     """
     from strategy_sdk.registry import StrategyNotFoundError
     if sid not in BUILTIN_SIDS and not _is_variant(sid):
         raise StrategyNotFoundError(sid)
-    date = (as_of or datetime.now().strftime("%Y-%m-%d"))[:10]
-    # v7.24 FR-5: 收盘 T 日计算，产物落盘生效日 T+1（下一交易日）
-    effective_date = effective_date_for(date)
+    signal = (signal_date or datetime.now().strftime("%Y-%m-%d"))[:10]
+    target = (target_date or effective_date_for(signal))[:10]
     try:
         holdings, universe = _generate_holdings(sid)
     except Exception as e:
         raise RuntimeError("策略运行失败: %s" % e)
-    out_dir = os.path.join(HOLDINGS_ROOT, effective_date)
+    out_dir = os.path.join(HOLDINGS_ROOT, target)
     path = _write_holdings_matrix(holdings, sid, out_dir, universe)
+    # v7.27 (FR-4): 补齐留痕 — 目标日目录内 .backfilled 标记; 夜间权威产物写同日时清除标记
+    _marker = os.path.join(out_dir, ".backfilled")
+    try:
+        if backfill:
+            with open(_marker, "w", encoding="utf-8") as f:
+                f.write(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        elif os.path.isfile(_marker):
+            os.remove(_marker)
+    except Exception as _e:  # noqa: BLE001 — 标记失败不影响持仓产物
+        logger.warning("补齐标记写入/清理失败(%s): %s", target, _e)
     if sid in BUILTIN_SIDS:
         state = get_state()
         state[sid]["last_run"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -248,8 +259,23 @@ def run_once(sid: str, as_of: str = None) -> dict:
             "params": d.get("params") or {},
             "enabled": True,
         })
-    return {"sid": sid, "date": effective_date, "signal_date": date,
-            "holdings_file": path, "symbols": len(list(holdings.columns))}
+    return {"sid": sid, "date": target, "signal_date": signal,
+            "holdings_file": path, "symbols": len(list(holdings.columns)),
+            "backfilled": bool(backfill)}
+
+
+def run_once(sid: str, as_of: str = None) -> dict:
+    """run-once: 运行策略 + 生成持仓文件 + 更新纳管状态
+
+    v7.27 (FR-4): 委托 run_once_for_target — 信号日 = as_of/今日，生效日 = 下一交易日。
+    variant(基于内置复制)同样支持: 走 strategy_defs 参数 + 母本信号层。
+    """
+    from strategy_sdk.registry import StrategyNotFoundError
+    if sid not in BUILTIN_SIDS and not _is_variant(sid):
+        raise StrategyNotFoundError(sid)
+    date = (as_of or datetime.now().strftime("%Y-%m-%d"))[:10]
+    # v7.24 FR-5: 收盘 T 日计算，产物落盘生效日 T+1（下一交易日）
+    return run_once_for_target(sid, date, effective_date_for(date), backfill=False)
 
 
 def list_holdings(sid: str) -> list:

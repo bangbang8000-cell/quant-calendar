@@ -59,8 +59,16 @@
                         <div class="card">
                             <div class="card-title">
                                 <qc-icon name="gem" :size="16" /> {{ t('calendar.poolTitle') }}
+                                <!-- v7.27 (FR-6): 补生成角标 -->
+                                <span v-if="viewInherited && viewInherited.backfilled" class="qc-chip is-info">{{ t('calendar.backfilled') }}</span>
                                 <!-- V5.25: 对比基准/沿用持仓提示(来自 /api/view note) 并入标题行 — 原先独占一行, 信息密度低 -->
                                 <span v-if="viewNote" class="cal-view-note" role="status">{{ viewNote }}</span>
+                            </div>
+
+                            <!-- v7.27 (FR-6): 继承/缺失日明确提示「待生成」并提供一键补生成(不再只在空池时显示) -->
+                            <div v-if="viewInherited && viewInherited.inherited" class="cal-inherited-bar" role="status">
+                                <span class="cal-view-note">{{ t('calendar.inheritedHint', { date: viewInherited.from }) }}</span>
+                                <el-button size="small" type="primary" :loading="calGenerating" @click="generateTodayHoldings">{{ t('calendar.generateToday') }}</el-button>
                             </div>
 
                             <!-- V5.16.1: 四大池标签横跨双栏顶部公用空间 (全部/新入池/当前持仓/已出池) —
@@ -68,7 +76,7 @@
                             <!-- 状态筛选 -->
                             <div class="status-tabs" role="tablist">
                                 <div class="status-tab" :class="{active: statusFilter === 'all'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'all'" @click="statusFilter = 'all'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="file-text" :size="14" /> {{ t('calendar.all') }} <span class="count">{{ statusCounts.all }}</span></div>
-                                <div class="status-tab" :class="{active: statusFilter === 'new'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'new'" @click="statusFilter = 'new'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="badge-check" :size="14" /> {{ t('calendar.newPool') }} <span class="count">{{ statusCounts.newCount }}</span></div>
+                                <div class="status-tab" :class="{active: statusFilter === 'new'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'new'" @click="statusFilter = 'new'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="badge-check" :size="14" /> {{ t('calendar.newPool') }} <span class="count" :title="statusCounts.pending ? t('calendar.pendingGenerate') : ''">{{ statusCounts.pending ? '—' : statusCounts.newCount }}</span></div>
                                 <div class="status-tab" :class="{active: statusFilter === 'current'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'current'" @click="statusFilter = 'current'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="pin" :size="14" /> {{ t('calendar.currentHold') }} <span class="count">{{ statusCounts.current }}</span></div>
                                 <div class="status-tab" :class="{active: statusFilter === 'out'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'out'" @click="statusFilter = 'out'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="upload" :size="14" /> {{ t('calendar.outPool') }} <span class="count">{{ statusCounts.out }}</span></div>
                             </div>
@@ -144,8 +152,8 @@
                                     <div class="stat-label text-sm">{{ t('calendar.totalStocks') }}</div>
                                 </div>
                                 <div class="stat-card flex-1-min120-pad14">
-                                    <div class="stat-value text-xl-success">{{ statusCounts.newCount }}</div>
-                                    <div class="stat-label text-sm">{{ t('calendar.newPool') }}</div>
+                                    <div class="stat-value text-xl-success">{{ statusCounts.pending ? '—' : statusCounts.newCount }}</div>
+                                    <div class="stat-label text-sm">{{ statusCounts.pending ? t('calendar.pendingGenerate') : t('calendar.newPool') }}</div>
                                 </div>
                                 <div class="stat-card flex-1-min120-pad14">
                                     <div class="stat-value text-xl-primary">{{ statusCounts.current }}</div>

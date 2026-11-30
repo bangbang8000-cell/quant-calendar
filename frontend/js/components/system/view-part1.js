@@ -471,7 +471,8 @@ window.__quantModules.systemPage.part1 = `
                         </div>
 
                         <!-- 编辑抽屉: 密钥掩码输入 + 模型启停; 保存分组化 (仅写 AI 配置) -->
-                        <el-drawer v-model="aiDrawerOpen" :title="aiDrawerVendor ? ('编辑厂商 · ' + aiDrawerVendor.name) : '编辑厂商'" size="480px">
+                        <el-drawer v-model="aiDrawerOpen" :title="aiDrawerVendor ? ('编辑厂商 · ' + aiDrawerVendor.name) : '编辑厂商'" size="480px"
+                                   append-to-body class="qc-config-drawer" modal-class="qc-config-drawer-overlay">
                             <div v-if="aiDrawerVendor">
                                 <el-form label-width="82px" size="small">
                                     <el-form-item label="厂商名"><el-input v-model="aiDrawerVendor.name" :disabled="aiDrawerVendor.locked" /></el-form-item>

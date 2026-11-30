@@ -508,6 +508,7 @@
       "cal-compare-section",
       "cal-compare-title",
       "cal-count-badge",
+      "cal-inherited-bar",
       "cal-note-box",
       "cal-view-note",
       "card",
@@ -523,9 +524,11 @@
       "gold-link",
       "h-calc-250",
       "inline-tag",
+      "is-info",
       "mt-4",
       "pull-refresh-indicator",
       "pull-refresh-spinner",
+      "qc-chip",
       "qc-example-pool-actions",
       "qc-page-tools",
       "qc-subnav-lastload",
@@ -564,10 +567,13 @@
       "calendar.aiEvaluated",
       "calendar.all",
       "calendar.allIntersection",
+      "calendar.backfilled",
       "calendar.collapse",
       "calendar.currentHold",
       "calendar.expand",
       "calendar.exportCsv",
+      "calendar.generateToday",
+      "calendar.inheritedHint",
       "calendar.intersection",
       "calendar.intersectionCodes",
       "calendar.klineLoaded",
@@ -581,6 +587,7 @@
       "calendar.onlySecondCodes",
       "calendar.outPool",
       "calendar.pair",
+      "calendar.pendingGenerate",
       "calendar.poolManage",
       "calendar.poolTitle",
       "calendar.prev",
@@ -639,8 +646,8 @@
       "toggleManualSelection",
       "viewLabel"
     ],
-    "template_len": 18128,
-    "template_sha": "fa6ceb953c562a42"
+    "template_len": 19066,
+    "template_sha": "aa1f42fc63242917"
   },
   "ChangePasswordDialog": {
     "classes": [],
@@ -3359,6 +3366,7 @@
       "'user')",
       "(factCheck.pass_rate",
       "(healthDetail.data_sources",
+      "(healthDetail.trading_calendar",
       "(j.status",
       "(user.group",
       "+",
@@ -3453,6 +3461,7 @@
       "health-source-item",
       "health-stale-banner",
       "healthClass(s)",
+      "healthDetail.trading_calendar.degraded)",
       "hide",
       "i",
       "idx",
@@ -3495,6 +3504,8 @@
       "openapi-key-prefix",
       "openapi-key-row",
       "openapi-new-key",
+      "qc-config-drawer",
+      "qc-config-drawer-overlay",
       "qc-example-pool-actions",
       "qc-glossary-loading",
       "qc-settings-flat",
@@ -3700,6 +3711,7 @@
     ],
     "icons": [
       "(healthDetail.data_sources || []).some(d => d.routing_status === 'cooling' || d.degraded) ? 'alert-triangle' : 'check'",
+      "(healthDetail.trading_calendar && healthDetail.trading_calendar.degraded) ? 'alert-triangle' : 'calendar'",
       "Object.values(healthDetail.scheduler_tasks || {}).some(t => t.last_status === 'failed') ? 'alert-triangle' : 'check'",
       "activity",
       "alert-triangle",
@@ -3834,8 +3846,8 @@
       "toggleAlertRule",
       "viewIcon"
     ],
-    "template_len": 114357,
-    "template_sha": "6fd5d5eaadd11f89"
+    "template_len": 115270,
+    "template_sha": "9895e5fbae1d807d"
   },
   "TimingRadar": {
     "classes": [
@@ -3869,6 +3881,7 @@
       "qc711-matrix-table",
       "qc711-matrix-th",
       "qc711-matrix-tools",
+      "qc711-name",
       "qc711-note",
       "qc711-panel",
       "qc711-stat",
@@ -3876,6 +3889,7 @@
       "qc711-stat-v",
       "qc711-stats",
       "qc711-sym",
+      "qc711-sym-cell",
       "qc711-timeline",
       "qc711-tl-cell",
       "qc711-tone-down",
@@ -3933,8 +3947,8 @@
       "symbol",
       "timeline"
     ],
-    "template_len": 12312,
-    "template_sha": "14e5fbd16a3e5e1d"
+    "template_len": 12507,
+    "template_sha": "2e3bd7ee61dd80c2"
   },
   "TourDialog": {
     "classes": [

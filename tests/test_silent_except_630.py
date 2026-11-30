@@ -38,9 +38,6 @@ WHITELIST = {
     # 片段提取也失败后由调用方按无结构化结论处理，此处无更优降级
     "backend/shortterm/synthesizer.py::parse_verdict::except Exception:#2":
         "片段提取失败后由调用方按无结构化结论处理",
-    # akshare 日历不可用由外层统一记录 debug，此处重复记录只会增噪
-    "backend/stock_calendar.py::_fetch_trade_calendar::except Exception:#1":
-        "akshare 日历不可用由外层统一记录 debug, 此处不重复",
 }
 
 # 白名单条目上限（ratchet：只允许下调，不允许上调）

@@ -236,6 +236,8 @@
   --qc-sidebar-width: 220px;
   --qc-sidebar-collapsed-width: 64px;
   --qc-header-height: 56px;
+  /* v7.27 (FR-2): 配置抽屉起始 Y = 容器上边距 + 菜单栏高度 (72px) */
+  --qc-drawer-top: calc(var(--qc-space-4) + var(--qc-header-height));
   --qc-mobile-nav-height: 60px;
   --qc-content-max-width: 1440px;
   --qc-subnav-width: 200px;
@@ -9060,6 +9062,36 @@ body.qc-split-resizing * {
   white-space: nowrap;
   font-size: var(--qc-font-size-2xs);
 }
+/* v7.27 (FR-1): 标的列单行 — 代码 + 名称同行，名称超长省略并带 title 全名；
+   单元格统一 nowrap + 收紧左右 padding，给 8 个策略列留出宽度。 */
+.qc711-matrix-table .cell {
+  white-space: nowrap;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.qc711-matrix-table .el-table__header .cell,
+.qc711-matrix-table .el-table__header-wrapper .cell {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.qc711-sym-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.qc711-sym-cell .qc711-sym {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.qc711-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .qc711-cell {
   display: flex;
   align-items: center;
@@ -9179,6 +9211,37 @@ body.qc-split-resizing * {
 .qc-plan-warn div + div { margin-top: 4px; }
 .qc-plan-overwrite { margin-top: 12px; }
 .qc-plan-empty { text-align: center; padding: 40px 0; color: var(--text-tertiary); font-size: var(--qc-font-size-sm); }
+
+/* ─── v7.27 (FR-6): 日历继承日「待生成」提示条 ─── */
+.cal-inherited-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--qc-space-2);
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  border-radius: var(--qc-radius-medium);
+  background: var(--qc-muted);
+}
+.cal-inherited-bar .cal-view-note { margin: 0; }
+
+/* ─── v7.27 (FR-2): 配置抽屉定位到菜单栏下方 ───   顶部导航 sticky 高 56px + 容器上边距 16px，抽屉若从视口顶部开始，标题会被导航遮住。
+   统一用 --qc-drawer-top 作为遮罩/抽屉的起始 Y（定义见 tokens.css），桌面 72px，移动端 64px。 */
+.el-overlay.qc-config-drawer-overlay,
+.qc-config-drawer-overlay.el-overlay {
+  top: var(--qc-drawer-top);
+  height: calc(100% - var(--qc-drawer-top));
+}
+/* el-drawer 为绝对定位（相对 overlay），overlay 已下移，抽屉高度保持 100% */
+.qc-config-drawer,
+.qc-config-drawer.el-drawer {
+  height: 100%;
+}
+@media (max-width: 768px) {
+  :root {
+    --qc-drawer-top: 64px;
+  }
+}
 
 /* ===== nav.css ===== */
 /* ===== nav.css V6.0 ===== */

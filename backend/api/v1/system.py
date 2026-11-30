@@ -198,6 +198,13 @@ async def system_health_detail(user: dict = Depends(get_current_active_user)):
     except Exception:
         logger.warning("备份校验状态读取失败 (降级)", exc_info=True)
         result["backup_verify"] = None
+    # v7.27 (FR-3/FR-7): 交易日历来源 / 覆盖年份 / 是否降级
+    try:
+        import trading_calendar
+        result["trading_calendar"] = trading_calendar.status()
+    except Exception:
+        logger.warning("交易日历状态读取失败 (降级)", exc_info=True)
+        result["trading_calendar"] = {"degraded": True, "loaded_years": [], "disk_years": []}
     # 磁盘剩余空间
     result["disk"] = _get_disk()
     return result

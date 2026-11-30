@@ -178,7 +178,8 @@ async def history(limit: int = 50,
     eng = EventEngine(db_store=True)
     log = eng.delivery_log(limit=max(1, min(200, limit)))
     if user.get("role") != "admin":
-        log = [r for r in log if r.get("user") == user["username"]]
+        # v7.27 (FR-7): 系统级通知(user 为空)对所有用户可见
+        log = [r for r in log if r.get("user") == user["username"] or r.get("user") in (None, "")]
     return {"success": True, "history": log}
 
 

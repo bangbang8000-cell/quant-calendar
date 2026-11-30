@@ -164,6 +164,27 @@ def _clear_dedup():
         conn.close()
 
 
+def log_system_notice(title, content="", ok=True, channel="system"):
+    """v7.27 (FR-7): 写入一条系统级投递记录 — 通知铃铛可见, 不依赖用户订阅。
+
+    直接落 event_delivery_log(user=NULL); /api/alerts/history 对所有用户返回 user 为空的系统通知。
+    """
+    conn = get_conn()
+    try:
+        conn.execute(
+            "INSERT INTO event_delivery_log (event_id, event_type, title, channel, recipient, user, ok, attempts, error, created_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (uuid.uuid4().hex, "system_notice", title, channel, "", None,
+             1 if ok else 0, 1, str(content)[:300], _ts()))
+        conn.commit()
+        return True
+    except Exception as e:
+        logger.warning("系统通知写入失败: %s", e)
+        return False
+    finally:
+        conn.close()
+
+
 class EventEngine:
     """事件引擎: 去重 → 匹配订阅 → 投递 → 日志。"""
 

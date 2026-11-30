@@ -144,6 +144,10 @@
     'calendar.klineLoaded': 'K-line loaded',
     'calendar.expand': 'Expand',
     'calendar.collapse': 'Collapse',
+    'calendar.pendingGenerate': 'Pending',
+    'calendar.inheritedHint': 'Holdings not generated yet; currently inheriting {date} holdings',
+    'calendar.generateToday': 'Generate today holdings',
+    'calendar.backfilled': 'Backfilled',
     // 股票详情弹窗
     'detail.title': 'Stock Detail Analysis',
     'detail.loading': 'Loading stock details...',

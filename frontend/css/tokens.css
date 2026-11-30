@@ -230,6 +230,8 @@
   --qc-sidebar-width: 220px;
   --qc-sidebar-collapsed-width: 64px;
   --qc-header-height: 56px;
+  /* v7.27 (FR-2): 配置抽屉起始 Y = 容器上边距 + 菜单栏高度 (72px) */
+  --qc-drawer-top: calc(var(--qc-space-4) + var(--qc-header-height));
   --qc-mobile-nav-height: 60px;
   --qc-content-max-width: 1440px;
   --qc-subnav-width: 200px;

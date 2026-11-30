@@ -227,7 +227,8 @@ class TestSchedulerHelpersCoverage:
         from scheduler import _helpers as H
         state = {"multi_factor": {"enabled": True}}
         stages = []
-        with patch.object(gov, "get_state", return_value=state),              patch.object(gov, "run_once", return_value={"sid": "multi_factor"}):
+        with patch("stock_calendar.is_trade_date_str", return_value=True), \
+             patch.object(gov, "get_state", return_value=state),              patch.object(gov, "run_once", return_value={"sid": "multi_factor"}):
             ok, executed, errors = H.run_strategy_once(progress_cb=lambda sid, st: stages.append((sid, st)))
         assert ("multi_factor", "generating") in stages
         assert ("multi_factor", "done") in stages
@@ -239,7 +240,8 @@ class TestSchedulerHelpersCoverage:
         state = {"multi_factor": {"enabled": True}}
         def boom(sid, as_of=None):
             raise ValueError("模拟失败")
-        with patch.object(gov, "get_state", return_value=state),              patch.object(gov, "run_once", side_effect=boom):
+        with patch("stock_calendar.is_trade_date_str", return_value=True), \
+             patch.object(gov, "get_state", return_value=state),              patch.object(gov, "run_once", side_effect=boom):
             ok, executed, errors = H.run_strategy_once()
         assert ok is False
         assert executed == []

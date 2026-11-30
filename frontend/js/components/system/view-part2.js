@@ -4,7 +4,8 @@ window.__quantModules = window.__quantModules || {};
 window.__quantModules.systemPage = window.__quantModules.systemPage || {};
 window.__quantModules.systemPage.part2 = `
                     <!-- v7.26: 数据源编辑抽屉（统一表行内「编辑」进入；保留掩码/解锁/测试逻辑） -->
-                    <el-drawer v-model="dsDrawerOpen" :title="dsDrawerKey ? ('编辑数据源 · ' + datasourceName(dsDrawerKey)) : '编辑数据源'" size="420px">
+                    <el-drawer v-model="dsDrawerOpen" :title="dsDrawerKey ? ('编辑数据源 · ' + datasourceName(dsDrawerKey)) : '编辑数据源'" size="420px"
+                               append-to-body class="qc-config-drawer" modal-class="qc-config-drawer-overlay">
                         <div v-if="dsDrawerKey && datasourceConfig[dsDrawerKey]">
                             <el-form label-width="82px" size="small">
                                 <el-form-item label="启用">
@@ -476,6 +477,10 @@ window.__quantModules.systemPage.part2 = `
                                 <el-button size="small" text @click="goSystemSub('guard')">事实护栏详情</el-button>
                                 <span class="health-badge"><qc-icon name="hard-drive" :size="13" /> 最近备份 {{ healthDetail.backup_last_success || '暂无' }}</span>
                                 <el-button size="small" text @click="goSystemSub('feature')">备份设置</el-button>
+                                <!-- v7.27 (FR-3/FR-7): 交易日历来源 / 覆盖年份 / 降级 -->
+                                <span class="health-badge" :class="(healthDetail.trading_calendar && healthDetail.trading_calendar.degraded) ? 'qc-text-warning' : 'qc-text-success'">
+                                    <qc-icon :name="(healthDetail.trading_calendar && healthDetail.trading_calendar.degraded) ? 'alert-triangle' : 'calendar'" :size="13" /> 交易日历 {{ (healthDetail.trading_calendar && healthDetail.trading_calendar.disk_years || []).join('/') || '—' }}<template v-if="healthDetail.trading_calendar && healthDetail.trading_calendar.degraded">（降级）</template>
+                                </span>
                             </div>
                         </div>
                         <!-- v3.22-I2: 用量统计卡片化 — 2卡片网格 (运维健康摘要已上移独立卡) -->

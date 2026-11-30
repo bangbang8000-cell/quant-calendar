@@ -146,6 +146,10 @@
     'calendar.klineLoaded': '已加载K线',
     'calendar.expand': '展开',
     'calendar.collapse': '收起',
+    'calendar.pendingGenerate': '待生成',
+    'calendar.inheritedHint': '当日持仓尚未生成，当前沿用 {date} 持仓',
+    'calendar.generateToday': '立即生成今日持仓',
+    'calendar.backfilled': '补生成',
     // 股票详情弹窗
     'detail.title': '股票详情分析',
     'detail.loading': '正在加载股票详情...',

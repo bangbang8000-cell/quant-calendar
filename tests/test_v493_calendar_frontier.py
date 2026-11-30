@@ -8,7 +8,10 @@ V4.9.3: 日历"今天"可用性修复测试
 """
 import os
 import sys
+from datetime import date, timedelta
 from unittest.mock import patch
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -26,6 +29,27 @@ def _parser_with(holdings, dates):
 
 
 class TestCarryForward:
+    @pytest.fixture(autouse=True)
+    def _wipe_weekday_calendar(self, monkeypatch, tmp_path):
+        """v7.27: 前向填充改为依赖 trading_calendar → 注入"工作日历"并隔离缓存, 保证确定性。"""
+        import trading_calendar as tc
+
+        def _fetch(year):
+            out = set()
+            d = date(year, 1, 1)
+            end = date(year, 12, 31)
+            while d <= end:
+                if d.weekday() < 5:
+                    out.add(d.strftime("%Y-%m-%d"))
+                d += timedelta(days=1)
+            return out, "test"
+
+        monkeypatch.setattr(tc, "_cache_dir", lambda: str(tmp_path))
+        monkeypatch.setattr(tc, "_fetch_from_sources", _fetch)
+        tc.clear_cache()
+        yield
+        tc.clear_cache()
+
     def test_weekday_only_skips_weekend(self):
         """周五收盘 → 周一被填充, 周六日(非工作日)不填充"""
         p = _parser_with({}, ["2026-08-28"])

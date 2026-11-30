@@ -13,12 +13,17 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 
-def _agg_with(dates, daily):
-    """构造仅注入内存数据的 ViewsAggregator(确定性)"""
+def _agg_with(dates, daily, real_dates=None):
+    """构造仅注入内存数据的 ViewsAggregator(确定性)
+
+    v7.27 (FR-5): 继承判定改为 provenance(real_dates 真实持仓日)。
+    默认把全部日期视为真实数据日；需要模拟"继承日"时显式传入 real_dates（不含当日）。
+    """
     from views_aggregator import ViewsAggregator
     a = object.__new__(ViewsAggregator)
     a.all_dates = list(dates)
     a.daily_data = daily
+    a.real_dates = set(dates if real_dates is None else real_dates)
     a._cache = {}
     a._period_set_cache = {}
     return a
@@ -41,9 +46,11 @@ class TestPrevTradingDate:
 
 class TestInheritedDay:
     def test_inherited_when_identical(self):
+        # 8/31 无自有持仓文件（real_dates 不含当日）→ 继承上一交易日
         a = _agg_with(["2026-08-28", "2026-08-31"],
                       {"2026-08-28": [{"stock": "600519.SH"}],
-                       "2026-08-31": [{"stock": "600519.SH"}]})
+                       "2026-08-31": [{"stock": "600519.SH"}]},
+                      real_dates={"2026-08-28"})
         assert a.is_inherited_day("2026-08-31") is True
 
     def test_not_inherited_when_changed(self):
@@ -74,7 +81,8 @@ class TestDayViewExposesReference:
     def test_day_view_exposes_prev_and_inherited(self):
         a = _agg_with(["2026-08-28", "2026-08-31"],
                       {"2026-08-28": [{"stock": "600519.SH"}],
-                       "2026-08-31": [{"stock": "600519.SH"}]})
+                       "2026-08-31": [{"stock": "600519.SH"}]},
+                      real_dates={"2026-08-28"})
         res = a.get_day_view("2026-08-31")
         assert res["prev_trading_date"] == "2026-08-28"
         assert res["data_inherited"] is True

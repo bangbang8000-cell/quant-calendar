@@ -8,6 +8,7 @@ import json
 import os
 import socket
 from datetime import date, datetime, timedelta
+from unittest.mock import patch
 
 import pytest
 
@@ -315,8 +316,10 @@ def test_tc642_01_stale_threshold_single_source():
     assert freshness.STALE_TRADING_DAYS == 5
     assert freshness.stale_threshold() >= 1
     latest = (datetime.now() - timedelta(days=45)).strftime("%Y-%m-%d")
-    assert freshness.is_data_stale(latest) is True
-    assert freshness.trading_day_lag(latest) > 5
+    # 基准日期显式固定为"今天", 避免并行/顺序执行时全局 data_parser 状态影响期望交易日
+    with patch("reliability.freshness.expected_latest_date", return_value=datetime.now().date()):
+        assert freshness.is_data_stale(latest) is True
+        assert freshness.trading_day_lag(latest) > 5
 
 
 def test_tc642_01b_recent_data_not_stale():
@@ -353,15 +356,17 @@ def test_tc642_01e_threshold_configurable(refresh_env):
     drc.save_config({"stale_trading_days": 10})
     assert freshness.stale_threshold() == 10
     latest = (datetime.now() - timedelta(days=20)).strftime("%Y-%m-%d")
-    lag = freshness.trading_day_lag(latest)
-    assert lag > 5
-    assert freshness.is_data_stale(latest, threshold=10) is (lag > 10)
+    with patch("reliability.freshness.expected_latest_date", return_value=datetime.now().date()):
+        lag = freshness.trading_day_lag(latest)
+        assert lag > 5
+        assert freshness.is_data_stale(latest, threshold=10) is (lag > 10)
 
 
 def test_tc642_02_guard_payload_shape():
     """TC-642-02（数据侧）: 护栏载荷字段齐全，供三页与导出复用。"""
     import freshness
-    g = freshness.stale_guard(latest_date=(datetime.now() - timedelta(days=40)).strftime("%Y-%m-%d"))
+    with patch("reliability.freshness.expected_latest_date", return_value=datetime.now().date()):
+        g = freshness.stale_guard(latest_date=(datetime.now() - timedelta(days=40)).strftime("%Y-%m-%d"))
     for key in ("latest_date", "expected_date", "lag_trading_days", "threshold",
                 "stale", "message", "annotation", "generated_at"):
         assert key in g, key

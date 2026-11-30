@@ -134,7 +134,8 @@ def test_b2_zero_holdings_marks_failed():
     """
     import inspect
     from scheduler._core import SchedulerCoreMixin
-    src = inspect.getsource(SchedulerCoreMixin)
+    from scheduler._strategy_tasks import SchedulerStrategyTasksMixin
+    src = inspect.getsource(SchedulerCoreMixin) + inspect.getsource(SchedulerStrategyTasksMixin)
     assert 'holdings_count' in src, '未统计真实持仓行数'
     assert 'holdings_count > 0' in src, '未做 0 行失败判定'
     assert 'holdings_count <= 0' in src, '未覆盖 0 持仓分支'

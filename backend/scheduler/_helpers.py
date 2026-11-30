@@ -49,12 +49,31 @@ def strategy_catchup_due(schedule_time: str, now=None) -> bool:
         return False
 
 
-def run_strategy_once(progress_cb=None):
+def run_strategy_once(progress_cb=None, mode="nightly", signal_date=None, target_date=None):
     """执行所有启用策略的 run-once (同步, 供调度任务与手工触发共用)
-    返回 (ok, executed_sids, errors)
+    返回 (ok, executed, errors)
+
+    v7.27 (FR-4): 显式模式
+      mode="nightly"  — 收盘后: signal=今日(或指定), target=next_trade_day(signal)
+      mode="backfill" — 开盘前补齐: target=今日(或指定), signal=prev_trade_day(target)
+    非交易日直接跳过(不执行/不校验/不记失败/不建目录)。
     progress_cb(sid, stage): V4.9.2 可选进度回调 (stage: generating/done), 供执行监控
     """
     import strategy_governance as gov
+    from timeutil import cst_today
+    import stock_calendar as _sc
+    if mode == "backfill":
+        target = str(target_date or cst_today())[:10]
+        if not _sc.is_trade_date_str(target):
+            logger.info("非交易日(%s), 跳过开盘前补齐", target)
+            return True, [], []
+        signal = str(signal_date or _sc.prev_trade_date_str(target))[:10]
+    else:
+        signal = str(signal_date or cst_today())[:10]
+        if not _sc.is_trade_date_str(signal):
+            logger.info("非交易日(%s), 跳过策略定期运行", signal)
+            return True, [], []
+        target = str(target_date or _sc.next_trade_date_str(signal))[:10]
     state = gov.get_state()
     executed = []
     errors = []
@@ -64,14 +83,72 @@ def run_strategy_once(progress_cb=None):
         try:
             if progress_cb:
                 progress_cb(sid, "generating")
-            gov.run_once(sid)
+            if mode == "backfill":
+                gov.run_once_for_target(sid, signal, target, backfill=True)
+            else:
+                gov.run_once(sid, signal)
             executed.append(sid)
             if progress_cb:
                 progress_cb(sid, "done")
         except Exception as e:
+            # v7.27 (FR-4): 变体策略空矩阵属正常研究结果 → warning, 不把整批标记失败
+            if _is_variant_sid(gov, sid) and "持仓矩阵为空" in str(e):
+                logger.warning("变体策略 %s 无信号(空矩阵), 跳过: %s", sid, e)
+                continue
             logger.error("策略 %s 定期运行失败: %s", sid, e)
             errors.append({"sid": sid, "error": str(e)[:120]})
     return (not errors, executed, errors)
+
+
+def _is_variant_sid(gov, sid):
+    try:
+        return bool(gov._is_variant(sid))
+    except Exception:  # noqa: BLE001 — 判定失败按主策略处理(更保守)
+        return False
+
+
+def is_trading_day(date_str):
+    """v7.27 (FR-4): 交易日判断(经 stock_calendar, 便于测试打桩)。
+    日历不可用时保守按交易日处理(宁跑不停)。"""
+    try:
+        import stock_calendar as _sc
+        return bool(_sc.is_trade_date_str(str(date_str)[:10]))
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def has_own_holdings(date):
+    """v7.27 (FR-4): 目标日是否已有自有持仓 CSV(非继承/非空目录)。"""
+    try:
+        d = os.path.join(_m.DATA_DIR, "holdings", str(date)[:10])
+        if not os.path.isdir(d):
+            return False
+        return any(f.endswith(".csv") for f in os.listdir(d))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def ensure_holdings_for(target_date, progress_cb=None):
+    """v7.27 (FR-4): 开盘前补齐 — 交易日无自有持仓时以上一交易日为信号日补生成。
+
+    幂等: 已有自有持仓直接 noop; 非交易日 skipped; 其余 backfilled/failed。
+    返回 dict: {mode, signal_date, target_date, executed, errors}
+    """
+    import stock_calendar as _sc
+    target = str(target_date)[:10]
+    if not _sc.is_trade_date_str(target):
+        return {"mode": "skipped", "signal_date": None, "target_date": target,
+                "executed": [], "errors": []}
+    if has_own_holdings(target):
+        return {"mode": "noop", "signal_date": _sc.prev_trade_date_str(target),
+                "target_date": target, "executed": [], "errors": []}
+    signal = _sc.prev_trade_date_str(target)
+    logger.info("开盘前补齐: 信号日 %s → 目标日 %s", signal, target)
+    ok, executed, errors = run_strategy_once(
+        progress_cb=progress_cb, mode="backfill", signal_date=signal, target_date=target)
+    return {"mode": "backfilled" if ok else "failed", "signal_date": signal,
+            "target_date": target, "executed": executed, "errors": errors,
+            "ok": bool(ok)}
 
 def verify_day_ingest(date, agg=None):
     """V4.9.2 (F1.2): 校验某日期持仓是否已进入日视图 (聚合器整体新鲜度金丝雀).

@@ -104,6 +104,7 @@
       "test_connection"
     ],
     "scheduler.Scheduler": [
+      "_alert_bell",
       "_catchup_market_review",
       "_catchup_shortterm",
       "_catchup_weekly_report",
@@ -155,6 +156,7 @@
       "start",
       "stock_info_refresh_task",
       "stop",
+      "strategy_backfill_task",
       "strategy_run_task",
       "tushare_pull_task",
       "weekly_report_task"

@@ -95,8 +95,9 @@ def test_qcstate_key_count_stable():
     # v7.25 FR-8 +1: precomputeText（收盘后预计算时间角标）。
     # v7.26 FR-15 +5: datasourceTestResults/datasourceTestingAll/testAllDatasources/
     #   datasourceName/DATASOURCE_PRIORITY（数据源统一表、一键全测与按优先级降级展示）。
-    assert len(set(keys)) == 565, (
-        "qcState 唯一键数异常: %d (期望 565; 新增键须在上方注释登记理由)" % len(set(keys))
+    # v7.27 FR-6 +1: viewInherited（日历继承/补齐日来源标记，驱动「待生成」与一键补生成）。
+    assert len(set(keys)) == 566, (
+        "qcState 唯一键数异常: %d (期望 566; 新增键须在上方注释登记理由)" % len(set(keys))
     )
 
 
