@@ -7,7 +7,9 @@
 #
 # 阶段：bootstrap → security → gate → build → deploy（deploy 仅 tag + 手动，禁止自动直发生产）。
 #
-# runner：ubuntu-git-shell（shell executor，Ubuntu 24.04，无 sudo/pip3/uv）。
+# runner：qc-dedicated（shell executor，Ubuntu 24.04，无 sudo/pip3/uv），
+#         2026-11-30 起为本项目专用（tag 隔离），与共享 runner ubuntu-git-shell 并存；
+#         共享 runner 无 tag，不再抢占本项目 job；如需回退共享池，删除下方 default.tags 即可。
 #         default.before_script 调 env-bootstrap.sh 自举 uv + Python 3.11 + 依赖，
 #         产物落在 .ci-venv / .ci-bin（构建目录持久，跨 job 复用）。
 #
@@ -40,6 +42,9 @@ variables:
 
 default:
   timeout: 45m
+  # 专用 runner 隔离：仅 qc-dedicated（有 tag）承接本项目 job
+  tags:
+    - qc-dedicated
   before_script:
     - bash scripts/gitlab/env-bootstrap.sh
     # 子脚本 export 不传回父 shell，需 source 持久 env 文件让后续 script 行拿到 venv PATH

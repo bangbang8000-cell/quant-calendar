@@ -12,11 +12,15 @@ window.__quantModules.systemPage.part2 = `
                                     <el-switch v-model="datasourceConfig[dsDrawerKey].enabled" @change="saveDatasourceConfig" size="small" />
                                     <span class="text-sm-tertiary-ml4">优先级 {{ DATASOURCE_PRIORITY.indexOf(dsDrawerKey) + 1 }}（按 ①②③ 顺序回退）</span>
                                 </el-form-item>
-                                <el-form-item v-if="dsDrawerKey !== 'akshare'" label="API Token">
+                                <el-form-item v-if="dsDrawerKey !== 'akshare' && dsDrawerKey !== 'fuyao'" label="API Token">
                                     <div class="key-field-row">
                                         <el-input :model-value="datasourceConfig[dsDrawerKey]._revealed ? datasourceConfig[dsDrawerKey].token : datasourceConfig[dsDrawerKey]._masked" :disabled="!datasourceConfig[dsDrawerKey]._editing" placeholder="输入 Token" @update:model-value="val => { const c = datasourceConfig[dsDrawerKey]; if (c._editing) { c.token = val; if (!c._revealed) c._masked = val; } }" @change="saveDatasourceConfig"></el-input>
                                         <span class="key-reveal-toggle" :title="datasourceConfig[dsDrawerKey]._editing ? '锁定（重新掩码）' : '编辑（查看完整 Token，需密码）'" @click="toggleDatasourceEdit(dsDrawerKey)" v-html="sanitizeHtml(viewIcon(datasourceConfig[dsDrawerKey]._editing))"></span>
                                     </div>
+                                </el-form-item>
+                                <!-- v7.27-fix: Fuyao Key 只从服务器环境变量读取, 不落配置文件, 只展示说明 -->
+                                <el-form-item v-if="dsDrawerKey === 'fuyao'" label="API Key">
+                                    <span class="text-sm-secondary">仅从服务器环境变量读取（FUYAO_API_KEY / HITHINK_FINANCE_API_KEY），不写入配置文件</span>
                                 </el-form-item>
                                 <el-form-item v-if="dsDrawerKey === 'tushare'" label="Endpoint">
                                     <el-input v-model="datasourceConfig[dsDrawerKey].endpoint" placeholder="http://api.tushare.pro" @change="saveDatasourceConfig" />

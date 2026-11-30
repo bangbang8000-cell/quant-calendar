@@ -35,7 +35,7 @@ window.__quantModules.systemPage.part1b = `
                                 </template>
                             </el-table-column>
                             <el-table-column label="名称" width="110"><template #default="{ row }">{{ datasourceName(row) }}</template></el-table-column>
-                            <el-table-column label="类型" width="120"><template #default="{ row }">{{ row === 'akshare' ? '本地库' : 'Tushare 协议' }}</template></el-table-column>
+                            <el-table-column label="类型" width="120"><template #default="{ row }">{{ row === 'akshare' ? '本地库' : (row === 'fuyao' ? 'HTTP API · T2' : 'Tushare 协议') }}</template></el-table-column>
                             <el-table-column label="优先级" width="72"><template #default="{ $index }">{{ $index + 1 }}</template></el-table-column>
                             <el-table-column label="最近成功" width="100">
                                 <template #default="{ row }">

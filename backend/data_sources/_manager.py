@@ -320,6 +320,27 @@ class DataSourceManager(DataSourceFetchMixin):
                     return {"success": False, "message": f"❌ Token 无效或未授权: {err}"}
                 return {"success": False, "message": f"❌ 连接失败: {err}"}
 
+        # v7.27-fix: fuyao 原先落入通用分支——分支里没有 fuyao, 返回 None,
+        # 前端判为"连接失败/未启用"(配置页显示关闭)。这里用最轻量 ping(交易日历) 验活。
+        if source_name == 'fuyao':
+            client = self._clients.get('fuyao')
+            if client is None:
+                return {"success": False,
+                        "message": "❌ 未配置 API Key（环境变量 FUYAO_API_KEY / HITHINK_FINANCE_API_KEY）"}
+            try:
+                res = client.ping()
+            except Exception as e:  # noqa: BLE001 — 测试连接不向上抛
+                record_call(source_name, False, (time.monotonic() - _t0) * 1000)
+                return {"success": False, "message": f"❌ 连接失败: {str(e)[:200]}"}
+            if res.get('ok'):
+                record_call(source_name, True, (time.monotonic() - _t0) * 1000)
+                return {"success": True,
+                        "message": f"✅ 连接成功（交易日历，{res.get('latency_ms', 0)}ms）"}
+            record_call(source_name, False, (time.monotonic() - _t0) * 1000)
+            reason = res.get('reason') or 'unknown'
+            detail = (res.get('detail') or '')[:120]
+            return {"success": False, "message": f"❌ 连接失败({reason}): {detail}"}
+
         if source_name not in self._clients:
             return {"success": False, "message": f"数据源 {source_name} 未初始化"}
 

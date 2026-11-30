@@ -41,12 +41,15 @@ const tushareStatus = ref('disconnected');
 const datasourceConfig = ref({
     sxsc_tushare: { enabled: true, token: '', timeout: 30 },
     tushare: { enabled: true, token: '', endpoint: 'http://api.tushare.pro', timeout: 30 },
-    akshare: { enabled: true }
+    akshare: { enabled: true },
+    // v7.27-fix: 后端 GET /datasource/config 已返回 fuyao 段, 前端漏建导致开关恒为"关闭"
+    fuyao: { enabled: true, token: '', timeout: 10 }
 });
 const datasourceStatus = ref({
     sxsc_tushare: 'unknown',
     tushare: 'unknown',
-    akshare: 'unknown'
+    akshare: 'unknown',
+    fuyao: 'unknown'
 });
 const syncingData = ref(false);
 const stockCount = ref(null);
@@ -426,6 +429,8 @@ async function loadDatasourceConfig() {
             const srcs = data.config.sources;
             const decorate = (key) => {
                 const merged = { ...datasourceConfig.value[key], ...(srcs[key] || {}) };
+                // v7.27-fix: 旧版 datasource_config.json 无 fuyao 段 → enabled 缺省视为启用
+                if (merged.enabled === undefined) merged.enabled = true;
                 // V4.7.2: 未解锁编辑时 token 置空(不保留后端掩码), _masked 仅用于展示掩码
                 merged._editing = false;
                 merged._revealed = false;
@@ -436,7 +441,8 @@ async function loadDatasourceConfig() {
             datasourceConfig.value = {
                 sxsc_tushare: decorate('sxsc_tushare'),
                 tushare: decorate('tushare'),
-                akshare: { ...datasourceConfig.value.akshare, ...(srcs.akshare || {}) }
+                akshare: { ...datasourceConfig.value.akshare, ...(srcs.akshare || {}) },
+                fuyao: decorate('fuyao')
             };
         }
         // 同时获取状态
