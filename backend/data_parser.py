@@ -438,7 +438,7 @@ class DataParser:
         card = calreg.get_card(parser_id)
         basis = _json.dumps({k: card.get(k) for k in ('universe', 'top_n', 'factors', 'rebalance')},
                             ensure_ascii=False, sort_keys=True)
-        params_hash = hashlib.sha1(basis.encode('utf-8')).hexdigest()[:8]
+        params_hash = hashlib.sha256(basis.encode('utf-8')).hexdigest()[:8]
         prov = calreg.get_provenance(parser_id, as_of=src_date,
                                      st_filtered=st_flag if fname else None,
                                      params_hash=params_hash)
