@@ -25,6 +25,7 @@ class ViewsAggregator:
         # 继承判定改为来源判定，不再用"当日集合 == 上一交易日集合"猜测。
         self.real_dates = set()
         self._cache = {}  # 视图结果缓存: key="view_date" → result dict
+        self._parser = None  # v7.28: 供 provenance / data_gaps 查询
         # V4.7 (性能): 周期股票集合缓存 — 年/月视图 calculate_status O(N×D) → O(N)
         # key: ("year", 年份) → set | ("month", YYYY-MM) → set
         self._period_set_cache = {}
@@ -45,9 +46,11 @@ class ViewsAggregator:
 
     def _build_from_parser(self, parser):
         """从 parser 构建内部数据结构（供 _load_data 和 reload 共用）"""
+        self._parser = parser
         self.all_dates = parser.get_available_dates()
         self.real_dates = set(getattr(parser, 'date_list', None) or [])
         self.daily_data = {}
+        cfg = getattr(parser, 'config', None) or STRATEGY_CONFIG
 
         for d in self.all_dates:
             holdings = parser.get_holdings_by_date(d)
@@ -65,7 +68,7 @@ class ViewsAggregator:
                         stock_info[code]['strategies'].add(strategy_id)
 
             self.daily_data[d] = [
-                {'stock': code, 'name': info['name'], 'strategy_count': len(info['strategies']), 'strategies': [STRATEGY_CONFIG.get(sid, {}).get('name', sid) for sid in info['strategies']]}
+                {'stock': code, 'name': info['name'], 'strategy_count': len(info['strategies']), 'strategies': [cfg.get(sid, {}).get('name', sid) for sid in info['strategies']]}
                 for code, info in stock_info.items()
             ]
 
@@ -202,19 +205,23 @@ class ViewsAggregator:
         }
 
     def get_day_view(self, date: str) -> Dict:
-        """日视图（含已出池股票）"""
+        """日视图（含已出池股票）
+
+        v7.28 FR-7.28-B5: pool_size/in_pool_count 只统计当日在池股票,
+        out_pool_count 单独统计已出池; total 保留为两者之和(旧前端兼容)。
+        """
         cache_key = f"day_{date}"
         if cache_key in self._cache:
             return self._cache[cache_key]
         stocks = self.daily_data.get(date, [])
         # 格式化当前持仓
-        formatted = []
+        in_pool = []
         curr_codes = set()
         for s in stocks:
             code = s.get('stock', '') or s.get('code', '')
             if code:
                 curr_codes.add(code)
-                formatted.append({
+                in_pool.append({
                     'code': code,
                     'name': s.get('name', ''),
                     'strategy_count': s.get('strategy_count', 1),
@@ -224,6 +231,7 @@ class ViewsAggregator:
                     'last_appear': date
                 })
         # 收集已出池股票（前一日在池、当日不在池）
+        out_pool = []
         try:
             curr_idx = self.all_dates.index(date)
             if curr_idx > 0:
@@ -231,7 +239,7 @@ class ViewsAggregator:
                 for s in self.daily_data.get(prev_date, []):
                     code = s.get('stock', '') or s.get('code', '')
                     if code and code not in curr_codes:
-                        formatted.append({
+                        out_pool.append({
                             'code': code,
                             'name': s.get('name', ''),
                             'strategy_count': s.get('strategy_count', 1),
@@ -243,6 +251,7 @@ class ViewsAggregator:
         except Exception:
             logger.warning("操作异常 (v3.4.0-T8)")
             pass
+        formatted = in_pool + out_pool
         # V4.9.4: 显式暴露"上一交易日"(入池/出池对比基准 = 交易日而非日历昨天, 周末/节假日自动跳过)
         _prev = self.get_prev_trading_date(date)
         _has_own = self.has_own_data(date)
@@ -252,6 +261,9 @@ class ViewsAggregator:
             'view': 'day',
             'date': date,
             'total': len(formatted),
+            'pool_size': len(in_pool),
+            'in_pool_count': len(in_pool),
+            'out_pool_count': len(out_pool),
             'stocks': formatted,
             'prev_trading_date': _prev,
             'has_own_data': _has_own,
@@ -259,6 +271,9 @@ class ViewsAggregator:
             'inherited_from': _prev if _inherited else None,
             'data_missing': _missing,
             'backfilled': self.is_backfilled(date),
+            'provenance': self._provenance_map(date),
+            'consensus': self._consensus_meta(date),
+            'data_gaps': self._data_gaps(),
         }
         if _prev:
             if _inherited:
@@ -271,6 +286,41 @@ class ViewsAggregator:
         self._cache[cache_key] = result
         return result
 
+    # ─── v7.28: 注册表/一致性增量字段 ───
+    def _provenance_map(self, date: str) -> Dict:
+        p = getattr(self, '_parser', None)
+        if p is not None and hasattr(p, 'get_provenance_map'):
+            try:
+                return p.get_provenance_map(date)
+            except Exception as exc:
+                logger.warning("provenance 构建失败: %s", exc)
+        return {}
+
+    def _consensus_meta(self, date: str) -> Dict:
+        p = getattr(self, '_parser', None)
+        if p is not None and hasattr(p, 'get_consensus_meta'):
+            try:
+                return p.get_consensus_meta(date)
+            except Exception as exc:
+                logger.warning("共识元信息构建失败: %s", exc)
+        return {}
+
+    def _data_gaps(self) -> List[Dict]:
+        p = getattr(self, '_parser', None)
+        if p is not None and hasattr(p, 'get_data_gaps'):
+            try:
+                return p.get_data_gaps()
+            except Exception as exc:
+                logger.warning("缺口检测失败: %s", exc)
+        return []
+
+    def _enrich(self, result: Dict, date: str) -> Dict:
+        """周期视图补齐 provenance/consensus/data_gaps (FR-7.28-B1/B3)。"""
+        result['provenance'] = self._provenance_map(date)
+        result['consensus'] = self._consensus_meta(date)
+        result['data_gaps'] = self._data_gaps()
+        return result
+
     def get_week_view(self, date: str) -> Dict:
         """周视图（含已出池股票）"""
         cache_key = f"week_{date}"
@@ -280,6 +330,7 @@ class ViewsAggregator:
         result = self._aggregate_stocks(week_dates)
         result['view'] = 'week'
         result['week_start'] = week_dates[0] if week_dates else date
+        self._enrich(result, date)
         # 收集已出池股票（前一周在池、本周不在池）
         try:
             # V5.3.14 (T-SP.P0.2): 统一上一周口径
@@ -329,6 +380,7 @@ class ViewsAggregator:
         result = self._aggregate_stocks(month_dates)
         result['view'] = 'month'
         result['month'] = date[:7]
+        self._enrich(result, date)
         # 收集已出池股票（上月有、本月没有的）
         curr_month = date[:7]
         try:
@@ -383,6 +435,7 @@ class ViewsAggregator:
         result = self._aggregate_stocks(year_dates)
         result['view'] = 'year'
         result['year'] = date[:4]
+        self._enrich(result, date)
         # 收集已出池股票（去年有、今年没有）+ 新入池由 calculate_status 处理
         curr_year = date[:4]
         prev_year = str(int(curr_year) - 1)

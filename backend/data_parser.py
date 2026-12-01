@@ -12,43 +12,34 @@ from collections import defaultdict
 from stock_info import stock_manager
 
 from paths import EXTERNAL_DATA_DIR as DATA_DIR
+import calendar_registry as calreg
 
 logger = logging.getLogger(__name__)
 
 # V4.9.3: 日历前向填充 — 最新持仓填充到"今天"的最大间隔(天), 防止数据长期陈旧时伪造日期掩盖缺口
 CARRY_FORWARD_MAX_GAP_DAYS = 10
 
-STRATEGY_CONFIG = {
-    'multifactor': {
-        'name': '多因子策略',
-        'files': ['多因子策略持仓-剔除ST.csv', '多因子策略持仓.csv'],
-        'use_st_filtered': True
-    },
-    'industry_rotation': {
-        'name': '行业轮动策略',
-        'files': ['行业轮动策略持仓-剔除ST.csv', '行业轮动策略持仓.csv'],
-        'use_st_filtered': True
-    },
-    'index_enhance': {
-        'name': '指数增强策略',
-        'files': ['指数增强策略持仓-剔除ST.csv', '指数增强策略持仓.csv'],
-        'use_st_filtered': True
-    },
-    'money_flow': {
-        'name': '资金流策略',
-        'files': ['资金流策略持仓文件-剔除ST.csv', '资金流策略持仓文件.csv'],
-        'use_st_filtered': True
-    }
-}
+# v7.28 (FR-7.28-A2): 解析配置由策略注册表构建, 不再写死 4 个策略。
+# 变量名保留供既有调用方导入; DataParser 实例按注册表重新构建(支持覆盖文件/测试注入)。
+STRATEGY_CONFIG = calreg.build_parser_config()
 
 
 class DataParser:
     def __init__(self):
+        self.config = calreg.build_parser_config()  # v7.28: 每次实例化按注册表构建
         self.holdings_data = {}  # strategy -> {date -> set(stocks)}
         self.date_list = []
         self.carried_dates = []  # V4.9.3: 前向填充日期(最新持仓继承, 支持"今天"可选可看)
+        self.loaded_files = {}   # v7.28: strategy_id -> 实际读取的 qresult 文件名(用于 ST 口径溯源)
         self.stock_info = defaultdict(lambda: {'strategies': set(), 'hold_days': defaultdict(int)})
+        self._gaps_cache = None
         self._load_all_data()
+
+    @property
+    def strategy_config(self) -> Dict:
+        """解析配置(测试可构造无 config 的轻量实例, 回退模块级注册表快照)。"""
+        cfg = getattr(self, 'config', None)
+        return cfg if cfg else STRATEGY_CONFIG
 
     def _load_all_data(self):
         """加载所有策略数据"""
@@ -56,7 +47,7 @@ class DataParser:
 
         all_dates = set()
 
-        for strategy_id, config in STRATEGY_CONFIG.items():
+        for strategy_id, config in self.config.items():
             # 尝试所有可能的文件名，找到第一个存在的
             filepath = None
             found_file = None
@@ -72,6 +63,10 @@ class DataParser:
                 continue
 
             logger.info(f"✅ 加载: {found_file}")
+            self.loaded_files[strategy_id] = found_file
+            if config.get('use_st_filtered') and '剔除ST' not in found_file:
+                # PRD FR-7.28-B7: ST 文件缺失回退非 ST 时显式告警(页面据此标注)
+                logger.warning("⚠️ %s 未找到剔除ST文件, 回退: %s", config.get('name'), found_file)
 
             self.holdings_data[strategy_id] = {}
 
@@ -111,17 +106,20 @@ class DataParser:
         self._carry_forward_to_today()
         logger.info(f"✅ 数据加载完成: {len(self.get_available_dates())}个交易日, {len(self.stock_info)}只股票")
 
-    # V4.0 M3: data_parser 侧 sid → SDK/governance 侧 sid(名称不同)
-    _PARSER_TO_SDK_SID = {
-        'multifactor': 'multi_factor',
-        'industry_rotation': 'sector_rotation',
-        'index_enhance': 'index_enhance',
-        'money_flow': 'capital_flow',
-    }
+    @staticmethod
+    def _parser_to_sdk_sid() -> Dict[str, str]:
+        """v7.28: parser 解析键 → SDK/governance id, 由注册表派生(不再写死)。"""
+        return calreg.parser_to_sdk_map()
 
     def _overlay_sid(self, stem: str) -> Optional[str]:
-        """引擎持仓文件名(如 多因子策略持仓) → 策略 sid; 派生策略按存储名称查 defs"""
-        for sid, cfg in STRATEGY_CONFIG.items():
+        """引擎持仓文件名(如 多因子策略持仓) → 策略 sid; 派生策略按存储名称查 defs
+
+        v7.28 (FR-7.28-A3): 由注册表解析(含别名), 未知 stem 由调用方记录 warning。
+        """
+        sid = calreg.resolve_parser_id(stem)
+        if sid and sid in self.config:
+            return sid
+        for sid, cfg in self.config.items():
             if cfg['name'] == stem:
                 return sid
         try:
@@ -188,9 +186,11 @@ class DataParser:
                     stem = stem[:-2]
                 sid = self._overlay_sid(stem)
                 if sid is None:
+                    # FR-7.28-A3: 未知 stem 不再静默忽略
+                    logger.warning("引擎持仓文件名未匹配任何策略, 已跳过: %s", fn)
                     continue
                 # V4.0 M3: 内置策略用 SDK/governance 侧 sid 查 show_in_calendar
-                gov_sid = self._PARSER_TO_SDK_SID.get(sid, sid)
+                gov_sid = self._parser_to_sdk_sid().get(sid, sid)
                 if gov_sid in gov_state:
                     if not gov_state[gov_sid].get('show_in_calendar', True):
                         continue
@@ -220,8 +220,10 @@ class DataParser:
         temp_stock_info = defaultdict(lambda: {'strategies': set(), 'hold_days': defaultdict(int)})
         temp_date_list = []
         all_dates = set()
+        temp_loaded = {}
+        self.config = calreg.build_parser_config()
 
-        for strategy_id, config in STRATEGY_CONFIG.items():
+        for strategy_id, config in self.config.items():
             filepath = None
             found_file = None
             for filename in config['files']:
@@ -236,6 +238,7 @@ class DataParser:
                 continue
 
             logger.info(f"✅ 加载: {found_file}")
+            temp_loaded[strategy_id] = found_file
             temp_holdings[strategy_id] = {}
 
             with open(filepath, 'r', encoding='utf-8') as f:
@@ -267,7 +270,9 @@ class DataParser:
         self.holdings_data = temp_holdings
         self.stock_info = temp_stock_info
         self.date_list = temp_date_list
+        self.loaded_files = temp_loaded
         self.carried_dates = []
+        self._gaps_cache = None
 
         # V4.0 M3: 完全体闭环 — 重新加载引擎持仓 overlay(引擎数据并入 holdings_data)
         self._load_engine_overlay()
@@ -384,14 +389,18 @@ class DataParser:
         """日历可选日期集合(真实交易日 ∪ 前向填充日)"""
         return set(self.get_available_dates())
 
-    def get_holdings_by_date(self, date: str, strategy: Optional[str] = None) -> Dict:
-        """获取指定日期的持仓 (V4.9.3: 前向填充日期回退到最近前一真实持仓日)"""
+    def get_holdings_by_date(self, date: str, strategy: Optional[str] = None,
+                             include_meta: bool = False) -> Dict:
+        """获取指定日期的持仓 (V4.9.3: 前向填充日期回退到最近前一真实持仓日)
+
+        v7.28: 每条策略附带 provenance(来源/版本/ST 口径); include_meta=True 时附口径卡。
+        """
         result = {}
 
         if strategy:
-            strategies = [strategy] if strategy in STRATEGY_CONFIG else []
+            strategies = [strategy] if strategy in self.strategy_config else []
         else:
-            strategies = list(STRATEGY_CONFIG.keys())
+            strategies = list(self.strategy_config.keys())
 
         for s in strategies:
             src = self._resolve_holdings_date(s, date)
@@ -405,18 +414,142 @@ class DataParser:
                 })
             # V5.3.14 (T-SP.P2.6): 部分策略滞后降级提示 — 继承时标注 inherited_from
             entry = {
-                'name': STRATEGY_CONFIG[s]['name'],
+                'name': self.strategy_config[s]['name'],
+                'strategy_id': (self.strategy_config[s] or {}).get('sdk_id') or s,
                 'stocks': stocks_list,
                 'count': len(stocks_list)
             }
             if src != date:
                 entry['inherited_from'] = src
+            entry['provenance'] = self._provenance_for(s, src or date)
+            if include_meta:
+                entry['card'] = calreg.get_card(s, data_cutoff=src)
             result[s] = entry
 
         return result
 
-    def get_strategy_consensus(self, date: str) -> Dict:
-        """获取指定日期的策略共识度分析 (V4.9.3: 支持前向填充日期)"""
+    def _provenance_for(self, parser_id: str, src_date: Optional[str]) -> Dict:
+        """v7.28 FR-7.28-B1: 单策略来源证明(日期/引擎版本/ST 口径/参数哈希)."""
+        fname = (getattr(self, 'loaded_files', None) or {}).get(parser_id) or ''
+        st_flag = bool(fname and '剔除ST' in fname)
+        # 参数哈希: 口径卡关键字段的稳定摘要, 供同日多版本区分
+        import hashlib
+        import json as _json
+        card = calreg.get_card(parser_id)
+        basis = _json.dumps({k: card.get(k) for k in ('universe', 'top_n', 'factors', 'rebalance')},
+                            ensure_ascii=False, sort_keys=True)
+        params_hash = hashlib.sha1(basis.encode('utf-8')).hexdigest()[:8]
+        prov = calreg.get_provenance(parser_id, as_of=src_date,
+                                     st_filtered=st_flag if fname else None,
+                                     params_hash=params_hash)
+        if fname and not st_flag:
+            prov['st_fallback'] = True
+        return prov
+
+    def get_consensus_meta(self, date: str) -> Dict:
+        """v7.28 FR-7.28-A4: 共识分母元信息 — 动态分母 + inherited/missing 分类。"""
+        present, inherited, missing = [], [], []
+        for sid in self.strategy_config.keys():
+            src = self._resolve_holdings_date(sid, date)
+            if src is None:
+                missing.append(sid)
+            elif src == date:
+                present.append(sid)
+            else:
+                inherited.append(sid)
+        if present:
+            denom, kind = len(present), 'effective'
+        elif inherited:
+            # 当日无任何策略生成: 用继承集合兜底, 显式标记口径
+            denom, kind = len(inherited), 'inherited'
+        else:
+            denom, kind = 0, 'empty'
+        return {
+            'denominator': denom,
+            'kind': kind,
+            'active_strategies': present or inherited,
+            'inherited': inherited,
+            'missing': missing,
+        }
+
+    def get_provenance_map(self, date: str) -> Dict:
+        out = {}
+        for sid in self.strategy_config.keys():
+            src = self._resolve_holdings_date(sid, date)
+            if src is None:
+                out[sid] = calreg.get_provenance(sid, as_of=None)
+                out[sid]['missing'] = True
+                continue
+            prov = self._provenance_for(sid, src)
+            if src != date:
+                prov['inherited_from'] = src
+            out[sid] = prov
+        return out
+
+    def get_data_gaps(self) -> List[Dict]:
+        """v7.28 FR-7.28-B3: 交易日缺口检测(按已知真实持仓日对比交易日历)。
+
+        为避免接口路径触发网络预取: 仅当相关年份的交易日历已落盘时使用权威日历,
+        否则退化为工作日口径并标记 degraded(不伪造日期)。
+        """
+        if getattr(self, '_gaps_cache', None) is not None:
+            return self._gaps_cache
+        real = sorted(set(self.date_list or []))
+        if len(real) < 2:
+            self._gaps_cache = []
+            return []
+        start, end = real[0], real[-1]
+        known = set(real)
+        degraded = False
+        sessions = []
+        try:
+            import paths as _paths
+            years = range(int(start[:4]), int(end[:4]) + 1)
+            cache_dir = os.path.join(_paths.DATA_DIR, 'trading_calendar')
+            if all(os.path.isfile(os.path.join(cache_dir, '%d.json' % y)) for y in years):
+                import trading_calendar as _tc
+                sessions = _tc.sessions_between(start, end)
+            else:
+                degraded = True
+                sessions = [d for d in self._weekday_sessions(start, end)]
+        except Exception as e:
+            logger.warning('交易日历不可用, 缺口检测降级为工作日口径: %s', e)
+            degraded = True
+            sessions = [d for d in self._weekday_sessions(start, end)]
+
+        gaps = []
+        run = []
+        for d in sessions:
+            if d in known:
+                if run:
+                    gaps.append(run)
+                    run = []
+            else:
+                run.append(d)
+        if run:
+            gaps.append(run)
+        out = [{
+            'from': g[0], 'to': g[-1], 'trading_days': len(g),
+            'reason': 'no_source_data',
+            **({'degraded': True, 'reason': 'calendar_fallback'} if degraded else {}),
+        } for g in gaps]
+        self._gaps_cache = out
+        return out
+
+    @staticmethod
+    def _weekday_sessions(start: str, end: str):
+        d = datetime.strptime(start, '%Y-%m-%d').date()
+        e = datetime.strptime(end, '%Y-%m-%d').date()
+        while d <= e:
+            if d.weekday() < 5:
+                yield d.strftime('%Y-%m-%d')
+            d += timedelta(days=1)
+
+    def get_strategy_consensus(self, date: str) -> List[Dict]:
+        """获取指定日期的策略共识度分析 (V4.9.3: 支持前向填充日期)
+
+        v7.28 FR-7.28-A4: 分母 = 当日有效策略数(有自身数据且非 inherited), 不再固定 4。
+        """
         stock_counts = defaultdict(list)
 
         # V6.9.3 (F1.3): join 行情缓存补价格/涨跌幅 — 探测该日及最近 2 个自然日
@@ -433,7 +566,9 @@ class DataParser:
         except Exception:
             market_rows = {}
 
-        for strategy_id in STRATEGY_CONFIG.keys():
+        meta = self.get_consensus_meta(date)
+        denom = meta['denominator'] or 1
+        for strategy_id in meta['active_strategies']:
             src = self._resolve_holdings_date(strategy_id, date)
             if src is None:
                 continue
@@ -447,8 +582,8 @@ class DataParser:
                 'name': stock_manager.get_name(stock),
                 'strategy_count': len(strategies),
                 'strategies': strategies,
-                'strategy_names': [STRATEGY_CONFIG.get(s, {}).get('name', s) for s in strategies],  # V6.9.1-fix: 补中文名映射, 避免前端/AI 展示英文 key
-                'consensus_level': len(strategies) / len(STRATEGY_CONFIG)
+                'strategy_names': [self.strategy_config.get(s, {}).get('name', s) for s in strategies],  # V6.9.1-fix: 补中文名映射, 避免前端/AI 展示英文 key
+                'consensus_level': min(len(strategies), denom) / denom,
             }
             # V6.9.3 (F1.3): 有行情缓存时补价格/涨跌幅 (无则优雅降级, 前端隐藏)
             row = market_rows.get(stock) or {}
@@ -463,7 +598,7 @@ class DataParser:
         """获取单只股票的持仓历史"""
         history = []
 
-        for strategy_id in STRATEGY_CONFIG.keys():
+        for strategy_id in self.strategy_config.keys():
             strategy_data = self.holdings_data.get(strategy_id, {})
             hold_dates = []
 
@@ -475,7 +610,7 @@ class DataParser:
             if hold_dates:
                 history.append({
                     'strategy': strategy_id,
-                    'strategy_name': STRATEGY_CONFIG[strategy_id]['name'],
+                    'strategy_name': self.strategy_config[strategy_id]['name'],
                     'hold_dates': hold_dates,
                     'hold_count': len(hold_dates)
                 })

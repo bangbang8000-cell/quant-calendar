@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 GOV_FILE = os.path.join(DATA_DIR, "strategy_governance.json")
 HOLDINGS_ROOT = os.path.join(DATA_DIR, "holdings")
+GOV_SCHEMA_VERSION = "7.28"  # PRD §6.1: 治理状态 schema 版本
 
 # 内置策略(纳管对象, 默认启用但不可删除)
 BUILTIN_SIDS = ["multi_factor", "sector_rotation", "capital_flow", "index_enhance",
@@ -60,6 +61,19 @@ def get_state() -> dict:
             for sid in state:
                 if sid in saved:
                     state[sid].update(saved[sid] or {})
+            # v7.28 (FR-7.28-C1): 读取时纠正历史脏值 —— 注册表声明 universe=all 的策略
+            # 不应停留在 default(8 只开发占位池), 否则生产池被截断为个位数。
+            import calendar_registry as _calreg
+            for sid, s in state.items():
+                if s.get("universe") != "default":
+                    continue
+                try:
+                    item = _calreg.get_strategy(sid) or {}
+                    if (item.get("pool") or {}).get("universe") == "all":
+                        s["universe"] = "all"
+                        logger.warning("策略 %s 的 universe=default 已按注册表纠正为 all", sid)
+                except Exception:
+                    pass
     except Exception as e:
         logger.warning("读取纳管状态失败: %s", e)
     return state
@@ -81,7 +95,7 @@ def save_state(state: dict) -> dict:
     except Exception:
         logger.warning("读取纳管状态失败(保存时), 以空态继续")
     # 仅保留内置策略 + 合法字段, 防止注入
-    clean = {}
+    clean = {"_meta": {"schema_version": GOV_SCHEMA_VERSION}}
     for sid in BUILTIN_SIDS:
         s = (state or {}).get(sid) or existing.get(sid) or {}
         clean[sid] = {
@@ -129,6 +143,15 @@ def _generate_holdings(sid: str, portal=None, universe_mode: str = None):
     if universe_mode is None:
         universe_mode = (get_state().get(sid) or {}).get("universe") or "default"
     universe = list(getattr(st, "universe", []) or [])
+    # v7.28 (FR-7.28-C1): top_n 超过自带研究池时自动切换全市场, 防止生产池被截断为个位数
+    try:
+        _top_n = int((params or {}).get("top_n") or 0)
+    except (TypeError, ValueError):
+        _top_n = 0
+    if universe_mode != "all" and _top_n and len(universe) < _top_n:
+        logger.warning("%s 自带股票池 %d < top_n %d, 自动切换全市场 universe",
+                       sid, len(universe), _top_n)
+        universe_mode = "all"
     max_workers = 1
     if universe_mode == "all" or not universe:
         try:
@@ -190,15 +213,14 @@ def _write_holdings_matrix(holdings, sid, out_dir: str, universe=None) -> str:
 
 
 def _display_name(sid: str) -> str:
-    """策略 sid → 展示名 (与 qresult 命名一致); variant 用其存名称"""
-    names = {
-        "multi_factor": "多因子策略",
-        "sector_rotation": "行业轮动策略",
-        "capital_flow": "资金流策略",
-        "index_enhance": "指数增强策略",
-    }
-    if sid in names:
-        return names[sid]
+    """策略 sid → 展示名 (与 qresult 命名一致); v7.28 由注册表派生, variant 用其存名称"""
+    try:
+        import calendar_registry as calreg
+        item = calreg.get_strategy(sid) or {}
+        if item.get("name"):
+            return str(item["name"])
+    except Exception:
+        logger.debug("注册表展示名读取失败, 回退 sid: %s", sid)
     if _is_variant(sid):
         from strategy_db import get_def
         d = get_def(sid) or {}

@@ -3,13 +3,17 @@
 """
 策略日历 API 路由
 """
+import logging
 from fastapi import APIRouter, Depends, HTTPException
 from typing import Dict, Any, Optional
 
 from auth import get_non_guest_user
 from data_parser import parser, STRATEGY_CONFIG
+import calendar_registry as calreg
 from stock_info import stock_manager
 from data_sources import data_source_manager
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/calendar", tags=["策略日历"])
 
@@ -25,12 +29,17 @@ async def get_dates():
 
 @router.get("/strategies")
 async def get_strategies():
-    """获取策略列表"""
+    """获取日历策略列表 (v7.28 FR-7.28-A1: 注册表驱动; 旧字段 id/name 保留)"""
+    try:
+        items = calreg.api_list()
+    except Exception as exc:  # 注册表异常不得白屏 — 回退解析配置
+        logger.warning("策略注册表读取失败, 回退解析配置: %s", exc)
+        items = [{"id": sid, "name": cfg.get("name", sid)}
+                 for sid, cfg in STRATEGY_CONFIG.items()]
     return {
-        "strategies": [
-            {"id": sid, "name": config["name"]}
-            for sid, config in STRATEGY_CONFIG.items()
-        ]
+        "strategies": items,
+        "schema_version": calreg.schema_version(),
+        "legacy_mode": calreg.is_legacy_mode(),
     }
 
 
@@ -94,14 +103,22 @@ async def delete_custom_selection(date: str, symbol: Optional[str] = None,
 async def get_calendar_date(date: str, strategy: Optional[str] = None):
     """获取指定日期的持仓数据(v7.12: 合并当日股票级勾选为"手动勾选"分组)"""
     import custom_selection as cs
-    holdings = parser.get_holdings_by_date(date, strategy)
+    try:
+        holdings = parser.get_holdings_by_date(date, strategy, include_meta=True)
+    except TypeError:
+        holdings = parser.get_holdings_by_date(date, strategy)
     # 指定单一策略时不做人工合并(避免把手工票混进单策略视图)
     if not strategy:
         holdings = cs.merge_into_holdings(holdings, date, strategy_manager=stock_manager)
-    return {
-        "date": date,
-        "holdings": holdings
-    }
+    payload = {"date": date, "holdings": holdings}
+    # v7.28: 增量字段(旧前端忽略即可)
+    try:
+        payload["provenance"] = parser.get_provenance_map(date)
+        payload["consensus"] = parser.get_consensus_meta(date)
+        payload["data_gaps"] = parser.get_data_gaps()
+    except Exception as exc:
+        logger.debug("日历增量字段构建跳过: %s", exc)
+    return payload
 
 
 @router.get("/{date}/summary")
@@ -115,11 +132,17 @@ async def get_date_summary(date: str):
 async def get_consensus(date: str, top_n: int = 50):
     """获取指定日期的策略共识度分析"""
     consensus = parser.get_strategy_consensus(date)[:top_n]
-    return {
+    payload = {
         "date": date,
         "consensus": consensus,
-        "total_count": len(consensus)
+        "total_count": len(consensus),
     }
+    # v7.28 FR-7.28-A4: 动态分母 + inherited/missing 明示
+    try:
+        payload.update(parser.get_consensus_meta(date))
+    except Exception as exc:
+        logger.debug("共识元信息构建跳过: %s", exc)
+    return payload
 
 
 # v3.7.11: 入池信号解读
@@ -202,7 +225,15 @@ async def compare_strategies(date: str):
     result = {
         "date": date,
         "holdings": holdings,
-        "comparison": {}
+        "comparison": {},
+        # v7.28 FR-7.28-A3: 策略展示名由注册表给出, 前端不再维护名称表
+        "strategies_meta": {
+            sid: {
+                "name": (calreg.get_strategy(sid) or {}).get("name", sid),
+                "short_name": (calreg.get_strategy(sid) or {}).get("short_name", sid),
+            }
+            for sid in stock_sets
+        },
     }
 
     if len(strategies) >= 2:
