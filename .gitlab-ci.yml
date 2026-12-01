@@ -119,6 +119,13 @@ gate:perf:
   script:
     - bash scripts/gitlab/gate-perf.sh
 
+# v7.28 (FR-7.28-A5): 日历容器硬编码门禁 — 策略列表必须来自注册表
+gate:calendar-container:
+  stage: gate
+  needs: [bootstrap]
+  script:
+    - bash scripts/gitlab/gate-calendar-container.sh
+
 gate:version:
   stage: gate
   needs: [bootstrap]
