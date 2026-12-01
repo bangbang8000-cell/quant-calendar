@@ -89,13 +89,18 @@ def test_worker_rejects_unknown_kind():
 
 def test_research_task_routes_are_registered_under_strategies():
     """部署冒烟回归: 子路由若再带 /strategies 前缀, 实际路径会变成
-    /api/strategies/strategies/research-tasks (v7.29 首次部署踩中)。"""
-    from api.v1.strategy_research import router as r
-    paths = {getattr(x, 'path', '') for x in r.routes}
-    assert '/strategies/research-tasks' in paths
-    assert '/strategies/research-tasks/{job_id}' in paths
-    assert '/strategies/research-tasks/{job_id}/cancel' in paths
-    assert not [p for p in paths if p.startswith('/strategies/strategies')], '子路由前缀与父路由重复'
+    /api/strategies/strategies/research-tasks (v7.29 首次部署踩中)。
+
+    fastapi 0.141+ 的 include_router 会产生 _IncludedRouter 包装(无 .path,
+    不暴露子路由), 遍历 router.routes 不可靠 — 改用生产 app 的 OpenAPI 校验。
+    """
+    from main_new import app as _app
+    paths = set(_app.openapi().get('paths', {}).keys())
+    for p in ('/api/strategies/research-tasks',
+              '/api/strategies/research-tasks/{job_id}',
+              '/api/strategies/research-tasks/{job_id}/cancel'):
+        assert p in paths, f'生产路由缺失 {p}'
+    assert not [p for p in paths if p.startswith('/api/strategies/strategies')], '子路由前缀与父路由重复'
 
 
 # ─── 任务接口 ─────────────────────────────────────
