@@ -546,6 +546,11 @@
                         strategyFilter.value.selected = sel;
                     }
                 }
+                // v7.28 (FR-7.28-E5): 默认落地页开关 — calendar(量化日历) / strategies(策略概览)
+                const defaultLandingPage = ref(localStorage.getItem('qc_default_page') || 'calendar');
+                function saveDefaultLandingPage() {
+                    localStorage.setItem('qc_default_page', defaultLandingPage.value);
+                }
                 (function loadCalendarStrategies() {
                     try {
                         fetch('/api/calendar/strategies').then(function (r) {
@@ -662,6 +667,7 @@ return {
         hueColor, hueName, applyTheme, changeTheme, changeThemeMode, changeDensity,
         changeThemeHue, searchKeyword, strategyList, strategyFilter, strategyFilterOptions,
         strategyFilterCounts, expandedStrategies, saveSessionState,
+        defaultLandingPage, saveDefaultLandingPage,
       };
     },
   };

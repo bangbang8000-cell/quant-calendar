@@ -487,6 +487,7 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                     // v7.26 (FR-15): 数据源统一表 + 一键全测
                     datasourceTestResults, datasourceTestingAll, testAllDatasources, datasourceName, DATASOURCE_PRIORITY,
                     strategyFilter, strategyFilterOptions, strategyFilterCounts, strategyPreviewCount, saveStrategyFilter,
+                    defaultLandingPage, saveDefaultLandingPage,
                     filteredConsensusRank, currentPoolSize, filteredStrategyCounts, strategyDistribution,
                     expandedStrategies,
                     // v1.11: 策略总览增强

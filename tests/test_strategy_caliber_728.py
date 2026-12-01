@@ -121,6 +121,22 @@ def test_capital_flow_normalized_by_float_mv(monkeypatch):
     assert picks == {"B.SZ"}, f"归一净流入更高的 B 应入选, 实际 {sorted(picks)}"
 
 
+# ─── C3 行业映射提供器 ─────────────────────────────────────
+
+def test_industry_map_cache_and_unclassified(monkeypatch, tmp_path):
+    import json
+    import industry_map as im
+    cache = tmp_path / "industry_map.json"
+    cache.write_text(json.dumps({"600519.SH": "食品饮料"}, ensure_ascii=False),
+                     encoding="utf-8")
+    monkeypatch.setattr(im, "_cache_path", lambda: str(cache))
+    m = im.get_industry_map(["600519.SH", "999999.SZ"], allow_fetch=False)
+    assert m["600519.SH"] == "食品饮料"
+    assert m["999999.SZ"] == im.UNCLASSIFIED
+    cov = im.industry_coverage(m)
+    assert cov["total"] == 2 and cov["unclassified"] == 1
+
+
 # ─── C1 多因子 universe 守卫 ────────────────────────────────
 
 def test_multi_factor_universe_guard_switches_to_all(monkeypatch):
