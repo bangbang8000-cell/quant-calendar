@@ -37,7 +37,7 @@ window.__quantModules.systemPage.part1 = `
                                     </div>
                                 </div>
                             </div>
-                            <div class="status-item clickable" @click="currentSubPage = 'feature'" title="点击配置飞书推送">
+                            <div class="status-item clickable" @click="currentSubPage = 'config'" title="点击配置飞书推送">
                                 <div class="status-icon"><qc-icon name="message-circle" :size="18" /></div>
                                 <div class="status-info">
                                     <div class="status-label">{{ t('system.feishuPush') }}</div>
@@ -164,41 +164,8 @@ window.__quantModules.systemPage.part1 = `
 
                     </div>
 
-                    <!-- V6.9.1-fix2: 配置保存独立子页 (自 status 拆出) -->
-                    <div v-else-if="currentSubPage === 'config'">
-                        <!-- v3.16 (FR-3.16.1): 配置管理 — 通用操作栏 (靠上放置, v3.17 UI优化) -->
-                        <div class="card">
-                            <div class="card-title flex-between">
-                                <span>{{ t('system.configManage') }}</span>
-                                <span class="text-xs-tertiary" v-if="lastSavedTime">{{ t('system.lastSaved') }}{{ lastSavedTime }}</span>
-                            </div>
-                            <div class="flex-wrap-gap-10">
-                                <el-button type="primary" :loading="configSaving" @click="saveAllConfig">{{ t('system.saveAll') }}</el-button>
-                                <el-button @click="resetAllConfig">{{ t('system.reset') }}</el-button>
-                                <el-button @click="exportConfig">{{ t('system.exportConfig') }}</el-button>
-                                <el-button @click="$refs.importFileInput && $refs.importFileInput.click()">{{ t('system.importConfig') }}</el-button>
-                                <input class="hide" ref="importFileInput" type="file" accept=".json,application/json" @change="importConfig"/>
-                            </div>
-                            <div class="text-sm-tertiary-mt10">保存全部：将 AI / 数据源 / 飞书 / 限流 / 主题 / 图标等配置一并写入后端；重置：从后端重新加载已保存配置；导出 / 导入：配置文件整体备份与迁移。</div>
-                        </div>
-
-
-
-
-                    <!-- 访问限速配置 -->
-                    <div class="card mt-24">
-                        <div class="card-title"><qc-icon name="gauge" :size="14" /> 访问限速配置</div>
-                        <el-form label-width="100px">
-                            <el-form-item label="API 限流 (次/分钟/IP)">
-                                <el-input-number v-model="rateLimitConfig.api_limit" :min="10" :max="10000" :step="50" @change="saveRateLimit" />
-                                <div class="text-sm-tertiary-mt8">当前设置: 每分钟 {{ rateLimitConfig.api_limit }} 次请求</div>
-                            </el-form-item>
-                        </el-form>
-                    </div>
-
-                    <!-- V6.6.1 (PRD F-6.6.8 方案A): 外观设置/语言/K线显示已迁往 feature「界面与个性化」区 (个性化归位) -->
-                    <!-- V6.1 (PRD-6.1 F4): 移除图标系统切换卡片 — 导航图标统一为一套, 不再提供四套切换 -->
-                </div>
+                    <!-- v7.28.1: 「系统配置」与「基础配置」合并 — 配置管理/限速已并入 feature 同页渲染,
+                         此处不再保留独立 config 分支 (旧深链 #system/feature 由 LEGACY_SUB 重定向) -->
 
                     <!-- V6.0 (P1-3): health — 数据源健康独立子页 -->
                     <div v-else-if="currentSubPage === 'health'">

@@ -96,7 +96,8 @@
       guestSubPages: ['config', 'about'],
       members: [
         { key: 'config', page: 'system', sub: 'config' },
-        { key: 'feature', page: 'system', sub: 'feature' },
+        // v7.28.1: 「基础配置」并入「系统配置」— 二级不再单独露出,
+        // 旧深链 #system/feature 经 LEGACY_SUB 重定向到 config (内容合并在同页渲染)
         { key: 'autoeval', page: 'system', sub: 'autoeval' },
         { key: 'datasource', page: 'system', sub: 'datasource' },
         { key: 'user', page: 'system', sub: 'user' },
@@ -132,6 +133,8 @@
   // v7.28 (FR-7.28-E2/E3): 旧二级键 → 新二级键 (同域内重定向)
   var LEGACY_SUB = {
     'research.backtest-history': 'research-history',
+    // v7.28.1: 基础配置并入系统配置
+    'system.feature': 'config',
   };
 
   // v7.28 (FR-7.28-E1/E3): 跨业务域重定向 — 成员迁移后旧深链仍需可达
@@ -178,7 +181,6 @@
     'ops.datadict': '数据字典',
     'ops.execution': '执行看板',
     'system.config': '系统配置',
-    'system.feature': '基础配置',
     'system.autoeval': 'AI 服务',
     'system.datasource': '数据源',
     'system.user': '用户与权限',
@@ -237,6 +239,43 @@
     }
     if (!sub) return { primary: primary, subKey: p.members[0].key };
     return null; // 二级不存在 → 上层按 404 兜底 (不静默改写)
+  }
+
+  // v7.28.1 (缺陷修复): 成员级一级归属 —— 同一内部 page 可被多个一级引用
+  // (v7.28 共识榜: menu 归属 calendar, 内部坐标仍是 page=strategies),
+  // 因此激活态必须按 (page, sub) 精确成员判定, 只看 page 会同时命中两个一级。
+  // sub 为空时按「该一级的落地成员」判定 (members[0].page === page)。
+  function memberOwner(page, sub) {
+    if (!page) return null;
+    var keys = [];
+    for (var i = 0; i < NEW_NAV.length; i++) {
+      var p = NEW_NAV[i];
+      var hit = false;
+      for (var j = 0; j < p.members.length; j++) {
+        var m = p.members[j];
+        if (m.page !== page) continue;
+        if (sub) { if (m.sub === sub) { hit = true; break; } }
+        else if (j === 0) { hit = true; break; }
+      }
+      if (hit) keys.push(p.key);
+    }
+    return keys.length === 1 ? keys[0] : null;
+  }
+
+  // 内部坐标 → 当前所属一级键 (歧义时回退 page 本身/旧深链映射)
+  function activePrimary(page, sub) {
+    var owner = memberOwner(page, sub || '');
+    if (owner) return owner;
+    if (primaryByKey(page)) return page;
+    var legacy = legacyToNew(page, sub || '');
+    return legacy ? legacy.primary : null;
+  }
+
+  // 一级激活态判定 (成员级): 取代 activePages.indexOf(page) 的粗粒度判定
+  function primaryActive(primaryKey, page, sub) {
+    var owner = memberOwner(page, sub || '');
+    if (owner) return owner === primaryKey;
+    return activePrimary(page, sub || '') === primaryKey;
   }
 
   // 导航漏斗: 接受新键或旧键, 一律归一为内部渲染坐标
@@ -384,6 +423,9 @@
     primaryByKey: primaryByKey,
     toInternal: toInternal,
     legacyToNew: legacyToNew,
+    memberOwner: memberOwner,
+    activePrimary: activePrimary,
+    primaryActive: primaryActive,
     normalize: normalize,
     toHash: toHash,
     fromHash: fromHash,

@@ -229,10 +229,15 @@
                     const items = menus.value;
                     if (!items || !items.length) return;
                     const C = (typeof window !== 'undefined') ? window.QuantNavMerge : null;
-                    const visible = items.some(function (m) {
+                    // v7.28.1: 成员级判定 (共识榜 page=strategies 归属 calendar)
+                    const _isActiveMenu = function (m) {
+                        if (C && typeof C.primaryActive === 'function') {
+                            return C.primaryActive(m.key, currentPage.value, currentSubPage.value || '');
+                        }
                         return m.activePages ? m.activePages.indexOf(currentPage.value) >= 0
                                              : m.key === currentPage.value;
-                    });
+                    };
+                    const visible = items.some(_isActiveMenu);
                     if (!visible) {
                         const first = items[0];
                         console.info('[nav] 当前页已被用户组隐藏, 跳转至', first.key);
@@ -247,10 +252,7 @@
                         return;
                     }
                     // 子页越界兜底: 归一后子页不在该一级可见成员集合 → 重置为首个可见成员
-                    const menu = items.find(function (m) {
-                        return m.activePages ? m.activePages.indexOf(currentPage.value) >= 0
-                                             : m.key === currentPage.value;
-                    });
+                    const menu = items.find(_isActiveMenu);
                     if (menu && menu.members && menu.members.length) {
                         const cur = C ? C.normalize(currentPage.value, currentSubPage.value) : null;
                         const inMenu = cur && menu.members.some(function (mm) {

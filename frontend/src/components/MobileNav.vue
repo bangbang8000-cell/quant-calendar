@@ -30,6 +30,17 @@ export default {
 
     const menus = computed(() => (state.menus && state.menus.value) || [])
     const currentPage = computed(() => (state.currentPage && state.currentPage.value) || '')
+    // v7.28.1: 一级激活键 — 成员级判定 (共识榜 page=strategies 归属 calendar)
+    const activePrimaryKey = computed(() => {
+      const NC = window.QuantNavMerge
+      const sub = (state.currentSubPage && state.currentSubPage.value) || ''
+      if (NC && typeof NC.activePrimary === 'function') {
+        const key = NC.activePrimary(currentPage.value, sub)
+        if (key) return key
+      }
+      const hit = menus.value.find((m) => (m.activePages || [m.key]).indexOf(currentPage.value) >= 0)
+      return hit ? hit.key : currentPage.value
+    })
     const GROUP_LABELS = { research: '量化投研', platform: '平台管理' }
     const GROUPS = ['research', 'platform']
 
@@ -108,8 +119,8 @@ export default {
   <nav class="qc-mobile-nav" aria-label="移动端底部导航">
     <button
       v-for="tab in TABS" :key="tab.key"
-      class="qc-mobile-tab" :class="{ 'is-active': currentPage === tab.key }"
-      :aria-current="currentPage === tab.key ? 'page' : null"
+      class="qc-mobile-tab" :class="{ 'is-active': activePrimaryKey === tab.key }"
+      :aria-current="activePrimaryKey === tab.key ? 'page' : null"
       @click="goTab(tab)"
     >
       <AppIcon :name="tab.icon" :size="22" />
@@ -148,12 +159,12 @@ export default {
               v-for="menu in menus.filter((m) => m.group === group)" :key="menu.key"
               class="qc-drawer-menu"
             >
-              <div class="qc-drawer-menu-row" :class="{ 'is-active': currentPage === menu.key }">
+              <div class="qc-drawer-menu-row" :class="{ 'is-active': activePrimaryKey === menu.key }">
                 <!-- V6.1: 一级项 — 有二级时展开/收起, 无二级直接跳转 -->
                 <a
-                  class="qc-sidebar-item" :class="{ 'is-active': currentPage === menu.key }"
+                  class="qc-sidebar-item" :class="{ 'is-active': activePrimaryKey === menu.key }"
                   :href="'#' + menu.key"
-                  :aria-current="currentPage === menu.key ? 'page' : null"
+                  :aria-current="activePrimaryKey === menu.key ? 'page' : null"
                   @click.prevent="hasSub(menu) ? toggleDrawerMenu(menu) : goMenu(menu)"
                 >
                   <AppIcon :name="menu.iconName || ''" :size="18" />

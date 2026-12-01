@@ -26,10 +26,21 @@ export default {
     const GROUPS = ['research', 'platform']
 
     // 6.5.0 (FR-653): 一级合并后激活态以 activePages 判定; 子项遍历成员 (member.sub 为内部旧键)
-    const isActive = (menu) =>
-      (menu.activePages || [menu.key]).indexOf(currentPage.value) >= 0
-    const isChildActive = (menu, sp) =>
-      isActive(menu) && state.currentSubPage && state.currentSubPage.value === sp
+    // v7.28.1: 改成员级判定 — 同一内部 page 可能被多个一级引用(共识榜), 只看 page 会双重高亮
+    const isActive = (menu) => {
+      const NC = window.QuantNavMerge
+      const sub = (state.currentSubPage && state.currentSubPage.value) || ''
+      if (NC && typeof NC.primaryActive === 'function') {
+        return NC.primaryActive(menu.key, currentPage.value, sub)
+      }
+      return (menu.activePages || [menu.key]).indexOf(currentPage.value) >= 0
+    }
+    const isChildActive = (menu, sp) => {
+      const member = (menu.members || []).find(mm => mm.key === sp)
+      if (!member) return false
+      return currentPage.value === member.page
+        && ((state.currentSubPage && state.currentSubPage.value) || '') === member.sub
+    }
     const hasChildren = (menu) => Array.isArray(menu.subPages) && menu.subPages.length > 1
     // 成员显示名: member 键 → core 兜底 (不露 raw key); 兼容旧字符串子页
     const subLabel = (menu, sp) => {

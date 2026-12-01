@@ -399,7 +399,7 @@
         } else if (key === 'open-autoeval') {
           state.navigateTo('system', 'autoeval');
         } else if (key === 'open-feature') {
-          state.navigateTo('system', 'feature');
+          state.navigateTo('system', 'config');
         } else if (key === 'open-config') {
           state.navigateTo('system', 'config');
           // v7.11 (FR-7.11): 三个新二级页直达 — 与 nav-merge-core 成员一一对应

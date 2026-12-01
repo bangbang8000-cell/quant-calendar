@@ -63,13 +63,18 @@
                     try {
                         const C = window.QuantNavMerge;
                         let title = '';
-                        const primary = allMenuDefs.find(function (m) {
+                        const primary = (C && typeof C.activePrimary === 'function')
+                            ? allMenuDefs.find(function (m) {
+                                return m.key === C.activePrimary(page, (currentSubPage && currentSubPage.value) || '');
+                              })
+                            : null;
+                        const owner = primary || allMenuDefs.find(function (m) {
                             return m.activePages ? m.activePages.indexOf(page) >= 0 : m.key === page;
                         });
-                        if (primary) {
-                            title = primary.name;
+                        if (owner) {
+                            title = owner.name;
                             if (C && currentSubPage && currentSubPage.value) {
-                                const member = primary.members.find(function (mm) {
+                                const member = owner.members.find(function (mm) {
                                     return mm.page === page && mm.sub === currentSubPage.value;
                                 });
                                 if (member) title = C.memberLabel(member);

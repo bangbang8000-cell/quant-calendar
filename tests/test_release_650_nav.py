@@ -52,7 +52,8 @@ case_('TC-653-01', function () {
     '一级键序应为 strategies/calendar/shortterm/ai/research/ops/system, 实际 ' + keys.join(','));
   const total = NC.NEW_NAV.reduce(function (n, p) { return n + p.members.length; }, 0);
   // v7.28 (FR-7.28-E2): 42 → 41 — 「回测记录」与「研究历史」合并为「研究记录」
-  assert(total === 41, '41 个二级页应全部登记(v7.28 合并研究记录后), 实际 ' + total);
+  // v7.28.1: 41 → 40 — 「基础配置」并入「系统配置」(旧深链重定向)
+  assert(total === 40, '40 个二级页应全部登记(v7.28.1 合并系统配置后), 实际 ' + total);
   NC.NEW_NAV.forEach(function (p) {
     assert(p.members.length <= 7, p.key + ' 单个业务域二级应 ≤7 (v7.28 研究域合并后不再触发「更多」), 实际 ' + p.members.length);
   });

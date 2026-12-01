@@ -22,8 +22,13 @@ export default {
     // 6.5.2 (FR-653): 一级合并后 currentPage 为内部旧键, 须按 activePages 反查 (与 TopTabs 一致)
     const hasToptabs = computed(() => {
       const page = state.currentPage && state.currentPage.value
-      const menu = (state.menus && state.menus.value || []).find((m) =>
-        (m.activePages || [m.key]).indexOf(page) >= 0)
+      const sub = (state.currentSubPage && state.currentSubPage.value) || ''
+      const list = (state.menus && state.menus.value) || []
+      // v7.28.1: 成员级判定优先 (共识榜 page=strategies 归属 calendar), 旧逻辑仅兜底
+      const NC = window.QuantNavMerge
+      const key = (NC && typeof NC.activePrimary === 'function') ? NC.activePrimary(page, sub) : null
+      const menu = list.find((m) => key && m.key === key)
+        || list.find((m) => (m.activePages || [m.key]).indexOf(page) >= 0)
       return !!(menu && menu.members && menu.members.length)
     })
     // V6.4 (PRD-6.4): 面包屑 — 树状一二级菜单形态展示「一级 / 二级」
@@ -51,7 +56,11 @@ export default {
     })
     const subnavOptions = computed(() => {
       const page = state.currentPage && state.currentPage.value
-      const menu = (state.menus && state.menus.value || []).find((m) => m.key === page)
+      const sub = (state.currentSubPage && state.currentSubPage.value) || ''
+      const list = (state.menus && state.menus.value) || []
+      const NC = window.QuantNavMerge
+      const key = (NC && typeof NC.activePrimary === 'function') ? NC.activePrimary(page, sub) : null
+      const menu = list.find((m) => key && m.key === key) || list.find((m) => m.key === page)
       return (menu && menu.subPages || []).map((sp) => ({
         key: sp,
         label: (state.subPageNames && state.subPageNames[sp]) || sp,

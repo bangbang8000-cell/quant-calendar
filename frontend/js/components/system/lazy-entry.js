@@ -6,5 +6,7 @@ import './view-part1.js'
 // v7.26 (FR-15): 拆分出 part1b 以守住单文件 700 行; 拼接顺序在 view.js 中保持一致
 import './view-part1b.js'
 import './view-part2.js'
+// v7.28.1: part2 超 700 行后拆出 part2b，必须紧跟 part2（拼接顺序在 view.js 中保持一致）
+import './view-part2b.js'
 import './view.js'
 import '../system-page.js'

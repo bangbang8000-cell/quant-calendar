@@ -195,18 +195,25 @@
                   }
                 })();
                 Vue.watch(currentSubPage, function () { saveSessionState(); });
-                const currentPageName = computed(() => {
-                    // 6.5.0 (FR-653): 一级合并 — 旧内部键经 activePages 反查所属一级
+                // v7.28.1: 成员级反查所属一级 — 同一内部 page 可被多个一级引用(共识榜 page=strategies),
+                // 只看 page 会先命中「策略概览」, 必须带 sub 精确判定。
+                function _activeMenuFor(page, sub) {
                     const NC = window.QuantNavMerge;
-                    let menu = allMenuDefs.find(m => m.key === currentPage.value);
-                    if (!menu) menu = allMenuDefs.find(m => (m.activePages || []).indexOf(currentPage.value) >= 0);
+                    const key = (NC && typeof NC.activePrimary === 'function')
+                        ? NC.activePrimary(page, sub || '') : null;
+                    const byKey = key ? allMenuDefs.find(m => m.key === key) : null;
+                    if (byKey) return byKey;
+                    return allMenuDefs.find(m => m.key === page)
+                        || allMenuDefs.find(m => (m.activePages || []).indexOf(page) >= 0) || null;
+                }
+                const currentPageName = computed(() => {
+                    const menu = _activeMenuFor(currentPage.value, currentSubPage.value);
                     return menu ? menu.name : currentPage.value;
                 });
                 // 6.5.0 (FR-654.1): 页面唯一 h1 — 当前成员显示名 (经 core 兜底, 不露 raw key)
                 const currentSubName = computed(() => {
                     const NC = window.QuantNavMerge;
-                    const menu = allMenuDefs.find(m => (m.activePages || []).indexOf(currentPage.value) >= 0)
-                        || allMenuDefs.find(m => m.key === currentPage.value);
+                    const menu = _activeMenuFor(currentPage.value, currentSubPage.value);
                     if (!menu || !Array.isArray(menu.members)) return '';
                     const member = menu.members.find(mm =>
                         mm.page === currentPage.value && mm.sub === currentSubPage.value);
@@ -375,7 +382,7 @@
                     'shortterm.overview': '复盘看板', 'overview': '概览',
                     'shortterm.sector': '板块资金', 'sector': '板块资金',
                     'shortterm.intraday': '盘中核验', 'intraday': '盘中核验',
-                    'status': '状态概览', 'config': '配置保存', 'health': '数据源健康', 'schedule': '调度任务', 'autoeval': 'AI 服务', 'usage': '用量统计', 'guard': 'AI 事实护栏', 'datasource': '数据源', 'feature': '基础配置', 'datadict': '数据字典', 'notification': '通知中心', 'user': '用户与权限', 'about': '关于' // V6.9.1-fix2: status→状态概览, 新增 config→配置保存
+                    'status': '状态概览', 'config': '系统配置', 'health': '数据源健康', 'schedule': '调度任务', 'autoeval': 'AI 服务', 'usage': '用量统计', 'guard': 'AI 事实护栏', 'datasource': '数据源', 'datadict': '数据字典', 'notification': '通知中心', 'user': '用户与权限', 'about': '关于' // v7.28.1: 基础配置并入系统配置, config 更名「系统配置」
                 };
                 // ===== V6.1 (PRD-6.1 F8): 动态页签状态 =====
                 // tabGroups: { [page]: [{ subPage, title }] } — 会话级内存态
@@ -385,8 +392,8 @@
                     (window.QuantNavMerge && window.QuantNavMerge.MEMBER_LABELS) || {});
                 // 一级合并后按内部旧键反查所属一级 (activePages 收纳 strategies/calendar/shortterm)
                 function _findMenuForPage(page) {
-                    return allMenuDefs.find(m => m.key === page)
-                        || allMenuDefs.find(m => (m.activePages || []).indexOf(page) >= 0);
+                    // v7.28.1: 当前页时带上 sub 精确反查 (共识榜归属 calendar)
+                    return _activeMenuFor(page, page === currentPage.value ? currentSubPage.value : '');
                 }
                 function _tabTitle(page, subPage) {
                     return (subPageNamesMerged[subPage]) || subPage;

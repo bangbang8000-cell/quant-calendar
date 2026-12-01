@@ -194,7 +194,9 @@ SPLIT_PRODUCTS_630 = (
     'frontend/js/components/strategies/view-part2.js',
     'frontend/js/components/system/view.js',
     'frontend/js/components/system/view-part1.js',
+    'frontend/js/components/system/view-part1b.js',
     'frontend/js/components/system/view-part2.js',
+    'frontend/js/components/system/view-part2b.js',
     # 页面逻辑域片段（T-6.3.0.6~.9）
     'frontend/js/components/research/logic-market-review.js',
     'frontend/js/components/research/logic-factor.js',

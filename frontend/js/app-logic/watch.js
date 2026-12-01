@@ -122,7 +122,8 @@
           if (sub === 'usage') { loadSysMonitor(); loadAnalytics(); loadHealthDetail(); loadHealthMetrics(); loadAiUsage(); loadFactCheck(); }
           if (sub === 'autoeval') { loadAutoEvaluateConfig(); loadAiVendors(); }  // V4.6: 进入自动评估强制加载厂商卡
           if (sub === 'datasource') loadDatasourceConfig();
-          if (sub === 'feature') { loadFeishuConfig(); loadAiConfig(); loadRateLimit(); loadDataRefreshConfig(); loadBackups(); }
+          // v7.28.1: 基础配置并入系统配置 — config 页需加载原 feature 的全部配置链路
+          if (sub === 'config' || sub === 'feature') { loadFeishuConfig(); loadAiConfig(); loadRateLimit(); loadDataRefreshConfig(); loadBackups(); }
           if (sub === 'user') { loadAllGroups(); loadUsers(); }
         }
         // v3.17.6 (FR-3.17.6): 用量统计子页 30s 自动刷新 (离开时停止)

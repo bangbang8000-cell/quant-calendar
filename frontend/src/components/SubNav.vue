@@ -78,6 +78,14 @@ export default {
       const s = this.appState;
       const items = s.menus?.value || [];
       const page = s.currentPage?.value;
+      const sub = (s.currentSubPage && s.currentSubPage.value) || '';
+      // v7.28.1: 成员级判定 (共识榜 page=strategies 归属 calendar)
+      const NC = window.QuantNavMerge;
+      if (NC && typeof NC.activePrimary === 'function') {
+        const key = NC.activePrimary(page, sub);
+        const hit = key && items.find(m => m.key === key);
+        if (hit) return hit;
+      }
       return items.find(m => (m.activePages || [m.key]).includes(page))
         || items.find(m => m.key === page) || items[0] || { key: '', members: [], activePages: [] };
     },

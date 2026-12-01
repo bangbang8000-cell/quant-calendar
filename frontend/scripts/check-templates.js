@@ -105,7 +105,8 @@ COMPONENT_FILES.forEach(function (rel) {
 
 ASSEMBLED.forEach(function (entry) {
   const dir = path.join(ROOT, entry.dir);
-  ['view-part1.js', 'view-part2.js'].forEach(function (f) {
+  // v7.28.1: 片段可拆到 part1b/part2b，按拼接顺序装载 (缺省文件跳过)
+  ['view-part1.js', 'view-part1b.js', 'view-part2.js', 'view-part2b.js'].forEach(function (f) {
     const p = path.join(dir, f);
     if (fs.existsSync(p)) {
       delete require.cache[require.resolve(p)];
@@ -113,7 +114,7 @@ ASSEMBLED.forEach(function (entry) {
     }
   });
   const mod = global.__quantModules[entry.module] || {};
-  const tpl = (mod.part1 || '') + (mod.part2 || '');
+  const tpl = (mod.part1 || '') + (mod.part1b || '') + (mod.part2 || '') + (mod.part2b || '');
   if (!tpl) {
     console.error('NO_TEMPLATE ' + entry.name);
     failed += 1;

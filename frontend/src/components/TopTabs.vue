@@ -51,8 +51,17 @@ export default {
     const currentSubPage = computed(() => (state.currentSubPage && state.currentSubPage.value) || '')
     const menus = computed(() => (state.menus && state.menus.value) || [])
     // 6.5.0 (FR-653): 一级合并后按 activePages 反查当前一级; 二级遍历成员 (member.sub 旧坐标)
-    const currentMenu = computed(() => menus.value.find((x) =>
-      (x.activePages || [x.key]).indexOf(currentPage.value) >= 0) || null)
+    // v7.28.1: 改成员级判定 — 共识榜(page=strategies)归属 calendar, 只看 page 会命中策略概览
+    const currentMenu = computed(() => {
+      const NC = window.QuantNavMerge
+      if (NC && typeof NC.activePrimary === 'function') {
+        const key = NC.activePrimary(currentPage.value, currentSubPage.value || '')
+        const hit = key && menus.value.find((x) => x.key === key)
+        if (hit) return hit
+      }
+      return menus.value.find((x) =>
+        (x.activePages || [x.key]).indexOf(currentPage.value) >= 0) || null
+    })
     const members = computed(() => (currentMenu.value && currentMenu.value.members) || [])
     const subPages = computed(() => (currentMenu.value && currentMenu.value.subPages) || [])
     const tabs = computed(() => members.value.map((mm) => ({
