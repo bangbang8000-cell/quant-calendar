@@ -510,6 +510,8 @@
       "cal-count-badge",
       "cal-inherited-bar",
       "cal-note-box",
+      "cal-strategy-chip",
+      "cal-strategy-chips",
       "cal-view-note",
       "card",
       "card-title",
@@ -525,6 +527,7 @@
       "h-calc-250",
       "inline-tag",
       "is-info",
+      "more",
       "mt-4",
       "pull-refresh-indicator",
       "pull-refresh-spinner",
@@ -627,6 +630,8 @@
     "setup_keys": [
       "...state",
       "calType",
+      "calendarStrategies",
+      "collapsedStrategyChips",
       "compareData",
       "compareError",
       "compareLoading",
@@ -634,20 +639,26 @@
       "compareVisible",
       "goDatasource",
       "isManual",
+      "isStrategyChipActive",
       "loadExamplePool",
       "loadManualSelections",
       "manualBusy",
       "manualCodes",
+      "maxStrategyChips",
       "onCalTouchEnd",
       "onCalTouchStart",
       "openStrategyCompare",
       "pullRefreshing",
+      "showAllStrategyChips",
+      "strategyChips",
       "switchViewLocal",
       "toggleManualSelection",
-      "viewLabel"
+      "toggleStrategyChip",
+      "viewLabel",
+      "visibleStrategyChips"
     ],
-    "template_len": 19066,
-    "template_sha": "aa1f42fc63242917"
+    "template_len": 20386,
+    "template_sha": "92275f7dc7e26b5a"
   },
   "ChangePasswordDialog": {
     "classes": [],
@@ -3732,6 +3743,7 @@
       "gauge",
       "h.ok ? 'check' : 'x'",
       "hard-drive",
+      "home",
       "key",
       "layers",
       "layout-dashboard",
@@ -3846,8 +3858,8 @@
       "toggleAlertRule",
       "viewIcon"
     ],
-    "template_len": 115702,
-    "template_sha": "beef684be8dc085b"
+    "template_len": 116236,
+    "template_sha": "658060571ba68442"
   },
   "TimingRadar": {
     "classes": [

@@ -333,8 +333,8 @@ def get_card(parser_id: str, data_cutoff: Optional[str] = None) -> Dict:
         from strategy_sdk.registry import registry as _reg
         st = _reg.get(item.get("id"))
         template_only = sorted(getattr(st, "template_only_params", set()) or set())
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("策略 %s 模板专属参数读取失败: %s", item.get("id"), e)
     return {
         "id": parser_id,
         "strategy_id": item.get("id"),

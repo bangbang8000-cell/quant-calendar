@@ -72,8 +72,8 @@ def get_state() -> dict:
                     if (item.get("pool") or {}).get("universe") == "all":
                         s["universe"] = "all"
                         logger.warning("策略 %s 的 universe=default 已按注册表纠正为 all", sid)
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.debug("策略 %s universe 纠正跳过: %s", sid, e)
     except Exception as e:
         logger.warning("读取纳管状态失败: %s", e)
     return state

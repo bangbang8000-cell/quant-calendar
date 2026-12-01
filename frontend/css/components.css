@@ -1591,7 +1591,7 @@
   line-height: 20px;
 }
 .cal-strategy-chip:hover { border-color: var(--primary-color); color: var(--primary-color); }
-.cal-strategy-chip.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+.cal-strategy-chip.active { background: var(--primary-color); border-color: var(--primary-color); color: var(--white); }
 .cal-strategy-chip .count { opacity: .75; font-size: var(--qc-font-size-2xs); }
 .cal-strategy-chip.more { color: var(--primary-color); border-style: dashed; }
 

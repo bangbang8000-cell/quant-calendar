@@ -183,7 +183,10 @@ def test_provenance_map_marks_st_fallback():
     assert prov["params_hash"]
 
 
-def test_data_gaps_detects_and_never_fabricates(monkeypatch):
+def test_data_gaps_detects_and_never_fabricates(monkeypatch, tmp_path):
+    import paths as paths_mod
+    # 保证交易日历缓存不存在 → 走工作日降级口径(不触发网络)
+    monkeypatch.setattr(paths_mod, "DATA_DIR", str(tmp_path / "empty"))
     p = _light_parser({"multifactor": {"2026-08-24": {"A"}, "2026-08-28": {"A"}}},
                       ["2026-08-24", "2026-08-28"])
     gaps = p.get_data_gaps()

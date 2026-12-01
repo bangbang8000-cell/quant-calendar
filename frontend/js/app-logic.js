@@ -47,7 +47,8 @@
                         density, hueColor, hueName, applyTheme, changeTheme, changeThemeMode,
                         changeDensity, changeThemeHue,
                         searchKeyword, strategyList, strategyFilter, strategyFilterOptions,
-                        strategyFilterCounts, expandedStrategies, saveSessionState } = __workspace;
+                        strategyFilterCounts, expandedStrategies, saveSessionState,
+                        defaultLandingPage, saveDefaultLandingPage } = __workspace;
 
 
 

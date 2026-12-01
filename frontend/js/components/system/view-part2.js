@@ -39,7 +39,6 @@ window.__quantModules.systemPage.part2 = `
                         </div>
                     </el-drawer>
                 </div>
-
                     <!-- feature 子页: 功能开关与配置 -->
                     <div v-else-if="currentSubPage === 'feature'">
                         <qc-state-panel v-if="feishuConfigError" type="error" :title="t('state.featureConfigError')" :desc="t('state.descService')" @retry="loadFeishuConfig"></qc-state-panel>
@@ -72,20 +71,10 @@ window.__quantModules.systemPage.part2 = `
                             </div>
                         </div>
                     </div>
-
-                    <!-- v7.28 (FR-7.28-E5): 默认落地页 -->
-                    <div class="card">
+                    <!-- v7.28 (FR-7.28-E5): 默认落地页开关 qc_default_page --><div class="card">
                         <div class="card-title"><qc-icon name="home" :size="14" /> 默认落地页</div>
-                        <div class="flex-c-gap-12-wrap-mb12">
-                            <span class="text-base-secondary">新会话打开：</span>
-                            <el-select v-model="defaultLandingPage" size="small" style="width: 160px;" @change="saveDefaultLandingPage">
-                                <el-option label="量化日历" value="calendar" />
-                                <el-option label="策略概览" value="strategies" />
-                            </el-select>
-                        </div>
-                        <div class="text-sm-secondary">仅影响未恢复上次页面的新会话；已有会话仍回到离开时的页面。</div>
+                        <div class="flex-c-gap-12-wrap-mb12"><span class="text-base-secondary">新会话打开：</span><el-select v-model="defaultLandingPage" size="small" style="width: 160px;" @change="saveDefaultLandingPage"><el-option label="量化日历" value="calendar" /><el-option label="策略概览" value="strategies" /></el-select></div>
                     </div>
-
                     <!-- v2.0: 美林时钟配置 -->
                     <div class="card">
                         <div class="card-title"><qc-icon name="clock" :size="14" /> 美林时钟</div>
