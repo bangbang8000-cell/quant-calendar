@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 行业轮动策略 (内置策略)
@@ -26,7 +26,7 @@ def _prev_trading_day(as_of: str, back: int) -> str:
 class SectorRotationStrategy(BaseStrategy):
     id = "sector_rotation"
     name = "行业轮动"
-    version = "0.1.0"
+    version = "0.2.0"
     description = "行业轮动: 参数化模板, 因子逻辑由研究端注入"
     ptrade_template = "sector_rotation.py.j2"
     # v3.23: 扫描/回测用股票池(真实可交易, 供 get_panel 取数)
@@ -44,55 +44,60 @@ class SectorRotationStrategy(BaseStrategy):
     ]
 
     def generate_signals(self, ctx: StrategyContext) -> pd.DataFrame:
-        """行业轮动: 按行业动量打分 → TopK 行业 → 行业内动量 TopN → 等权持仓
+        """行业轮动: 行业动量 → TopK 行业 → 行业内动量 TopN → 等权持仓
 
-        - 面板字段: close(动量)
-        - 行业粗分: 按股票代码前缀(银行/消费/科技/其他)
-        - 每日: 每行业平均动量(最近 close 相对基准涨幅)排序 → Top sector_k 行业
-          → 每行业取 momentum 最强的 stock_per_sector 只 → 等权
+        v7.28 (FR-7.28-C3) 口径修复:
+        - 行业分类接真实映射(industry_map: 缓存/tushare/名称关键词), 不再按代码前缀分 4 类;
+        - 行业动量改为「区间收益率」而非收盘价水平。
+
+        降级: 行业映射覆盖率不足时记录 warning, 未分类归入"未分类"并仍按收益排序,
+        不静默伪造行业。
         """
-        start = _prev_trading_day(ctx.as_of, int(ctx.params.get("momentum_window", 60)))
+        window = int(ctx.params.get("momentum_window", 60))
+        start = _prev_trading_day(ctx.as_of, window + 10)
         panel = ctx.panel(["close"], start=start, universe=self.universe)
         if panel is None or panel.empty:
             return pd.DataFrame()
-        dates = sorted(panel.index.get_level_values(0).unique())
-        symbols = sorted(panel.index.get_level_values(1).unique())
+        close = panel["close"].unstack(level=1).astype(float).sort_index()
+        if close.empty:
+            return pd.DataFrame()
+        dates = list(close.index)
+        symbols = list(close.columns)
         sector_k = int(ctx.params.get("sector_k", 5))
         per_sector = int(ctx.params.get("stock_per_sector", 4))
         holdings = pd.DataFrame(0.0, index=dates, columns=symbols)
 
-        def _industry(code: str) -> str:
-            if code.startswith(('601398', '601939', '601288', '600000', '600036', '600016', '601166')):
-                return '银行'
-            if code.startswith(('600519', '600887', '601888', '600809', '603288', '600009', '601318')):
-                return '消费/金融'
-            if code.startswith(('000', '002', '300', '301')):
-                return '科技成长'
-            return '大盘蓝筹'
+        # 研究池(8 只)不做网络拉取; 全市场(>=100)才尝试权威行业分类
+        try:
+            from industry_map import get_industry_map, industry_coverage
+            ind_map = get_industry_map(symbols, allow_fetch=len(symbols) >= 100)
+            cov = industry_coverage(ind_map)
+            if cov["coverage"] < 0.5:
+                logger.warning("行业映射覆盖率不足(%.0f%%), 未分类按收益参与排序",
+                               cov["coverage"] * 100)
+        except Exception as e:
+            logger.warning("行业映射不可用, 全部归入未分类: %s", e)
+            ind_map = {s: "未分类" for s in symbols}
 
-        for d in dates:
-            try:
-                cross = panel.xs(d, level=0)['close'].astype(float).dropna()
-                if len(cross) < 2:
-                    continue
-                # 行业动量 = 行业平均 close(越高代表近期走强, 简化为日度横截面代理)
-                ind_map = {s: _industry(s) for s in cross.index}
-                ind_score = {}
-                for ind in set(ind_map.values()):
-                    members = [s for s in cross.index if ind_map[s] == ind]
-                    ind_score[ind] = cross[members].mean()
-                top_inds = sorted(ind_score.items(), key=lambda kv: kv[1], reverse=True)[:sector_k]
-                picks = []
-                for ind, _ in top_inds:
-                    members = [s for s in cross.index if ind_map[s] == ind]
-                    sub = cross[members].sort_values(ascending=False).head(per_sector)
-                    picks.extend(sub.index.tolist())
-                if not picks:
-                    continue
-                w = 1.0 / len(picks)
-                for s in picks:
-                    holdings.at[d, s] = w
-            except KeyError:
-                logger.debug('sector_rotation:95 跳过 (KeyError)')
+        for i, d in enumerate(dates):
+            base = close.iloc[max(0, i - window)]
+            ret = (close.iloc[i] / base - 1.0).replace([float("inf"), float("-inf")], float("nan")).dropna()
+            if len(ret) < 2:
                 continue
+            ind_score = {}
+            for code, r in ret.items():
+                ind = ind_map.get(code, "未分类")
+                ind_score.setdefault(ind, []).append(float(r))
+            ind_rank = sorted(((ind, sum(v) / len(v)) for ind, v in ind_score.items()),
+                              key=lambda kv: kv[1], reverse=True)[:sector_k]
+            picks = []
+            for ind, _ in ind_rank:
+                members = [c for c in ret.index if ind_map.get(c, "未分类") == ind]
+                sub = ret[members].sort_values(ascending=False).head(per_sector)
+                picks.extend(sub.index.tolist())
+            if not picks:
+                continue
+            w = 1.0 / len(picks)
+            for s in picks:
+                holdings.at[d, s] = w
         return holdings

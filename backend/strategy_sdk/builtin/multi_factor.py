@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 多因子选股策略 (内置策略 #1)
@@ -19,8 +19,15 @@ logger = logging.getLogger(__name__)
 class MultiFactorStrategy(BaseStrategy):
     id = 'multi_factor'
     name = '多因子选股'
-    version = '0.2.0'
+    version = '0.3.0'
     description = '五维因子(估值/基本面/资金面/情绪面/技术面)合成打分, 选 TopN 等权持有'
+    # v7.28 (FR-7.28-C5): 参数—行为一致性 — 以下参数仅 PT 实盘模板消费,
+    # 研究/选股信号层不实现; 口径卡与前端表单按此标注"仅实盘模板"。
+    template_only_params = {
+        'rebalance_cycle', 'universe_source', 'universe_codes', 'index_code',
+        'timing_enabled', 'timing_index', 'timing_ma_window',
+        'stop_loss_pct', 'take_profit_pct', 'max_drawdown_pct',
+    }
     ptrade_template = 'multi_factor.py.j2'
     # 默认研究股票池(真实取数时仅这些股票被拉取; 新浪源可用的代表性标的)
     universe = ['600000.SH', '600004.SH', '600519.SH', '601318.SH',
