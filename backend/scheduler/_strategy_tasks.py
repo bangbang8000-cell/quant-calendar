@@ -92,6 +92,12 @@ class SchedulerStrategyTasksMixin:
                     if ok:
                         self._record_freshness("strategy_holdings", latest_date=effective, count=holdings_count,
                                                detail="strategy_run ok; 执行策略数=%d, 持仓行数=%d" % (len(executed or []), holdings_count))
+                    # v7.28 (FR-7.28-B8): 缺口/来源异常统一进通知铃铛(签名去重)
+                    try:
+                        from calendar_health import report_calendar_health
+                        report_calendar_health()
+                    except Exception as he:  # noqa: BLE001
+                        logger.debug("日历健康检查跳过: %s", he)
                 except Exception as e:
                     logger.error("策略定期运行失败: %s", e)
                     if self.execution_progress:

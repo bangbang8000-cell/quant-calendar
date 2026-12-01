@@ -71,12 +71,19 @@
                                 <el-button size="small" type="primary" :loading="calGenerating" @click="generateTodayHoldings">{{ t('calendar.generateToday') }}</el-button>
                             </div>
 
+                            <!-- v7.28 (FR-7.28-B3/B8): 交易日缺口提示 — 缺口日不再显示"新入池 0" -->
+                            <div v-if="dataGapList.length" class="cal-gap-bar" role="status">
+                                <qc-icon name="alert-triangle" :size="14" />
+                                <span class="cal-view-note">数据缺口 {{ dataGapList.length }} 段：{{ gapText }}</span>
+                                <el-button size="small" text type="primary" @click="jumpToGap(dataGapList[0])">定位到最近缺口</el-button>
+                            </div>
+
                             <!-- V5.16.1: 四大池标签横跨双栏顶部公用空间 (全部/新入池/当前持仓/已出池) —
                                  移出中栏列表, 置于中栏+右栏详情之上 -->
                             <!-- 状态筛选 -->
                             <div class="status-tabs" role="tablist">
                                 <div class="status-tab" :class="{active: statusFilter === 'all'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'all'" @click="statusFilter = 'all'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="file-text" :size="14" /> {{ t('calendar.all') }} <span class="count">{{ statusCounts.all }}</span></div>
-                                <div class="status-tab" :class="{active: statusFilter === 'new'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'new'" @click="statusFilter = 'new'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="badge-check" :size="14" /> {{ t('calendar.newPool') }} <span class="count" :title="statusCounts.pending ? t('calendar.pendingGenerate') : ''">{{ statusCounts.pending ? '—' : statusCounts.newCount }}</span></div>
+                                <div class="status-tab" :class="{active: statusFilter === 'new'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'new'" @click="statusFilter = 'new'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="badge-check" :size="14" /> {{ t('calendar.newPool') }} <span class="count" :title="(statusCounts.pending || dateInGap) ? t('calendar.pendingGenerate') : ''">{{ (statusCounts.pending || dateInGap) ? '—' : statusCounts.newCount }}</span></div>
                                 <div class="status-tab" :class="{active: statusFilter === 'current'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'current'" @click="statusFilter = 'current'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="pin" :size="14" /> {{ t('calendar.currentHold') }} <span class="count">{{ statusCounts.current }}</span></div>
                                 <div class="status-tab" :class="{active: statusFilter === 'out'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'out'" @click="statusFilter = 'out'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="upload" :size="14" /> {{ t('calendar.outPool') }} <span class="count">{{ statusCounts.out }}</span></div>
                             </div>
@@ -95,6 +102,26 @@
                                         class="cal-strategy-chip more" @click="showAllStrategyChips = !showAllStrategyChips">
                                     {{ showAllStrategyChips ? '收起' : ('更多策略 +' + collapsedStrategyChips.length) }}
                                 </button>
+                            </div>
+
+                            <!-- v7.28 (FR-7.28-B1/B7/D1/D2): 来源/ST/版本标识 + 口径卡入口 -->
+                            <div class="cal-provenance-bar" v-if="provenanceInfo" role="status">
+                                <span class="cal-prov-item">来源：{{ provenanceInfo.sourceLabel }}</span>
+                                <span class="cal-prov-item">ST：{{ provenanceInfo.stLabel }}</span>
+                                <span class="cal-prov-item" v-if="provenanceInfo.version">引擎 {{ provenanceInfo.version }}</span>
+                                <el-button size="small" text type="primary" @click="openStrategyCard">策略口径</el-button>
+                            </div>
+
+                            <!-- v7.28 (FR-7.28-F1): 四池并列 — 当日各策略池规模/新进/退出 -->
+                            <div class="cal-pool-strip" v-if="currentView === 'day' && strategyPools.length">
+                                <div class="cal-pool-card" v-for="p in strategyPools" :key="p.name">
+                                    <div class="cal-pool-name">{{ p.name }}</div>
+                                    <div class="cal-pool-counts">
+                                        <span class="cal-pool-total">{{ p.count }}</span>
+                                        <span class="cal-pool-delta in" v-if="p.in_count">+{{ p.in_count }}</span>
+                                        <span class="cal-pool-delta out" v-if="p.out_count">-{{ p.out_count }}</span>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- V5.16 (F1): 股票池 中栏+右栏详情工作区 (弹窗模式时仅中栏全宽, 面板不渲染) -->
@@ -146,6 +173,9 @@
                                 >
                                   <!-- v3.7.11: AI入池信号解读（整行占位, V6.9.3 经 footer 插槽渲染） -->
                                   <template #footer="{ item }">
+                                    <!-- v7.28 (FR-7.28-D3): 进出池原因 -->
+                                    <span v-if="item.reason === 'new'" class="qc-chip is-info">新入选</span>
+                                    <span v-else-if="item.reason === 'dropped'" class="qc-chip">已跌出</span>
                                     <span v-if="poolSignals[item.code]"><qc-icon name="bot" :size="14" /> {{ poolSignals[item.code] }}</span>
                                   </template>
                                 </qc-stock-list>
@@ -155,6 +185,14 @@
                                 <qc-stock-detail-dialog :embedded="true"></qc-stock-detail-dialog>
                             </template>
                             </qc-detail-split>
+
+                            <!-- v7.28 (FR-7.28-D4): 数据截止日与生成时间 -->
+                            <div class="cal-data-footer" v-if="provenanceInfo">
+                                <span>数据截止：{{ provenanceInfo.asOf || '未知' }}</span>
+                                <span v-if="provenanceInfo.generated">生成：{{ provenanceInfo.generated }}</span>
+                                <span v-if="provenanceInfo.version">口径版本：{{ provenanceInfo.version }}</span>
+                                <span v-if="viewInherited && viewInherited.inherited" class="cal-footer-warn">当日为继承展示</span>
+                            </div>
                         </div>
                     </template>
 
@@ -162,6 +200,12 @@
                     <template v-else>
                         <div class="card">
                             <div class="card-title"><qc-icon name="gem" :size="16" /> {{ t('calendar.poolManage') }}</div>
+                            <div class="cal-provenance-bar" v-if="provenanceInfo" role="status">
+                                <span class="cal-prov-item">来源：{{ provenanceInfo.sourceLabel }}</span>
+                                <span class="cal-prov-item">ST：{{ provenanceInfo.stLabel }}</span>
+                                <span class="cal-prov-item" v-if="provenanceInfo.version">引擎 {{ provenanceInfo.version }}</span>
+                                <el-button size="small" text type="primary" @click="openStrategyCard">策略口径</el-button>
+                            </div>
                             <div class="flex-gap-12-mb16-wrap">
                                 <div class="stat-card flex-1-min120-pad14">
                                     <div class="stat-value text-xl">{{ statusCounts.all }}</div>
@@ -237,6 +281,28 @@
                     </div>
                     <div v-else style="padding:12px;">{{ t('calendar.noCompareData') }}</div>
                 </el-dialog>
+
+                <!-- v7.28 (FR-7.28-D1/D2): 策略口径卡抽屉 (≤1 次点击可达) -->
+                <el-drawer v-model="cardDrawerVisible" title="策略口径卡" size="440px">
+                    <div v-for="s in cardList" :key="s.id" class="cal-card-item">
+                        <div class="cal-card-head">
+                            <span class="cal-card-name">{{ s.name }}</span>
+                            <span class="qc-chip is-info">{{ s.engine_version }}</span>
+                        </div>
+                        <div class="cal-card-row"><b>股票池</b>{{ s.universe }}</div>
+                        <div class="cal-card-row"><b>持仓数</b>{{ s.top_n || '未配置' }}</div>
+                        <div class="cal-card-row"><b>调仓</b>{{ s.rebalance }}</div>
+                        <div class="cal-card-row"><b>基准</b>{{ s.benchmark }}</div>
+                        <div class="cal-card-row"><b>因子</b>{{ (s.factors || []).join(' / ') }}</div>
+                        <div class="cal-card-row" v-if="(s.template_only_params || []).length">
+                            <b>仅实盘模板</b>{{ s.template_only_params.join(', ') }}
+                        </div>
+                        <div class="cal-card-limits" v-if="(s.known_limits || []).length">
+                            <div class="cal-card-limit-title">已知限制</div>
+                            <div v-for="(l, li) in s.known_limits" :key="li">· {{ l }}</div>
+                        </div>
+                    </div>
+                </el-drawer>
                 </div>`,
     setup() {
       const state = inject('qcState');
@@ -372,6 +438,71 @@
         state.strategyFilter.value.selected = sel;
         if (typeof state.saveStrategyFilter === 'function') state.saveStrategyFilter();
       }
+      // ── v7.28 (FR-7.28-B1/B3/B7/D1/D2/D4/F1): 元信息/缺口/口径卡/四池 ──
+      function _viewMeta() {
+        return (state.viewInherited && state.viewInherited.value) || {};
+      }
+      const dataGapList = computed(function () { return _viewMeta().data_gaps || []; });
+      const gapText = computed(function () {
+        const g = dataGapList.value;
+        if (!g.length) return '';
+        return g[0].from + ' ~ ' + g[0].to + (g.length > 1 ? (' 等 ' + g.length + ' 段') : '');
+      });
+      function jumpToGap(gap) {
+        if (!gap) return;
+        if (state.currentView) state.currentView.value = 'day';
+        if (state.selectedDate) state.selectedDate.value = gap.from;
+      }
+      const provenanceInfo = computed(function () {
+        const meta = _viewMeta();
+        const prov = meta.provenance || {};
+        const list = Object.keys(prov).map(function (k) { return prov[k] || {}; });
+        if (!list.length) return null;
+        const external = list.filter(function (p) { return p.provenance === 'external'; }).length;
+        const total = list.length;
+        const sourceLabel = external === 0 ? '引擎生成'
+          : (external === total ? '外部源历史' : '混合（引擎+外部）');
+        const fallback = list.filter(function (p) { return p.st_fallback; }).length;
+        const stFiltered = list.filter(function (p) { return p.st_filtered; }).length;
+        const stLabel = fallback ? ('未剔除（回退 ' + fallback + ' 项）')
+          : (stFiltered === total ? '已剔除' : '部分剔除');
+        const versions = [];
+        list.forEach(function (p) {
+          if (p.engine_version && versions.indexOf(p.engine_version) < 0) versions.push(p.engine_version);
+        });
+        const generated = list.map(function (p) { return p.generated_at; })
+          .filter(function (g) { return !!g; }).sort().pop() || '';
+        const asOf = list.map(function (p) { return p.as_of; })
+          .filter(function (d) { return !!d; }).sort().pop() || meta.view_date || '';
+        return {
+          sourceLabel: sourceLabel,
+          stLabel: stLabel,
+          version: versions.join(' / '),
+          generated: generated,
+          asOf: asOf,
+          inherited: !!meta.inherited
+        };
+      });
+      const strategyPools = computed(function () {
+        return _viewMeta().strategy_pools || [];
+      });
+      // v7.28 (FR-7.28-F3): 缺口日/缺失日不显示"新入池 0"误导信息
+      const dateInGap = computed(function () {
+        const meta = _viewMeta();
+        if (meta.data_missing) return true;
+        const d = (state.selectedDate && state.selectedDate.value) || '';
+        if (!d) return false;
+        const day = String(d).slice(0, 10);
+        return dataGapList.value.some(function (g) {
+          return day >= g.from && day <= g.to;
+        });
+      });
+      const cardDrawerVisible = ref(false);
+      const cardList = computed(function () {
+        return calendarStrategies.value.map(function (s) { return s.card || {}; })
+          .filter(function (c) { return c && c.id; });
+      });
+      function openStrategyCard() { cardDrawerVisible.value = true; }
       async function openStrategyCompare() {
         if (!state.selectedDate.value) return;
         compareVisible.value = true;
@@ -519,6 +650,8 @@
                manualCodes, manualBusy, isManual, loadManualSelections, toggleManualSelection,
                calendarStrategies, strategyChips, visibleStrategyChips, collapsedStrategyChips,
                showAllStrategyChips, maxStrategyChips, isStrategyChipActive, toggleStrategyChip,
+               dataGapList, gapText, jumpToGap, provenanceInfo, strategyPools, dateInGap,
+               cardDrawerVisible, cardList, openStrategyCard,
                compareVisible, compareLoading, compareError, compareData, comparePairs, openStrategyCompare };
     },
   };

@@ -236,4 +236,14 @@
 | 自动化用例 | `tests/test_calendar_*.py`、`tests/test_strategy_*.py` |
 | 门禁脚本 | `scripts/gitlab/gate-calendar-container.sh` |
 | 测试报告 | 流水线结果 + 缺口/来源对照结论 |
-| 视觉基线 | 日历/股票池截图集 |
+| 视觉基线 | 日历/股票池截图集（人工核对阶段产出） |
+
+---
+
+## 14. 实施状态（v7.28.0）
+
+- 单元/集成/回归：已完成并纳入 CI（`gate:unit` / `gate:coverage-modules`）。
+- 新增门禁：`gate:calendar-container` 0 违规。
+- 缺口/来源/快照：`tests/test_calendar_*.py`、`tests/test_calendar_health.py` 覆盖。
+- E2E/视觉：CI 不执行，留待人工核对（§7 用例清单可直接照做）。
+- 已知环境差异：Windows 本地 `test_p2_v712.py` 两个用例因跨盘符临时目录失败，Linux CI 通过。

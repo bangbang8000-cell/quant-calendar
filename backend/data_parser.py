@@ -31,6 +31,9 @@ class DataParser:
         self.date_list = []
         self.carried_dates = []  # V4.9.3: 前向填充日期(最新持仓继承, 支持"今天"可选可看)
         self.loaded_files = {}   # v7.28: strategy_id -> 实际读取的 qresult 文件名(用于 ST 口径溯源)
+        # v7.28 (FR-7.28-B2/B6): 引擎 overlay 日期与生成信息 — 区分 engine/external 来源
+        self.engine_dates = set()
+        self.engine_files = {}   # date -> {sid: {"file": name, "mtime": iso}}
         self.stock_info = defaultdict(lambda: {'strategies': set(), 'hold_days': defaultdict(int)})
         self._gaps_cache = None
         self._load_all_data()
@@ -134,6 +137,7 @@ class DataParser:
     def _merge_overlay_file(self, sid: str, path: str) -> None:
         """合并单份引擎持仓矩阵(与 qresult 同格式: 表头=股票代码, 行=日期, 值=1持有)"""
         try:
+            _mtime = datetime.fromtimestamp(os.path.getmtime(path)).strftime('%Y-%m-%d %H:%M:%S')
             with open(path, 'r', encoding='utf-8-sig') as f:
                 reader = csv.reader(f)
                 headers = next(reader)[1:]
@@ -158,6 +162,9 @@ class DataParser:
                     if stocks:
                         # 引擎优先: 覆盖 qresult 同日期(完全体闭环, 内置引擎持仓进日历)
                         self.holdings_data[sid][date] = stocks
+                        self.engine_dates.add(date)
+                        self.engine_files.setdefault(date, {})[sid] = {
+                            "file": os.path.basename(path), "mtime": _mtime}
         except Exception as e:
             logger.warning('引擎持仓 overlay 读取失败 %s: %s', path, e)
 
@@ -273,6 +280,8 @@ class DataParser:
         self.loaded_files = temp_loaded
         self.carried_dates = []
         self._gaps_cache = None
+        self.engine_dates = set()
+        self.engine_files = {}
 
         # V4.0 M3: 完全体闭环 — 重新加载引擎持仓 overlay(引擎数据并入 holdings_data)
         self._load_engine_overlay()
@@ -430,7 +439,13 @@ class DataParser:
 
     def _provenance_for(self, parser_id: str, src_date: Optional[str]) -> Dict:
         """v7.28 FR-7.28-B1: 单策略来源证明(日期/引擎版本/ST 口径/参数哈希)."""
-        fname = (getattr(self, 'loaded_files', None) or {}).get(parser_id) or ''
+        engine_files = getattr(self, 'engine_files', None) or {}
+        engine_dates = getattr(self, 'engine_dates', None) or set()
+        is_engine = bool(src_date and src_date in engine_dates)
+        _engine_info = (engine_files.get(src_date) or {}).get(parser_id) or {}
+        # 引擎日以引擎文件名为 ST 口径依据; 历史日以 qresult 文件名为准
+        fname = (_engine_info.get('file') if is_engine else '') or \
+            (getattr(self, 'loaded_files', None) or {}).get(parser_id) or ''
         st_flag = bool(fname and '剔除ST' in fname)
         # 参数哈希: 口径卡关键字段的稳定摘要, 供同日多版本区分
         import hashlib
@@ -439,9 +454,19 @@ class DataParser:
         basis = _json.dumps({k: card.get(k) for k in ('universe', 'top_n', 'factors', 'rebalance')},
                             ensure_ascii=False, sort_keys=True)
         params_hash = hashlib.sha256(basis.encode('utf-8')).hexdigest()[:8]
+        # v7.28 (FR-7.28-B2): 引擎 overlay 日期=engine, 历史 qresult=external
+        generated_at = _engine_info.get('mtime')
+        if not generated_at and fname:
+            try:
+                generated_at = datetime.fromtimestamp(
+                    os.path.getmtime(os.path.join(DATA_DIR, fname))).strftime('%Y-%m-%d %H:%M:%S')
+            except OSError:
+                generated_at = None
         prov = calreg.get_provenance(parser_id, as_of=src_date,
                                      st_filtered=st_flag if fname else None,
-                                     params_hash=params_hash)
+                                     params_hash=params_hash,
+                                     source_kind='engine' if is_engine else 'external',
+                                     generated_at=generated_at)
         if fname and not st_flag:
             prov['st_fallback'] = True
         return prov
@@ -535,6 +560,11 @@ class DataParser:
         } for g in gaps]
         self._gaps_cache = out
         return out
+
+    def load_snapshot_holdings(self, version: str, date: str) -> Dict:
+        """v7.28 (FR-7.28-C7): 读取历史快照池 — 实现见 holdings_snapshot.py。"""
+        from holdings_snapshot import load_snapshot_holdings
+        return load_snapshot_holdings(version, date)
 
     @staticmethod
     def _weekday_sessions(start: str, end: str):

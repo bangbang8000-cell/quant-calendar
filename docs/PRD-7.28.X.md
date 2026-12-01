@@ -363,3 +363,18 @@
 | 菜单真源 | `frontend/js/nav-merge-core.js:23-181` |
 | 策略实现 | `backend/strategy_sdk/builtin/*.py` |
 | 择时库 | `backend/timing/strategies.py`、`registry.py` |
+
+---
+
+## 附录 C：实施状态（v7.28.0）
+
+| 组 | 状态 | 说明 |
+|---|---|---|
+| A 容器化 | 完成 | A1–A7 已完成；A8 `type=signal` 在 `/api/calendar/{date}` 显式 400 |
+| B 一致性 | 完成 | provenance（engine/external、generated_at、ST 回退）、缺口检测/提示/铃铛、pool_size 语义 |
+| C 口径 | 完成 | C1–C6 修复；C7 快照脚本 `scripts/snapshot_holdings.py` + `/api/calendar/{date}/snapshot` |
+| D 口径卡 | 完成 | 口径卡 API + 日历/股票池入口抽屉；进出池 reason；页脚截止日 |
+| E 菜单 | 完成 | 共识榜迁入日历、研究记录合并、旧深链 0 丢失、默认落地页开关 |
+| F 核心页 | 完成 | 四池并列、来源/ST/版本标识、缺口日不显示"新入池 0"、口径卡入口 |
+| E2E/视觉 | 人工核对 | 自动化 E2E/视觉基线由人工核对阶段执行（CI 不跑 e2e） |
+| 发布 | 待执行 | MR → `master`、`v7.28.0` 标签、`deploy:manual` |

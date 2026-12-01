@@ -168,6 +168,9 @@ Stage 0 → Stage 1 → Stage 2 → Stage 3 →（Stage 4 与 Stage 5 可并行�
 
 ## 6. Definition of Done
 
+> 实施状态（v7.28.0）：Stage 0–6 已完成；Stage 7 的迁移脚本/版本号/文档已完成，
+> MR 合并与 `v7.28.0` 标签发布待人工核对后执行。E2E/视觉为人工核对项。
+
 - [ ] 日历策略列表来自注册表，注入第 5 个策略无需改代码（集成测试证明）
 - [ ] `data_parser`、`calendar-page.js` 中不存在写死 4 策略的名称/分母
 - [ ] 共识分母动态；inherited/missing 可见

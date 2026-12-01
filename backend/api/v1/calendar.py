@@ -43,6 +43,18 @@ async def get_strategies():
     }
 
 
+@router.get("/health")
+async def get_calendar_health():
+    """v7.28 (FR-7.28-B8): 日历数据健康摘要(缺口/ST 回退/缺失策略)。"""
+    from calendar_health import collect_calendar_health
+    try:
+        return collect_calendar_health(parser)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("日历健康摘要构建失败: %s", exc)
+        return {"data_gaps": [], "gap_count": 0, "st_fallbacks": [],
+                "missing": [], "latest_date": None}
+
+
 # ---- v7.12 (PRD §6.5.2): 股票级受控入库 custom_selections ----
 # 注意: 必须声明在 `/{date}` 之前, 否则 "custom-selection" 会被当作 date 参数吃掉。
 
@@ -102,6 +114,11 @@ async def delete_custom_selection(date: str, symbol: Optional[str] = None,
 @router.get("/{date}")
 async def get_calendar_date(date: str, strategy: Optional[str] = None):
     """获取指定日期的持仓数据(v7.12: 合并当日股票级勾选为"手动勾选"分组)"""
+    # v7.28 (FR-7.28-A8): type=signal 策略不进日历池, 显式拒绝而非静默忽略
+    if strategy:
+        _item = calreg.get_strategy(strategy) or {}
+        if (_item.get("type") or "pool") != "pool":
+            raise HTTPException(status_code=400, detail="signal 类型策略暂不支持日历池视图")
     import custom_selection as cs
     try:
         holdings = parser.get_holdings_by_date(date, strategy, include_meta=True)
@@ -119,6 +136,22 @@ async def get_calendar_date(date: str, strategy: Optional[str] = None):
     except Exception as exc:
         logger.debug("日历增量字段构建跳过: %s", exc)
     return payload
+
+
+@router.get("/{date}/snapshot")
+async def get_snapshot(date: str, version: str = "7.27-final"):
+    """v7.28 (FR-7.28-C7): 历史快照池查询 — 口径变更前后对照。"""
+    holdings = {}
+    try:
+        holdings = parser.load_snapshot_holdings(version, date)
+    except AttributeError:
+        logger.warning("解析器不支持快照查询")
+    return {
+        "date": date,
+        "version": version,
+        "holdings": holdings,
+        "available": bool(holdings),
+    }
 
 
 @router.get("/{date}/summary")

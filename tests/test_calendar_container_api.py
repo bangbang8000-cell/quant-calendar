@@ -95,6 +95,46 @@ def test_consensus_dynamic_denominator(monkeypatch):
     assert data["consensus"][0]["consensus_level"] == 1.0
 
 
+def test_health_summary(monkeypatch):
+    c = _client(monkeypatch, _FakeParser())
+    r = c.get("/api/calendar/health")
+    assert r.status_code == 200
+    data = r.json()
+    assert "data_gaps" in data and "st_fallbacks" in data and "missing" in data
+
+
+def test_signal_strategy_rejected(monkeypatch):
+    import calendar_registry as calreg
+    monkeypatch.setattr(calreg, "get_strategy",
+                        lambda key: {"id": key, "type": "signal"} if key == "sig_x" else None)
+    c = _client(monkeypatch, _FakeParser())
+    r = c.get("/api/calendar/2026-11-28?strategy=sig_x")
+    assert r.status_code == 400
+
+
+def test_snapshot_query(monkeypatch, tmp_path):
+    import paths as paths_mod
+    monkeypatch.setattr(paths_mod, "DATA_DIR", str(tmp_path))
+    snap = tmp_path / "snapshots" / "7.27-final" / "2026-11-28"
+    snap.mkdir(parents=True)
+    (snap / "多因子策略持仓.csv").write_text(
+        ",600000.SH,000001.SZ\n2026-11-28,1,1\n", encoding="utf-8-sig")
+    c = _client(monkeypatch)
+    r = c.get("/api/calendar/2026-11-28/snapshot?version=7.27-final")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["available"] is True
+    assert data["holdings"]["multifactor"]["count"] == 2
+
+
+def test_snapshot_missing_returns_empty(monkeypatch, tmp_path):
+    import paths as paths_mod
+    monkeypatch.setattr(paths_mod, "DATA_DIR", str(tmp_path / "empty"))
+    c = _client(monkeypatch)
+    r = c.get("/api/calendar/2026-11-28/snapshot")
+    assert r.status_code == 200 and r.json()["available"] is False
+
+
 def test_compare_exposes_strategy_meta(monkeypatch):
     c = _client(monkeypatch, _FakeParser())
     r = c.get("/api/calendar/2026-11-28/compare")

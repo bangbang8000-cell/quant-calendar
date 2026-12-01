@@ -356,8 +356,9 @@ def get_card(parser_id: str, data_cutoff: Optional[str] = None) -> Dict:
 def get_provenance(parser_id: str, as_of: Optional[str] = None,
                    st_filtered: Optional[bool] = None,
                    params_hash: Optional[str] = None,
-                   source_kind: Optional[str] = None) -> Dict:
-    """每条池数据的来源证明 (PRD FR-7.28-B1)。"""
+                   source_kind: Optional[str] = None,
+                   generated_at: Optional[str] = None) -> Dict:
+    """每条池数据的来源证明 (PRD FR-7.28-B1/B6)。"""
     item = get_strategy(parser_id) or {}
     src = item.get("source") or {}
     return {
@@ -368,6 +369,7 @@ def get_provenance(parser_id: str, as_of: Optional[str] = None,
                             else src.get("st_filtered", False)),
         "params_hash": params_hash,
         "as_of": as_of,
+        "generated_at": generated_at,
     }
 
 

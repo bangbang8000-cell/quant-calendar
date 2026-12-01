@@ -214,6 +214,17 @@ class ViewsAggregator:
         if cache_key in self._cache:
             return self._cache[cache_key]
         stocks = self.daily_data.get(date, [])
+        # v7.28 (FR-7.28-D3): 上一交易日在池集合 — 用于标注新入选/跌出
+        prev_codes = set()
+        try:
+            _idx = self.all_dates.index(date)
+            if _idx > 0:
+                for _s in self.daily_data.get(self.all_dates[_idx - 1], []):
+                    _c = _s.get('stock', '') or _s.get('code', '')
+                    if _c:
+                        prev_codes.add(_c)
+        except ValueError:
+            logger.debug("日视图: 日期不在 all_dates 中 %s", date)
         # 格式化当前持仓
         in_pool = []
         curr_codes = set()
@@ -228,7 +239,8 @@ class ViewsAggregator:
                     'strategies': s.get('strategies', []),
                     'days_count': 1,
                     'first_appear': date,
-                    'last_appear': date
+                    'last_appear': date,
+                    'reason': 'held' if code in prev_codes else 'new'
                 })
         # 收集已出池股票（前一日在池、当日不在池）
         out_pool = []
@@ -246,7 +258,8 @@ class ViewsAggregator:
                             'strategies': s.get('strategies', []),
                             'days_count': 1,
                             'first_appear': prev_date,
-                            'last_appear': prev_date
+                            'last_appear': prev_date,
+                            'reason': 'dropped'
                         })
         except Exception:
             logger.warning("操作异常 (v3.4.0-T8)")
@@ -274,6 +287,9 @@ class ViewsAggregator:
             'provenance': self._provenance_map(date),
             'consensus': self._consensus_meta(date),
             'data_gaps': self._data_gaps(),
+            # v7.28 (FR-7.28-F1/D3): 四池并列规模 + 进出池计数; 缺口日显式标注
+            'strategy_pools': self._strategy_pools(date),
+            'reason': 'data_missing' if _missing else None,
         }
         if _prev:
             if _inherited:
@@ -313,6 +329,43 @@ class ViewsAggregator:
             except Exception as exc:
                 logger.warning("缺口检测失败: %s", exc)
         return []
+
+    def _strategy_pools(self, date: str) -> List[Dict]:
+        """v7.28 (FR-7.28-F1): 当日各策略池规模与进出池数量(四池并列数据)。"""
+        try:
+            idx = self.all_dates.index(date)
+        except ValueError:
+            idx = -1
+        prev_date = self.all_dates[idx - 1] if idx > 0 else None
+
+        def _map(d):
+            m = {}
+            for s in self.daily_data.get(d, []) if d else []:
+                code = s.get('stock', '') or s.get('code', '')
+                for name in s.get('strategies', []):
+                    m.setdefault(name, set()).add(code)
+            return m
+
+        cur, before = _map(date), _map(prev_date)
+        order = {}
+        try:
+            import calendar_registry as calreg
+            for item in calreg.load_registry():
+                order[item.get('name')] = int(
+                    (item.get('calendar') or {}).get('order') or 999)
+        except Exception as e:
+            logger.debug("策略顺序读取失败: %s", e)
+        pools = []
+        for name in set(cur) | set(before):
+            c, b = cur.get(name, set()), before.get(name, set())
+            pools.append({
+                'name': name,
+                'count': len(c),
+                'in_count': len(c - b),
+                'out_count': len(b - c),
+            })
+        pools.sort(key=lambda x: order.get(x['name'], 999))
+        return pools
 
     def _enrich(self, result: Dict, date: str) -> Dict:
         """周期视图补齐 provenance/consensus/data_gaps (FR-7.28-B1/B3)。"""

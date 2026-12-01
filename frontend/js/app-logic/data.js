@@ -150,7 +150,14 @@
         const _metaOf = (data) => ({
           inherited: !!(data && data.data_inherited),
           from: (data && data.inherited_from) || '',
-          backfilled: !!(data && data.backfilled)
+          backfilled: !!(data && data.backfilled),
+          // v7.28: 来源证明/缺口/四池规模 — 供日历页标识与提示
+          provenance: (data && data.provenance) || {},
+          data_gaps: (data && data.data_gaps) || [],
+          strategy_pools: (data && data.strategy_pools) || [],
+          pool_size: (data && data.pool_size),
+          data_missing: !!(data && data.data_missing),
+          view_date: (data && data.date) || ''
         });
         // V4.9.4: 应用完整视图数据(含 note 提示), 供主请求/缓存命中/后台静默刷新共用
         const applyViewData = (data) => {

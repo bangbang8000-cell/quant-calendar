@@ -127,7 +127,8 @@ def test_parser_container_accepts_fifth_strategy(monkeypatch, tmp_path):
     assert "test_alpha" in p.config
     holdings = p.get_holdings_by_date("2026-11-27")
     assert holdings["test_alpha"]["count"] == 2
-    assert holdings["test_alpha"]["provenance"]["provenance"] == "engine"
+    # 来自 qresult 矩阵(非引擎 overlay) → 来源标记为 external
+    assert holdings["test_alpha"]["provenance"]["provenance"] == "external"
 
 
 # ─── U-CON: 共识分母动态 ─────────────────────────────────────
@@ -183,6 +184,18 @@ def test_provenance_map_marks_st_fallback():
     assert prov["params_hash"]
 
 
+def test_provenance_engine_source_and_generated_at():
+    """v7.28 (FR-7.28-B2/B6): 引擎 overlay 日期标记 engine 并带生成时间。"""
+    p = _light_parser({"multifactor": {"2026-08-28": {"A"}}}, ["2026-08-28"])
+    p.engine_dates = {"2026-08-28"}
+    p.engine_files = {"2026-08-28": {"multifactor": {
+        "file": "多因子策略持仓.csv", "mtime": "2026-08-28 20:00:00"}}}
+    prov = p.get_provenance_map("2026-08-28")["multifactor"]
+    assert prov["provenance"] == "engine"
+    assert prov["generated_at"] == "2026-08-28 20:00:00"
+    assert prov["st_fallback"] is True
+
+
 def test_data_gaps_detects_and_never_fabricates(monkeypatch, tmp_path):
     import paths as paths_mod
     # 保证交易日历缓存不存在 → 走工作日降级口径(不触发网络)
@@ -227,3 +240,10 @@ def test_day_view_pool_size_excludes_out_pool():
     assert view["out_pool_count"] == 1
     assert view["total"] == 2  # 旧字段兼容: 在池 + 已出池
     assert "provenance" in view and "consensus" in view and "data_gaps" in view
+    # v7.28 (FR-7.28-D3): 在池=held, 已出池=dropped
+    held = next(s for s in view["stocks"] if s["code"] == "A")
+    dropped = next(s for s in view["stocks"] if s["code"] == "B")
+    assert held["reason"] == "held" and dropped["reason"] == "dropped"
+    # v7.28 (FR-7.28-F1): 四池并列规模
+    pool = next(p for p in view["strategy_pools"] if p["name"] == "x")
+    assert pool == {"name": "x", "count": 1, "in_count": 0, "out_count": 1}

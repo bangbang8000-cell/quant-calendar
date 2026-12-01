@@ -1595,6 +1595,50 @@
 .cal-strategy-chip .count { opacity: .75; font-size: var(--qc-font-size-2xs); }
 .cal-strategy-chip.more { color: var(--primary-color); border-style: dashed; }
 
+/* ─── v7.28: 缺口提示 / 来源标识 / 四池并列 / 数据页脚 / 口径卡 ─── */
+.cal-gap-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 6px 0 10px; padding: 6px 10px;
+  border: 1px dashed var(--color-warning); border-radius: var(--qc-radius-small);
+  background: var(--qc-warning-100); color: var(--color-warning);
+}
+.cal-gap-bar .cal-view-note { margin: 0; flex: 1; color: var(--text-secondary); }
+.cal-provenance-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-size: var(--qc-font-size-xs); color: var(--text-tertiary); margin: 0 0 8px;
+}
+.cal-prov-item { white-space: nowrap; }
+.cal-pool-strip { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.cal-pool-card {
+  flex: 1 1 120px; min-width: 120px; padding: 6px 10px;
+  border: 1px solid var(--border-light); border-radius: var(--qc-radius-small);
+  background: var(--surface-card);
+}
+.cal-pool-name {
+  font-size: var(--qc-font-size-xs); color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-pool-counts { display: flex; align-items: baseline; gap: 6px; }
+.cal-pool-total { font-size: var(--qc-font-size-lg); font-weight: 600; color: var(--text-primary); }
+.cal-pool-delta { font-size: var(--qc-font-size-xs); }
+.cal-pool-delta.in { color: var(--color-danger); }
+.cal-pool-delta.out { color: var(--color-success); }
+.cal-data-footer {
+  display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px;
+  border-top: 1px dashed var(--border-light);
+  font-size: var(--qc-font-size-2xs); color: var(--text-tertiary);
+}
+.cal-footer-warn { color: var(--color-warning); }
+.cal-card-item + .cal-card-item {
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-light);
+}
+.cal-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.cal-card-name { font-weight: 600; color: var(--text-primary); }
+.cal-card-row { font-size: var(--qc-font-size-xs); color: var(--text-secondary); margin: 2px 0; }
+.cal-card-row b { display: inline-block; min-width: 72px; color: var(--text-tertiary); font-weight: 500; }
+.cal-card-limits { margin-top: 6px; font-size: var(--qc-font-size-2xs); color: var(--text-tertiary); }
+.cal-card-limit-title { font-weight: 600; margin-bottom: 2px; }
+
 /* ─── v7.27 (FR-2): 配置抽屉定位到菜单栏下方 ───   顶部导航 sticky 高 56px + 容器上边距 16px，抽屉若从视口顶部开始，标题会被导航遮住。
    统一用 --qc-drawer-top 作为遮罩/抽屉的起始 Y（定义见 tokens.css），桌面 72px，移动端 64px。 */
 .el-overlay.qc-config-drawer-overlay,
