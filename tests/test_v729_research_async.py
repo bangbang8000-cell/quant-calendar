@@ -87,6 +87,17 @@ def test_worker_rejects_unknown_kind():
         dispatch('nope', {}, lambda p, m='': None)
 
 
+def test_research_task_routes_are_registered_under_strategies():
+    """部署冒烟回归: 子路由若再带 /strategies 前缀, 实际路径会变成
+    /api/strategies/strategies/research-tasks (v7.29 首次部署踩中)。"""
+    from api.v1.strategy_research import router as r
+    paths = {getattr(x, 'path', '') for x in r.routes}
+    assert '/strategies/research-tasks' in paths
+    assert '/strategies/research-tasks/{job_id}' in paths
+    assert '/strategies/research-tasks/{job_id}/cancel' in paths
+    assert not [p for p in paths if p.startswith('/strategies/strategies')], '子路由前缀与父路由重复'
+
+
 # ─── 任务接口 ─────────────────────────────────────
 
 def test_create_task_rejects_unknown_kind():

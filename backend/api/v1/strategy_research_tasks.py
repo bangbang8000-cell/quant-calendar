@@ -20,7 +20,9 @@ import jobs
 import research_jobs
 from auth import get_non_guest_user
 
-router = APIRouter(prefix='/strategies', tags=['策略研究'])
+# 注意: 本路由被 include 进后端已有的 /strategies 路由, 这里不能再带 prefix,
+# 否则实际路径会变成 /api/strategies/strategies/research-tasks (v7.29 部署冒烟发现)。
+router = APIRouter(tags=['策略研究'])
 
 
 @router.post('/research-tasks')
