@@ -50,7 +50,7 @@ window.__quantModules.researchPage.part1 = `
                                 <div class="stat-icon"><qc-icon name="folder" :size="18" /></div>
                                 <div class="stat-content">
                                     <div class="stat-value">{{ researchHistory.length }}</div>
-                                    <div class="stat-label">研究历史</div>
+                                    <div class="stat-label">研究记录</div>
                                 </div>
                             </div>
                         </div>
@@ -105,7 +105,7 @@ window.__quantModules.researchPage.part1 = `
                             </div>
                             <span class="market-review-arrow">›</span>
                         </div>
-                        <div class="consensus-item clickable" @click="currentSubPage = 'backtest'">
+                        <div class="consensus-item clickable" @click="workbenchTab = 'backtest'; currentSubPage = 'strategy-workbench'">
                             <div class="consensus-badge">4</div>
                             <div class="consensus-info">
                                 <div class="consensus-code"><qc-icon name="bar-chart-3" :size="14" /> 回测工作台</div>
@@ -125,7 +125,7 @@ window.__quantModules.researchPage.part1 = `
                         <div class="consensus-item clickable" @click="openResearchHistory">
                             <div class="consensus-badge">6</div>
                             <div class="consensus-info">
-                                <div class="consensus-code"><qc-icon name="folder" :size="14" /> 研究历史</div>
+                                <div class="consensus-code"><qc-icon name="folder" :size="14" /> 研究记录</div>
                                 <div class="consensus-name">因子IC · 分层 · 扫描 · 回测 实验记录 · 对比</div>
                             </div>
                             <span class="market-review-arrow">›</span>
@@ -133,14 +133,16 @@ window.__quantModules.researchPage.part1 = `
                         </template>
                     </div>
                     <div v-if="currentSubPage === 'quant-research'" class="card">
-                        <qc-page-head :title="t('research.quantResearch')"></qc-page-head>
-                        <!-- v7.14 (FR-6): 页内锚点导航 — 策略运行 / 因子研究 / 个股评分 / 参数扫描 -->
-                        <div class="qr-anchor-nav" role="navigation" aria-label="页面区块导航">
-                            <el-button size="small" text type="primary" @click="researchAnchorScroll('qr-run')">策略运行</el-button>
-                            <el-button size="small" text type="primary" @click="researchAnchorScroll('qr-factor')">因子研究</el-button>
-                            <el-button size="small" text type="primary" @click="researchAnchorScroll('qr-score')">个股评分</el-button>
-                            <el-button size="small" text type="primary" @click="researchAnchorScroll('qr-sweep')">参数扫描</el-button>
+                        <qc-page-head icon="flask-conical" :title="t('research.quantResearch')"></qc-page-head>
+                        <!-- v7.28.2: 页签化 — 策略运行 / 因子研究 / 个股评分 / 参数扫描 (替代页内锚点跳转) -->
+                        <div class="flex-wrap-gap-12-mb16-c" role="tablist" aria-label="量化研究工作区">
+                            <el-button size="small" :type="qrTab === 'run' ? 'primary' : 'default'" :plain="qrTab !== 'run'" role="tab" :aria-selected="qrTab === 'run'" @click="qrTab = 'run'"><qc-icon name="play" :size="14" /> 策略运行</el-button>
+                            <el-button size="small" :type="qrTab === 'factor' ? 'primary' : 'default'" :plain="qrTab !== 'factor'" role="tab" :aria-selected="qrTab === 'factor'" @click="qrTab = 'factor'"><qc-icon name="bar-chart-3" :size="14" /> 因子研究</el-button>
+                            <el-button size="small" :type="qrTab === 'score' ? 'primary' : 'default'" :plain="qrTab !== 'score'" role="tab" :aria-selected="qrTab === 'score'" @click="qrTab = 'score'"><qc-icon name="target" :size="14" /> 个股评分</el-button>
+                            <el-button size="small" :type="qrTab === 'sweep' ? 'primary' : 'default'" :plain="qrTab !== 'sweep'" role="tab" :aria-selected="qrTab === 'sweep'" @click="qrTab = 'sweep'"><qc-icon name="flask-conical" :size="14" /> 参数扫描</el-button>
                         </div>
+                        <!-- v7.28.2: 策略注册表状态只属于「策略运行」页签; 因子/评分/扫描不依赖注册表 -->
+                        <template v-if="qrTab === 'run'">
                         <!-- V6.9.4 (F6.2): 持仓数据文件缺失可诊断提示条 (策略定义列表仍可用) -->
                         <div v-if="strategiesWarn" class="text-danger-semibold mt-8" role="alert"><qc-icon name="alert-triangle" :size="14" /> {{ strategiesWarn }}</div>
                         <!-- v3.19 (策略研究 P0): 策略注册表 → schema 表单 → 运行/回测/PTrade 导出 -->
@@ -232,8 +234,10 @@ window.__quantModules.researchPage.part1 = `
                                 </div>
                             </div>
                         </template>
+                        </template>
 
                         <!-- v3.20 (P1-F8): 因子研究 — 单因子IC评价 + 分层回测 -->
+                        <template v-if="qrTab === 'factor'">
                         <div id="qr-factor" class="factor-research">
                             <div class="card-title"><qc-icon name="bar-chart-3" :size="16" /> 因子研究 <span class="text-sm-tertiary">窗口默认 = 最近交易日往前 6 个月, 可自定义</span></div>
                             <div class="flex-wrap-gap-12-mb16-c">
@@ -331,7 +335,10 @@ window.__quantModules.researchPage.part1 = `
                                     (衰减比 {{ factorDetail.recent.decay_rate != null ? fmtNum(factorDetail.recent.decay_rate, 2) : '—' }})
                                 </div>
                             </div>
+                        </div>
+                        </template>
                             <!-- v7.12 (FR-7.4-4): 个股评分卡 —— 五维雷达 + 总分 + 否决标记 + 导出 -->
+                        <template v-else-if="qrTab === 'score'">
                             <div id="qr-score" class="score-card">
                                 <div class="card-title"><qc-icon name="target" :size="16" /> 个股评分卡 <span class="text-sm-tertiary">五维加权(默认 35/35/10/10/10) · 缺维诚实标注 unknown · 支持一票否决</span></div>
                                 <div class="flex-wrap-gap-12-mb16-c">
@@ -406,7 +413,9 @@ window.__quantModules.researchPage.part1 = `
                                     </div>
                                 </template>
                             </div>
+                        </template>
                             <!-- V4.0 M2-1: 参数网格扫描 (策略实验室) -->
+                        <template v-else-if="qrTab === 'sweep'">
                             <div id="qr-sweep" class="sweep-research mt-8">
                                 <div class="card-title"><qc-icon name="flask-conical" :size="16" /> 参数扫描 <span class="text-sm-tertiary">网格搜索 → SDK 回测 → 按指标排序</span></div>
                                 <div class="flex-wrap-gap-12-mb16-c">
@@ -449,11 +458,15 @@ window.__quantModules.researchPage.part1 = `
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </template>
                     </div>
-                    <div v-else-if="currentSubPage === 'strategy-manage'" class="card">
-                        <!-- V6.6.1 (PRD F-6.6.7): 策略管理 = 模板编辑(原策略编写) + 全新创建(原全新策略) 两态 -->
-                        <qc-page-head icon="layers" title="策略管理" desc="模板编辑：复制母本微调 · 全新创建：AI 代写"></qc-page-head>
+                    <div v-else-if="currentSubPage === 'strategy-workbench' && workbenchTab === 'manage'" class="card">
+                        <!-- v7.28.2: 策略工作台 = 策略管理(模板编辑/全新创建) + 策略回测, 页内双页签 -->
+                        <qc-page-head icon="layers" title="策略工作台" desc="管理：模板编辑/全新创建 · 回测：选策略跑净值曲线"></qc-page-head>
+                        <div class="flex-wrap-gap-12-mb16-c" role="tablist" aria-label="策略工作台视图">
+                            <el-button size="small" :type="workbenchTab === 'manage' ? 'primary' : 'default'" :plain="workbenchTab !== 'manage'" role="tab" :aria-selected="workbenchTab === 'manage'" @click="workbenchTab = 'manage'"><qc-icon name="settings" :size="14" /> 策略管理</el-button>
+                            <el-button size="small" :type="workbenchTab === 'backtest' ? 'primary' : 'default'" :plain="workbenchTab !== 'backtest'" role="tab" :aria-selected="workbenchTab === 'backtest'" @click="workbenchTab = 'backtest'"><qc-icon name="play" :size="14" /> 策略回测</el-button>
+                        </div>
                         <!-- v7.19 (T3.2): 策略工作台 —— 先罗列，再在列表上操作 (PRD 需求 ⑧) -->
                         <qc-strategy-board
                             :rows="strategyCardRows" :loading="strategyOverviewLoading"
@@ -465,42 +478,10 @@ window.__quantModules.researchPage.part1 = `
                             @backtest="goBacktestFor" @detail="openStrategyManageFor"
                             @retry="loadStrategyOverview(true)"></qc-strategy-board>
 
-                        <!-- v7.26 (FR-16 / T-7.25.32): 策略管理 → 回测记录（单条/批量删除，legacy 只读） -->
-                        <div v-if="activeStrategyId" class="card mt-8">
-                            <div class="card-title flex-between">
-                                <span><qc-icon name="history" :size="16" /> 回测记录
-                                    <span class="text-sm-tertiary">{{ smBtRows.length }} 条 · {{ activeStrategyId }}</span></span>
-                                <div class="flex-c-gap-8">
-                                    <el-button size="small" @click="loadSmBtRecords()" :loading="smBtLoading"><qc-icon name="refresh" :size="14" /> 刷新</el-button>
-                                    <el-button size="small" type="danger" plain :disabled="!smBtSelected.length" @click="batchDeleteSmBtRecords">批量删除（{{ smBtSelected.length }}）</el-button>
-                                </div>
-                            </div>
-                            <qc-state-panel v-if="smBtLoading" type="loading"></qc-state-panel>
-                            <qc-state-panel v-else-if="smBtError" type="error" title="回测记录加载失败" :desc="t('state.descNetwork')" @retry="loadSmBtRecords()"></qc-state-panel>
-                            <div v-else-if="!smBtRows.length" class="text-sm-tertiary">该策略暂无回测记录；运行回测后结果将记录在此。</div>
-                            <template v-else>
-                                <div class="flex-c-gap-8 mb-8">
-                                    <el-checkbox v-model="smBtAllSelected" @change="toggleSmBtSelectAll">全选</el-checkbox>
-                                    <span class="text-xs-tertiary">旧版记录只读，不提供删除</span>
-                                </div>
-                                <div v-for="r in smBtRows" :key="r.id || (r.ts + '-' + r.sid)" class="strategy-item">
-                                    <div class="flex-between-start-wrap">
-                                        <div class="flex-c-gap-8">
-                                            <el-checkbox v-if="r.id && !r.legacy" :model-value="smBtSelected.includes(r.id)" @change="toggleSmBtSelect(r.id)"></el-checkbox>
-                                            <div>
-                                                <span class="strategy-name">{{ r.sid_cn || r.sid }}</span>
-                                                <span class="text-xs-tertiary ml-8">{{ r.ts }}</span>
-                                                <span v-if="r.legacy" class="strategy-tag ml-8">旧版记录</span>
-                                            </div>
-                                        </div>
-                                        <div class="flex-c-gap-8">
-                                            <span class="strategy-tag" v-if="r.summary">年化 {{ fmtPct(r.summary.annual_return) }}</span>
-                                            <span class="strategy-tag" v-if="r.summary">回撤 {{ fmtPct(r.summary.max_drawdown) }}</span>
-                                            <el-button v-if="r.id && !r.legacy" size="small" link type="danger" @click="deleteSmBtRecord(r)">删除</el-button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </template>
+                        <!-- v7.28.2: 模式切换上移到列表之后，先选「模板编辑/全新创建」再看对应配置 -->
+                        <div class="flex-gap-8-mb16">
+                            <el-button :type="strategyManageMode === 'template' ? 'primary' : ''" size="small" @click="strategyManageMode = 'template'"><qc-icon name="settings" :size="14" /> 模板编辑</el-button>
+                            <el-button :type="strategyManageMode === 'custom' ? 'primary' : ''" size="small" @click="strategyManageMode = 'custom'"><qc-icon name="rocket" :size="14" /> 全新创建</el-button>
                         </div>
 
                         <!-- v7.11 (FR-7.11-4): 参数锁定与追踪 — 消费 /api/strategies/{sid}/lock* (v7.14: 默认折叠, 未使用者不占首屏) -->

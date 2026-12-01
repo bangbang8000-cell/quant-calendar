@@ -38,8 +38,8 @@ const SUB_ICONS = {
   },
   'research': {
     'research-overview': 'search-check', 'quant-research': 'line-chart',
-    'strategy-manage': 'layers',
-    'backtest': 'play', 'backtest-history': 'history',
+    'strategy-workbench': 'layers',
+    'research-history': 'history',
   },
   'shortterm': {
     'overview': 'layout-dashboard', 'market-review': 'line-chart', 'ztpool': 'trending-up',

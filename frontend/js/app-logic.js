@@ -36,7 +36,7 @@
                 const { backtestStrategies, backtestStrategy, backtestRange, backtestCapital,
                         backtestRunning, backtestResult, backtestError, runBacktest,
                         backtestDegraded, loadBacktestStrategies,
-                        backtestMonths, setBacktestMonths,
+                        backtestMonths, setBacktestMonths, workbenchTab,
                         currentPageName, currentSubName, lazyTick, pageComp, showUserMenu,
                         dashboardData, healthMetrics, dashboardDate, views, currentView, statusFilter,
                         stockDetailVisible, stockDetailTab, stockDetail, stockDetailLoading,
@@ -308,6 +308,7 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                 const __lifecycle = window.__quantAppLogic.lifecycle.create({
                     handleGlobalKeydown, applyTheme, menus,
                     currentPage, currentSubPage, currentView, currentKlinePeriod,
+                    workbenchTab,
                     selectedDate, dates, loadDates, loadConsensusData, loadDashboardCached,
                     appVersion, themes, fetchMarketData,
                     fetchMerrillStages, fetchMerrillClock, loadMerrillTimeline, showTimelineStage,

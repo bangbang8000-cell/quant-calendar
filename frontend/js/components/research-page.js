@@ -56,10 +56,15 @@
 
       // V6.6.1 (PRD F-6.6.7): 策略管理子页 — 模板编辑/全新创建两态 (原 strategy-write/custom-write 合并)
       const strategyManageMode = ref(localStorage.getItem('quant_strategy_mode') === 'custom' ? 'custom' : 'template');
+      // v7.28.2: 策略工作台页内双页签 — 管理(模板/全新) | 回测 (全局态, 深链/命令面板可定位)
+      const workbenchTab = state.workbenchTab || ref('manage');
+      // v7.28.2: 量化研究页签化 — 策略运行 / 因子研究 / 个股评分 / 参数扫描
+      const qrTab = ref('run');
       function openStrategyManage(mode) {
         strategyManageMode.value = mode;
         try { localStorage.setItem('quant_strategy_mode', mode); } catch (e) {}
-        state.currentSubPage.value = 'strategy-manage';
+        workbenchTab.value = 'manage';
+        state.currentSubPage.value = 'strategy-workbench';
       }
 
       // ===== 策略管理 (v3.19 策略研究 P0) =====
@@ -359,12 +364,6 @@
         expandedRunId.value = expandedRunId.value === rid ? '' : rid;
       }
 
-      // v7.14 (FR-6): 量化研究页页内锚点平滑滚动
-      function researchAnchorScroll(secId) {
-        const el = document.getElementById(secId);
-        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-
       async function exportActivePtradeCode() {
         if (!activeStrategyId.value) return;
         try {
@@ -412,13 +411,14 @@
       // v7.14: 时间窗口 / 降级透明 / 分组下拉 / 扫描模板
       const { factorRange, factorIcDegraded, factorLayerDegraded, factorDetailDegraded, sweepDegraded } = __factor;
       const { factorGroupedOptions, applySweepTemplate } = __factor;
+      const { renderFactorIcChart, renderFactorLayerChart } = __factor;  // v7.28.2: 页签切回重绘
       // v7.12 (FR-7.4-4): 个股评分卡
       const { scoreCode, scoreDims, scoreConfigDims, scoreWeights, scoreVeto, scoreVetoReason } = __factor;
       const { scoreAutoLoading, scoreAutoMsg, prefillFromRun, autoEstimateDims } = __factor;  // v7.15 (FR-1)
       const { scoreLoading, scoreError, scoreResult, scoreTopN, scoreDimLabel, scoreDimRows } = __factor;
       const { scoreRadarAxes, scoreRadarPolygon, loadScoreConfig, runScore, exportScore, factorSelectOptions } = __factor;
       const __history = window.__quantModules.researchPage.history.create({
-        seqOf: seqOf, state,
+        seqOf: seqOf, state, workbenchTab,
       });
       const { researchHistory, researchHistoryLoading, researchHistoryError, researchHistoryType, researchHistorySelected, researchDetailId } = __history;
       const { researchCompareRows, researchCompareLoading, researchExportLoading, researchTypeLabel, researchSubjectLabel, goShortterm, openResearchHistory } = __history;
@@ -428,10 +428,6 @@
         strategyOverview, strategyOverviewLoading, strategyOverviewError, strategyOverviewDegraded,
         overviewKeyword, overviewSortKey, overviewOnlyEnabled, strategyCardRows,
         loadStrategyOverview, strategyStatusText, openStrategyManageFor } = __history;
-      // v7.26 (FR-16 / T-7.25.32): 策略管理 → 回测记录（单条/批量删除）
-      const { smBtRows, smBtLoading, smBtError, smBtSelected, smBtAllSelected } = __history;
-      const { loadSmBtRecords, toggleSmBtSelect, toggleSmBtSelectAll } = __history;
-      const { deleteSmBtRecord, batchDeleteSmBtRecords } = __history;
 
       watch(
         function () {
@@ -452,13 +448,10 @@
           if (key === 'research/research-history') {
             loadResearchHistory();
           }
-          // v7.14 (FR-1): 进入回测页时加载策略注册表填充下拉
-          if (key === 'research/backtest' && state.loadBacktestStrategies) {
-            state.loadBacktestStrategies();
-          }
-          // v7.19 (T3.2): 策略管理 / 回测两页首屏都是「策略工作台」，进入即拉聚合数据
-          if (key === 'research/backtest' || key === 'research/strategy-manage') {
+          // v7.28.2: 策略工作台（管理 | 回测）进入即拉聚合数据；回测页签还需注册表下拉
+          if (key === 'research/strategy-workbench') {
             loadStrategyOverview();
+            if (state.loadBacktestStrategies) state.loadBacktestStrategies();
           }
           // 进入「市场复盘」且未停留在详情时加载列表 (V5.2.3: 移入短线复盘后 key=shortterm/market-review)
           if ((key === 'research/market-review' || key === 'shortterm/market-review') && !selectedReviewDate.value) {
@@ -478,14 +471,11 @@
         { immediate: true }
       );
 
-      // v7.26 (FR-16 / T-7.25.32): 进入策略管理或切换母本策略时，拉取该策略的回测记录
-      watch(
-        function () {
-          if (state.currentSubPage.value !== 'strategy-manage') return '';
-          return String((state.activeStrategyId && state.activeStrategyId.value) || '');
-        },
-        function (sid) { if (sid) loadSmBtRecords(sid); }
-      );
+      // v7.28.2: 量化研究页签切回「因子研究」时重绘图表 (v-if 会卸载图表 DOM)
+      watch(qrTab, function (tab) {
+        if (tab !== 'factor') return;
+        Vue.nextTick(function () { renderFactorIcChart(); renderFactorLayerChart(); });
+      });
 
       // ===== v3.22 (I3A): 策略微调向导 — variant 复制 / SelectionSpec / AI 交易码 =====
       const variants = ref([]);
@@ -803,11 +793,9 @@
       return {
         ...state,
         strategyManageMode, openStrategyManage,
+        workbenchTab, qrTab,
         btHistory, btHistoryLoading, btHistoryError, btHistoryDays, loadBtHistory,
         btHistorySelected, btAllSelected, toggleBtSelectAll, deleteBtHistory, batchDeleteBtHistory,
-        // v7.26 (FR-16 / T-7.25.32): 策略管理 → 回测记录
-        smBtRows, smBtLoading, smBtError, smBtSelected, smBtAllSelected,
-        loadSmBtRecords, toggleSmBtSelect, toggleSmBtSelectAll, deleteSmBtRecord, batchDeleteSmBtRecords,
         // 5.1.0 (T-5.1.4): 研究历史
         researchHistory, researchHistoryLoading, researchHistoryError, researchHistoryType,
         researchHistorySelected, researchDetailId, researchCompareRows, researchCompareLoading,
@@ -844,7 +832,7 @@
         // v7.14: 时间窗口 / 降级透明 / 分组下拉 / 扫描模板 / 锚点 / 运行明细
         factorRange, factorIcDegraded, factorLayerDegraded, factorDetailDegraded, sweepDegraded,
         factorGroupedOptions, applySweepTemplate,
-        expandedRunId, toggleRunDetail, researchAnchorScroll,
+        expandedRunId, toggleRunDetail,
         // v7.12 (FR-7.4-4): 个股评分卡 — 五维雷达 / 总分 / 否决 / 导出
         scoreCode, scoreDims, scoreConfigDims, scoreWeights, scoreVeto, scoreVetoReason,
         scoreLoading, scoreError, scoreResult, scoreTopN,

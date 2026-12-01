@@ -54,7 +54,7 @@
     'sub.marketplace': '策略市场',
     'sub.market-review': '每日复盘',   // V6.6.1: 更名消歧
     'sub.custom-write': '全新策略',
-    'sub.strategy-manage': '策略管理',   // V6.6.1: 策略编写+全新策略合并
+    'sub.strategy-workbench': '策略工作台',   // V6.6.1: 策略编写+全新策略合并
     'sub.ztpool': '涨停复盘',
     'sub.lhb': '龙虎榜',
     'sub.shortterm.overview': '概览',

@@ -8,7 +8,7 @@
   window.__quantModules.researchPage.history = {
     create: function (ctx) {
       // v6.4 (FR-6.4.1): 序号按加载器隔离
-      const { seqOf, state } = ctx;
+      const { seqOf, state, workbenchTab } = ctx;
       // ===== 5.1.0 (T-5.1.4): 研究历史 (实验持久化列表/对比) =====
       const researchHistory = Vue.ref([]);
       const researchHistoryLoading = Vue.ref(false);
@@ -356,12 +356,14 @@
       function openStrategyManageFor(sid) {
         if (!sid) return;
         if (state.activeStrategyId) state.activeStrategyId.value = sid;
-        state.currentSubPage.value = 'strategy-manage';
+        if (workbenchTab) workbenchTab.value = 'manage';  // v7.28.2: 策略工作台页内页签
+        state.currentSubPage.value = 'strategy-workbench';
       }
 
       function goBacktestFor(sid) {
         if (!sid) return;
-        state.currentSubPage.value = 'backtest';
+        if (workbenchTab) workbenchTab.value = 'backtest';  // v7.28.2: 工作台回测页签
+        state.currentSubPage.value = 'strategy-workbench';
         if (state.activeStrategyId) state.activeStrategyId.value = sid;
         // v7.19 (T3.2): 旧实现只改「母本策略」，回测下拉没变 —— 用户从列表点「回测」进来，
         // 看到的仍是上一个策略，跑出来的自然不是自己点的那一个。这里同步选中回测策略，

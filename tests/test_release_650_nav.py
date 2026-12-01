@@ -53,7 +53,8 @@ case_('TC-653-01', function () {
   const total = NC.NEW_NAV.reduce(function (n, p) { return n + p.members.length; }, 0);
   // v7.28 (FR-7.28-E2): 42 → 41 — 「回测记录」与「研究历史」合并为「研究记录」
   // v7.28.1: 41 → 40 — 「基础配置」并入「系统配置」(旧深链重定向)
-  assert(total === 40, '40 个二级页应全部登记(v7.28.1 合并系统配置后), 实际 ' + total);
+  // v7.28.2: 40 → 39 — 「策略管理」与「策略回测」合并为「策略工作台」
+  assert(total === 39, '39 个二级页应全部登记(v7.28.2 合并策略工作台后), 实际 ' + total);
   NC.NEW_NAV.forEach(function (p) {
     assert(p.members.length <= 7, p.key + ' 单个业务域二级应 ≤7 (v7.28 研究域合并后不再触发「更多」), 实际 ' + p.members.length);
   });
@@ -83,6 +84,12 @@ case_('TC-653-02', function () {
   const oldHis = NC.fromHash('research', 'backtest-history');
   assert(oldHis && oldHis.sub === 'research-history',
     '#/research/backtest-history 应重定向到研究记录, 实际 ' + JSON.stringify(oldHis));
+  // v7.28.2: 策略管理/策略回测旧深链统一落到策略工作台
+  ['strategy-manage', 'backtest'].forEach(function (legacy) {
+    const wb = NC.fromHash('research', legacy);
+    assert(wb && wb.page === 'research' && wb.sub === 'strategy-workbench',
+      '#/research/' + legacy + ' 应重定向到策略工作台, 实际 ' + JSON.stringify(wb));
+  });
 });
 
 case_('TC-653-03', function () {

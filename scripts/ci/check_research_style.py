@@ -19,8 +19,9 @@ RESEARCH = ROOT / "frontend" / "js" / "components" / "research"
 INLINE_LIMIT = 5
 # 原生表格基线：FR-9 起禁止新增（存量 3 处待在后续视觉批次迁移为 el-table）
 NATIVE_TABLE_BASELINE = 3
-# 统一页面头：研究域 6 个内联子页必须使用 qc-page-head
-PAGE_HEAD_MIN = 6
+# 统一页面头：研究域内联子页必须使用 qc-page-head
+# v7.28.2: 策略工作台(管理|回测)/研究记录收敛后，内联子页 6 → 5
+PAGE_HEAD_MIN = 5
 
 HARDCODED_COLOR = re.compile(r"style=\"[^\"]*(#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\()")
 BT_ALIAS = re.compile(r"(?<![A-Za-z0-9_-])bt-[A-Za-z0-9_-]+")

@@ -28,17 +28,18 @@ def _read_b(rel):
 
 
 def test_system_subpages_order():
-    """TC-6.9.3.01: 系统配置二级菜单序 — config→feature→autoeval→datasource→user→notification→about
+    """TC-6.9.3.01: 系统配置二级菜单序 — config→autoeval→datasource→user→notification→about
 
     2026-09-21 修正: 6.2.x 起「关于」恒置于最后 (群晖 5fbd8e9「about always last」)，
     原期望把 about 排在 notification 之前 → 顺序已反转，属陈旧断言。
     6.5.0 (FR-653): 菜单定义移入 nav-merge-core.js NEW_NAV — 顺序取 system 成员 sub 序。
+    v7.28.1: 「基础配置(feature)」并入「系统配置(config)」，不再作为独立二级。
     """
     src = _read_f("js/nav-merge-core.js")
     seq = re.findall(r"\{\s*key:\s*'[^']+'\s*,\s*page:\s*'system'\s*,\s*sub:\s*'([^']+)'\s*\}", src)
     assert seq, "system 菜单定义缺失"
-    assert seq == ['config', 'feature', 'autoeval', 'datasource', 'user', 'notification', 'about'], \
-        f"系统配置子页顺序应为 config→feature→autoeval→datasource→user→notification→about(恒置最后), 当前 {seq}"
+    assert seq == ['config', 'autoeval', 'datasource', 'user', 'notification', 'about'], \
+        f"系统配置子页顺序应为 config→autoeval→datasource→user→notification→about(恒置最后), 当前 {seq}"
 
 
 def test_ops_menu_before_system():

@@ -358,7 +358,7 @@
     { key: 'manage-groups', label: '管理自选分组', icon: 'folder-open', keywords: 'groups 分组 自选 管理 归类' },
     { key: 'open-focus', label: '打开重点跟踪', icon: 'target', keywords: 'focus 重点 跟踪 盯盘' },
     { key: 'open-portfolio', label: '打开模拟组合', icon: 'wallet', keywords: 'portfolio 组合 持仓 净值' },
-    { key: 'open-backtest', label: '打开回测工作台', icon: 'line-chart', keywords: 'backtest 回测 净值 收益' },
+    { key: 'open-backtest', label: '打开策略回测', icon: 'line-chart', keywords: 'backtest 回测 净值 收益' },
     { key: 'open-market-review', label: '打开每日复盘', icon: 'book-open', keywords: 'review 复盘 市场 收盘' },
     { key: 'open-shortterm-sectors', label: '打开板块资金', icon: 'pie-chart', keywords: 'sector 板块 资金 行业' },
     { key: 'open-shortterm-intraday', label: '打开盘中核验', icon: 'clock', keywords: 'intraday 盘中 核验 验证' },
@@ -384,10 +384,10 @@
     { key: 'open-eval-analysis', label: '打开评估分析', icon: 'bar-chart-3', keywords: 'analysis 评估分析 分布 维度' },
     { key: 'open-chat-history', label: '打开问股历史', icon: 'message-circle', keywords: 'chat history 问股 历史 对话' },
     { key: 'open-quant-research', label: '打开量化研究', icon: 'flask-conical', keywords: 'quant research 量化 研究 注册表' },
-    { key: 'open-strategy-manage', label: '打开策略管理', icon: 'layers', keywords: 'manage 策略 管理 微调 母本' },
-    { key: 'open-backtest-history', label: '打开回测记录', icon: 'history', keywords: 'backtest 回测 记录 历史 净值' },
+    { key: 'open-strategy-manage', label: '打开策略工作台', icon: 'layers', keywords: 'manage 策略 管理 微调 母本' },
+    // v7.28.2: 「回测记录」并入「研究记录」唯一入口, 不再重复提供命令项
     // v7.14 (FR-5): 研究历史提为正式二级 — 命令面板直达
-    { key: 'open-research-history', label: '打开研究历史', icon: 'folder', keywords: 'research 实验 因子IC 分层 扫描 对比 历史' },
+    { key: 'open-research-history', label: '打开研究记录', icon: 'folder', keywords: 'research 实验 因子IC 分层 扫描 回测 对比 历史' },
     { key: 'open-ztpool', label: '打开涨停复盘', icon: 'trending-up', keywords: 'ztpool 涨停 复盘 池' },
     { key: 'open-lhb', label: '打开龙虎榜', icon: 'list', keywords: 'lhb 龙虎榜 席位 资金' },
     { key: 'open-execution', label: '打开执行看板', icon: 'activity', keywords: 'execution 执行 看板 流水线 任务' },

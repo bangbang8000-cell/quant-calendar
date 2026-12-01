@@ -54,8 +54,12 @@ window.__quantModules.researchPage.part2 = `                            </div>
                         </div>
                         </template>
                     </div>
-                    <div v-else-if="currentSubPage === 'backtest'" class="card">
-                        <qc-page-head :title="t('research.backtest')"></qc-page-head>
+                    <div v-else-if="currentSubPage === 'strategy-workbench' && workbenchTab === 'backtest'" class="card">
+                        <qc-page-head icon="layers" title="策略工作台" desc="管理：模板编辑/全新创建 · 回测：选策略跑净值曲线"></qc-page-head>
+                        <div class="flex-wrap-gap-12-mb16-c" role="tablist" aria-label="策略工作台视图">
+                            <el-button size="small" :type="workbenchTab === 'manage' ? 'primary' : 'default'" :plain="workbenchTab !== 'manage'" role="tab" :aria-selected="workbenchTab === 'manage'" @click="workbenchTab = 'manage'"><qc-icon name="settings" :size="14" /> 策略管理</el-button>
+                            <el-button size="small" :type="workbenchTab === 'backtest' ? 'primary' : 'default'" :plain="workbenchTab !== 'backtest'" role="tab" :aria-selected="workbenchTab === 'backtest'" @click="workbenchTab = 'backtest'"><qc-icon name="play" :size="14" /> 策略回测</el-button>
+                        </div>
                         <!-- v7.19 (T3.2): 策略工作台 —— 先罗列，再在列表上操作 (PRD 需求 ⑧) -->
                         <qc-strategy-board
                             :rows="strategyCardRows" :loading="strategyOverviewLoading"
@@ -68,6 +72,7 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             @retry="loadStrategyOverview(true)"></qc-strategy-board>
 
                         <!-- v3.2.0-T21: 回测参数 (v7.14 FR-1: 下拉动态拉取注册表) -->
+                        <div class="card-title"><qc-icon name="sliders-horizontal" :size="14" /> 回测设置</div>
                         <div class="flex-wrap-gap-12-mb16-c">
                             <el-select class="w-select-md" v-model="backtestStrategy" size="small" placeholder="选择策略" :loading="!backtestStrategies.length">
                                 <el-option v-for="s in backtestStrategies" :key="s.id" :label="s.name + ' (' + s.id + ')'" :value="s.id" />
@@ -136,55 +141,9 @@ window.__quantModules.researchPage.part2 = `                            </div>
                         <qc-state-panel v-else-if="backtestError" type="error" :title="t('state.backtestError')" :desc="t('state.descBacktest')" @retry="runBacktest"></qc-state-panel>
                         <qc-state-panel v-else type="empty" icon="bar-chart-3" title="准备开始回测" desc="选择策略和日期范围后点击「运行回测」" action-text="去选择策略" action-key="go_strategy"></qc-state-panel>
                     </div>
-                    <div v-else-if="currentSubPage === 'backtest-history'" class="card">
-                        <qc-page-head :title="t('research.backtestHistory')">
-                            <template #actions>
-                                <el-select class="w-select-sm" size="small" v-model="btHistoryDays" @change="loadBtHistory">
-                                    <el-option label="近7天" :value="7" />
-                                    <el-option label="近30天" :value="30" />
-                                    <el-option label="近90天" :value="90" />
-                                </el-select>
-                                <el-button size="small" @click="loadBtHistory" :loading="btHistoryLoading"><qc-icon name="refresh" :size="14" /> 刷新</el-button>
-                            </template>
-                        </qc-page-head>
-                        <qc-state-panel v-if="btHistoryLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="btHistoryError" type="error" title="加载失败" :desc="t('state.descNetwork')" @retry="loadBtHistory"></qc-state-panel>
-                        <qc-state-panel v-else-if="!btHistory.length" type="empty" icon="bar-chart-3" title="暂无回测记录" desc="运行回测后，结果将自动记录在此" action-text="刷新数据" action-key="refresh"></qc-state-panel>
-                        <div v-else>
-                            <!-- v7.24 FR-16: 批量删除回测结果 -->
-                            <div class="flex-c-gap-8 mb-8">
-                                <el-checkbox v-model="btAllSelected" @change="toggleBtSelectAll">全选</el-checkbox>
-                                <el-button size="small" type="danger" plain :disabled="!btHistorySelected.length" @click="batchDeleteBtHistory">批量删除（{{ btHistorySelected.length }}）</el-button>
-                                <span class="text-xs-tertiary">旧版记录只读，不提供删除</span>
-                            </div>
-                            <div v-for="r in btHistory" :key="r.id || (r.ts + '-' + r.sid)" class="card mb-12">
-                                <div class="flex-between-start-wrap">
-                                    <div class="flex-c-gap-8">
-                                        <el-checkbox v-if="r.id && !r.legacy" v-model="btHistorySelected" :value="r.id"></el-checkbox>
-                                        <div>
-                                            <span class="strategy-name">{{ r.sid_cn || r.sid }}</span>
-                                            <span class="text-xs-tertiary ml-8">{{ r.ts }}</span>
-                                            <span v-if="r.legacy" class="strategy-tag ml-8">旧版记录</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex-c-gap-8">
-                                        <span class="strategy-tag" v-if="r.summary">{{ r.summary.annual_return == null ? '样本不足（<18个月）' : '年化 ' + fmtPct(r.summary.annual_return) }}</span>
-                                        <span class="strategy-tag" v-if="r.summary">回撤 {{ fmtPct(r.summary.max_drawdown) }}</span>
-                                        <span class="strategy-tag" v-if="r.summary">夏普 {{ fmtNum(r.summary.sharpe_ratio) }}</span>
-                                        <el-button v-if="r.id && !r.legacy" size="small" link type="danger" @click="deleteBtHistory(r)">删除</el-button>
-                                    </div>
-                                </div>
-                                <div v-if="r.summary" class="flex-wrap-gap-12-mb16-c mt-8">
-                                    <span class="text-sm-secondary">总收益: <strong :class="(r.summary.total_return || 0) >= 0 ? 'color-success' : 'color-danger'">{{ fmtPct(r.summary.total_return) }}</strong></span>
-                                    <span class="text-sm-secondary">胜率: <strong>{{ fmtPct(r.summary.win_rate) }}</strong></span>
-                                    <span class="text-sm-secondary">交易次数: <strong>{{ r.summary.total_trades || 0 }}</strong></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                     <!-- 5.1.0 (T-5.1.4): 研究历史子页 (实验持久化列表/对比) -->
                     <div v-else-if="currentSubPage === 'research-history'" class="card">
-                        <qc-page-head icon="folder" title="研究历史" :desc="researchHistory.length + ' 条实验'"></qc-page-head>
+                        <qc-page-head icon="folder" title="研究记录" desc="因子IC / 分层 / 扫描 / 回测 的统一实验入口"></qc-page-head>
                         <!-- 类型过滤 -->
                         <div class="flex-wrap-gap-12-mb16-c">
                             <el-radio-group v-model="researchHistoryType" size="small" @change="loadResearchHistory">
@@ -201,7 +160,7 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             <el-button size="small" :loading="researchExportLoading" @click="exportResearchHistory"><qc-icon name="download" :size="14" /> 导出 CSV</el-button>
                         </div>
                         <qc-state-panel v-if="researchHistoryLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="researchHistoryError" type="error" title="研究历史加载失败" :desc="t('state.descNetwork')" @retry="loadResearchHistory"></qc-state-panel>
+                        <qc-state-panel v-else-if="researchHistoryError" type="error" title="研究记录加载失败" :desc="t('state.descNetwork')" @retry="loadResearchHistory"></qc-state-panel>
                         <qc-state-panel v-else-if="!researchHistory.length" type="empty" icon="flask-conical" title="暂无研究实验" desc="运行因子IC / 分层 / 参数扫描 / 回测后，结果将自动记录在此" action-text="刷新数据" action-key="refresh"></qc-state-panel>
                         <template v-else>
                             <!-- 对比按钮 -->
@@ -270,8 +229,23 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                 <div v-if="exp.date_range && exp.date_range.length" class="text-xs-tertiary">区间 {{ exp.date_range.join(' → ') }} · v{{ exp.app_version }}</div>
                                 <template v-if="researchDetailId === exp.id">
                                     <div class="card mt-8">
-                                        <div class="card-title">实验详情</div>
-                                        <pre class="research-detail-pre">{{ JSON.stringify(exp, null, 2) }}</pre>
+                                        <div class="card-title">实验详情 <span class="text-sm-tertiary">{{ researchTypeLabel(exp.type) }} · {{ exp.id }}</span></div>
+                                        <div class="grid-auto-fit-140-mb16 mt-8">
+                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.ic_mean != null"><div class="stat-value text-lg">{{ fmtNum(exp.summary.ic_mean) }}</div><div class="stat-label">IC 均值</div></div>
+                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.icir != null"><div class="stat-value text-lg">{{ fmtNum(exp.summary.icir) }}</div><div class="stat-label">ICIR</div></div>
+                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.annual_return != null"><div class="stat-value text-lg">{{ fmtPct(exp.summary.annual_return) }}</div><div class="stat-label">年化</div></div>
+                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.max_drawdown != null"><div class="stat-value text-lg">{{ fmtPct(exp.summary.max_drawdown) }}</div><div class="stat-label">最大回撤</div></div>
+                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.sharpe_ratio != null"><div class="stat-value text-lg">{{ fmtNum(exp.summary.sharpe_ratio) }}</div><div class="stat-label">夏普</div></div>
+                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.win_rate != null"><div class="stat-value text-lg">{{ fmtPct(exp.summary.win_rate) }}</div><div class="stat-label">胜率</div></div>
+                                        </div>
+                                        <div class="text-sm-tertiary-mt8">实验 ID {{ exp.id }} · 版本 v{{ exp.app_version || '—' }}<span v-if="exp.created_at"> · 生成于 {{ exp.created_at }}</span></div>
+                                        <div v-if="exp.date_range && exp.date_range.length" class="text-sm-tertiary mt-4">区间 {{ exp.date_range.join(' → ') }}</div>
+                                        <div v-if="exp.params && Object.keys(exp.params).length" class="text-sm-tertiary mt-4">参数 {{ JSON.stringify(exp.params) }}</div>
+                                        <el-collapse class="mt-8">
+                                            <el-collapse-item name="raw" title="完整原始记录 (JSON)">
+                                                <pre class="research-detail-pre">{{ JSON.stringify(exp, null, 2) }}</pre>
+                                            </el-collapse-item>
+                                        </el-collapse>
                                     </div>
                                 </template>
                             </div>

@@ -17,7 +17,7 @@ def test_health_detail_exposes_trading_calendar():
     assert 'result["trading_calendar"]' in src
     assert "import trading_calendar" in src
     # 前端健康摘要需展示日历项
-    fe = _read("frontend/js/components/system/view-part2.js")
+    fe = _read("frontend/js/components/system/view-part2b.js")
     assert "healthDetail.trading_calendar" in fe
     assert "交易日历" in fe
 

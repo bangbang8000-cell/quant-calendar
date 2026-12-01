@@ -41,9 +41,10 @@ def test_en_renamed():
 
 
 def test_subpage_names_map():
-    """TC-5.15.42: app-logic subPageNames 映射 feature → 基础配置"""
+    """TC-5.15.42: app-logic subPageNames 映射 config → 系统配置 (v7.28.1 基础配置并入)"""
     src = _read_f("js/app-logic.js")
-    assert "'feature': '基础配置'" in src, "subPageNames 映射应为基础配置"
+    assert "'config': '系统配置'" in src, "subPageNames 映射应为系统配置"
+    assert "'feature':" not in src, "基础配置已并入系统配置, subPageNames 不应再单独登记 feature"
 
 
 def test_subnav_label():

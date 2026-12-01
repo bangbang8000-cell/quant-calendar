@@ -11,6 +11,7 @@
     create: function (ctx) {
       const { handleGlobalKeydown, applyTheme, menus,
               currentPage, currentSubPage, currentView, currentKlinePeriod,
+              workbenchTab,
               selectedDate, dates, loadDates, loadConsensusData, loadDashboardCached,
               appVersion, themes, fetchMarketData,
               fetchMerrillStages, fetchMerrillClock,
@@ -37,11 +38,20 @@
             }
             if ((hp === 'research') && (hs === 'strategy-write' || hs === 'custom-write')) {
               currentPage.value = 'research';
-              currentSubPage.value = 'strategy-manage';
+              currentSubPage.value = 'strategy-workbench';  // v7.28.2: 并入策略工作台
+              if (workbenchTab) workbenchTab.value = 'manage';
               try { localStorage.setItem('quant_strategy_mode', hs === 'custom-write' ? 'custom' : 'template'); } catch (e) {}
               return true;
             }
             return false;
+          }
+
+          // v7.28.2: 旧深链定位策略工作台页签 (backtest → 回测, 其余 → 管理)
+          function applyWorkbenchTab(hp, hs) {
+            if (!workbenchTab || hp !== 'research') return;
+            if (hs === 'backtest') workbenchTab.value = 'backtest';
+            else if (hs === 'strategy-workbench' || hs === 'strategy-manage'
+                     || hs === 'strategy-write' || hs === 'custom-write') workbenchTab.value = 'manage';
           }
 
           // hash → 内部坐标 (FR-653.3): 新格式 (#workbench/strategies-merrill) 与旧格式
@@ -71,6 +81,7 @@
             if (applyRedirect(hp, hs)) return;
             const internal = resolveHash(hp, hs);
             if (!internal) return;
+            applyWorkbenchTab(hp, hs);
             currentPage.value = internal.page;
             currentSubPage.value = internal.sub;
             // V6.9.4 (FIX): hash 前进/后退到懒加载页时补加载组件, 防空白
@@ -123,6 +134,7 @@
               else {
                 var internal = resolveHash(hp, hs);
                 if (internal) {
+                  applyWorkbenchTab(hp, hs);
                   currentPage.value = internal.page;
                   currentSubPage.value = internal.sub;
                   fromHash = true;
@@ -137,6 +149,7 @@
                 restored = resolveHash(pp[0], pp[1] || '');
               }
               if (restored) {
+                applyWorkbenchTab(pp[0], pp[1] || '');
                 currentPage.value = restored.page;
                 currentSubPage.value = restored.sub;
               } else if (__prefs.default_view) {

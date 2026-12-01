@@ -48,7 +48,7 @@
     'sub.marketplace': '전략 마켓',
     'sub.market-review': '일일 리뷰',   // V6.6.1: 명칭 변경
     'sub.custom-write': '새 전략',
-    'sub.strategy-manage': '전략 관리',   // V6.6.1: 통합
+    'sub.strategy-workbench': '전략 워크벤치',   // V6.6.1: 통합
     'sub.ztpool': '상한가 리뷰',
     'sub.lhb': '용호방',
     'sub.shortterm.overview': '개요',

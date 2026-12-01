@@ -52,7 +52,7 @@
     'sub.marketplace': 'Strategy Market',
     'sub.market-review': 'Daily Review',   // V6.6.1: rename
     'sub.custom-write': 'New Strategy',
-    'sub.strategy-manage': 'Strategy Manager',   // V6.6.1: merged
+    'sub.strategy-workbench': 'Strategy Workbench',   // V6.6.1: merged
     'sub.ztpool': 'Limit-up Review',
     'sub.lhb': 'Dragon-Tiger List',
     'sub.shortterm.overview': 'Overview',

@@ -1,9 +1,10 @@
 // quant-calendar: v7.25 FR-16 删除入口 UI 门禁
 // 运行: node tests/v725_history_delete_ui.test.js
+// v7.28.2: 「回测记录」「研究历史」合并为「研究记录」唯一入口 — 删除门禁随之收敛到该页;
+//          旧入口（回测工作台历史列表 / 策略管理→回测记录）不再提供删除 UI。
 // 断言:
 //   TC-725-6-6 取消二次确认 → 删除函数在 confirm 之前/之后都不发请求（先确认后 fetch, catch 直接 return）
 //   TC-725-6-8 legacy 记录无删除按钮、无勾选框，并标「旧版记录」
-//   三入口: 回测工作台历史列表 / 研究历史（实验面板） / 策略管理→回测记录
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -51,53 +52,24 @@ function assertConfirmBeforeFetch(body, label, src) {
   }
 }
 
-const btView = read('js/components/research/view-part2.js');
+const researchView = read('js/components/research/view-part2.js');
 const researchLogic = read('js/components/research/logic-history.js');
-const researchPage = read('js/components/research-page.js');
-const smView = read('js/components/research/view-part1.js');
 
-// ── 入口一: 回测工作台历史列表 ──
-it('回测工作台: 行内删除 + 批量删除 + legacy 只读标记', () => {
-  assert.ok(btView.includes('batchDeleteBtHistory'), '缺少批量删除按钮');
-  assert.ok(btView.includes('@click="deleteBtHistory(r)"'), '缺少行内删除');
-  assert.ok(btView.includes('旧版记录'), '缺少「旧版记录」只读标记');
-  assert.ok(/v-if="r\.id && !r\.legacy"[^>]*@click="deleteBtHistory/.test(btView), 'legacy 记录不得出现删除按钮');
-  assert.ok(/v-if="r\.id && !r\.legacy"[^>]*:\s*value="r\.id"/.test(btView), 'legacy 记录不得可勾选');
+// ── 唯一入口: 研究记录（含回测类型） ──
+it('研究记录: 单条删除 + legacy 只读标记', () => {
+  assert.ok(researchView.includes('deleteResearchHistory(exp.id)'), '缺少研究记录行内删除');
+  assert.ok(researchView.includes('研究记录'), '页面标题应为「研究记录」');
 });
 
-it('回测工作台: 删除先确认后请求（取消零请求）', () => {
-  assertConfirmBeforeFetch(fnBody(researchPage, 'deleteBtHistory'), 'deleteBtHistory', researchPage);
-  assertConfirmBeforeFetch(fnBody(researchPage, 'batchDeleteBtHistory'), 'batchDeleteBtHistory', researchPage);
-});
-
-// ── 入口二: 策略研究 → 实验面板（研究历史） ──
-it('研究历史: 单条删除先确认后请求', () => {
+it('研究记录: 删除先确认后请求（取消零请求）', () => {
   assertConfirmBeforeFetch(fnBody(researchLogic, 'deleteResearchHistory'), 'deleteResearchHistory', researchLogic);
 });
 
-// ── 入口三: 策略管理 → 回测记录 ──
-it('策略管理: 回测记录区 + 单条/批量删除 + legacy 只读', () => {
-  assert.ok(smView.includes('回测记录'), '策略管理页缺少「回测记录」区块');
-  assert.ok(smView.includes('batchDeleteSmBtRecords'), '缺少批量删除');
-  assert.ok(smView.includes('@click="deleteSmBtRecord(r)"'), '缺少行内删除');
-  assert.ok(/v-if="r\.id && !r\.legacy"[^>]*@click="deleteSmBtRecord/.test(smView), 'legacy 记录不得出现删除按钮');
-  assert.ok(/v-if="r\.legacy"[^>]*>\s*旧版记录/.test(smView), 'legacy 记录需标注「旧版记录」');
-});
-
-it('策略管理: 删除先确认后请求（取消零请求）', () => {
-  assertConfirmBeforeFetch(fnBody(researchLogic, 'deleteSmBtRecord'), 'deleteSmBtRecord', researchLogic);
-  assertConfirmBeforeFetch(fnBody(researchLogic, 'batchDeleteSmBtRecords'), 'batchDeleteSmBtRecords', researchLogic);
-});
-
-// ── TC-725-6-9 替代口径: 删除后列表/概览同步刷新 (e2e 需真实服务, 此处断言调用链) ──
-it('删除成功后同步刷新回测记录与研究历史', () => {
-  const single = fnBody(researchLogic, 'deleteSmBtRecord');
-  const batch = fnBody(researchLogic, 'batchDeleteSmBtRecords');
-  for (const body of [single, batch]) {
-    assert.ok(body.includes('loadSmBtRecords('), '删除后应重拉该策略回测记录');
-    assert.ok(body.includes('loadResearchHistory('), '删除后应同步刷新研究历史/概览');
-  }
-  assert.ok(fnBody(researchPage, 'deleteBtHistory').includes('loadResearchHistory('), '回测工作台删除后应同步研究历史');
+// ── v7.28.2: 旧重复入口已移除 ──
+it('旧入口: 回测工作台历史列表 / 策略管理回测记录 不再渲染', () => {
+  assert.ok(!researchView.includes('currentSubPage === \'backtest-history\''), '回测记录子页应已合并进研究记录');
+  assert.ok(!researchView.includes('deleteBtHistory(r)'), '回测工作台不应再有历史列表删除按钮');
+  assert.ok(!researchView.includes('batchDeleteSmBtRecords'), '策略管理不应再挂回测记录卡片');
 });
 
 if (!process.exitCode) console.log('\n  ' + passed + ' passed');

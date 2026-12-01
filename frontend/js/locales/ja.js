@@ -48,7 +48,7 @@
     'sub.marketplace': 'ストラテジーマーケット',
     'sub.market-review': '日次レビュー',   // V6.6.1: 名称変更
     'sub.custom-write': '新規戦略',
-    'sub.strategy-manage': '戦略管理',   // V6.6.1: 統合
+    'sub.strategy-workbench': '戦略ワークベンチ',   // V6.6.1: 統合
     'sub.ztpool': 'ストップ高レビュー',
     'sub.lhb': '竜虎榜',
     'sub.shortterm.overview': '概要',

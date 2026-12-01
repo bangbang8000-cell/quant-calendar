@@ -25,8 +25,8 @@ PAGES = [
     ("frontend/js/components/ai-page.js", "AI 智能",
      ["overview", "evaluation-analysis", "history", "chat_history", "watchlist", "focus", "portfolio"]),
     ("frontend/js/components/research-page.js", "策略研究",
-     ["research-overview", "quant-research", "strategy-manage", "backtest",
-      "backtest-history", "research-history", "market-review",
+     ["research-overview", "quant-research", "strategy-workbench",
+      "research-history", "market-review",
       # v7.11 (FR-7.11-2/3): 形态匹配实验室 / 策略市场 — 四态由子组件内部承载(见 STATIC_SUBPAGES)
       "pattern-lab", "marketplace"]),
     ("frontend/js/components/shortterm-page.js", "短线复盘",
@@ -37,12 +37,11 @@ PAGES = [
       "timing"]),
     ("frontend/js/components/system-page.js", "系统配置",
      ["status", "config", "health", "schedule", "guard", "autoeval", "notification",
-      "datasource", "feature", "datadict", "user", "usage", "about"]),
+      "datasource", "datadict", "user", "usage", "about"]),
 ]
 
 # 静态子页豁免：无远端取数，不存在「加载/空/错误」三态
 STATIC_SUBPAGES = {
-    ("frontend/js/components/system-page.js", "config"): "纯本地配置表单（读写设置项），无远端列表取数",
     ("frontend/js/components/system-page.js", "about"): "静态版本与许可说明，无取数",
     # v7.11: 三个新子页的模板段只有一行组件标签 —— 取数与加载/空/错误三态由子组件
     # (qc-timing-radar / qc-pattern-lab / qc-marketplace-panel) 内部用 qc-state-panel 承载,

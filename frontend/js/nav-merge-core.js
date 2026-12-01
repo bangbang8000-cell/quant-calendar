@@ -69,8 +69,9 @@
       members: [
         { key: 'research-overview', page: 'research', sub: 'research-overview' },
         { key: 'quant-research', page: 'research', sub: 'quant-research' },
-        { key: 'strategy-manage', page: 'research', sub: 'strategy-manage' },
-        { key: 'backtest', page: 'research', sub: 'backtest' },
+        // v7.28.2 (评估报告 §5 P1): 「策略管理」+「策略回测」合并为「策略工作台」(页内双页签) —
+        // 旧二级键经 LEGACY_SUB 重定向到 strategy-workbench, 深链不失效
+        { key: 'strategy-workbench', page: 'research', sub: 'strategy-workbench' },
         // v7.28 (FR-7.28-E2): 「回测记录」+「研究历史」合并为「研究记录」——
         // 保留 research-history 页, backtest-history 深链经 LEGACY_SUB 重定向
         { key: 'research-history', page: 'research', sub: 'research-history' },
@@ -135,6 +136,9 @@
     'research.backtest-history': 'research-history',
     // v7.28.1: 基础配置并入系统配置
     'system.feature': 'config',
+    // v7.28.2: 策略管理/策略回测并入策略工作台
+    'research.strategy-manage': 'strategy-workbench',
+    'research.backtest': 'strategy-workbench',
   };
 
   // v7.28 (FR-7.28-E1/E3): 跨业务域重定向 — 成员迁移后旧深链仍需可达
@@ -169,8 +173,7 @@
     'ai.chat_history': '问股历史',
     'research.research-overview': '研究总览',
     'research.quant-research': '量化研究',
-    'research.strategy-manage': '策略管理',
-    'research.backtest': '策略回测',
+    'research.strategy-workbench': '策略工作台',
     'research.backtest-history': '回测记录',
     'research.research-history': '研究记录',
     'ops.status': '系统状态',

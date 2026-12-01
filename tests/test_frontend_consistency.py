@@ -1702,12 +1702,19 @@ def test_backtest_moved_to_research_menu():
 
     策略总览 overview 的「回测工作台」入口按钮改跳 navigateTo(research, backtest)。
     """
-    # 6.5.4 (FR-654): 菜单结构在 nav-merge-core — 策略总览不含 backtest, 策略研究含 backtest+历史
+    # 6.5.4 (FR-654): 菜单结构在 nav-merge-core — 策略总览不含 backtest, 策略研究含策略工作台
     core = _read("js/nav-merge-core.js")
     strat = core.split("key: 'strategies'")[1].split("key: 'calendar'")[0]
     assert "sub: 'backtest'" not in strat, "策略总览 subPages 不应再含 backtest (已移入策略研究)"
     research = core.split("key: 'research'")[1].split("key: 'ops'")[0]
-    assert "sub: 'backtest'" in research, "策略研究应含 backtest"
+    # v7.28.2 (评估报告 §5 P1): 策略管理 + 策略回测合并为「策略工作台」(页内双页签)
+    assert "sub: 'strategy-workbench'" in research, "策略研究应含 strategy-workbench"
+    assert "sub: 'backtest'" not in research and "sub: 'strategy-manage'" not in research, \
+        "策略管理/策略回测已合并, 不应再保留独立菜单项"
+    assert "'research.backtest': 'strategy-workbench'" in core, \
+        "旧深链 research/backtest 应重定向到策略工作台"
+    assert "'research.strategy-manage': 'strategy-workbench'" in core, \
+        "旧深链 research/strategy-manage 应重定向到策略工作台"
     # v7.28 (FR-7.28-E2): 回测记录与研究历史合并为「研究记录」; 旧深链经 LEGACY_SUB 重定向
     assert "sub: 'research-history'" in research, "策略研究应含 research-history(研究记录)"
     assert "sub: 'backtest-history'" not in research, "回测记录已合并, 不应再保留独立菜单项"

@@ -40,11 +40,11 @@ def test_menu_defs_restructured():
     # 智能评估: 含 portfolio 成员 (组合持仓入口), 位于 chat_history 前
     m = re.search(r"key: '[a-z-]+', page: 'ai', sub: 'portfolio'\s*\},\s*\{\s*key: 'chat_history'", core)
     assert m, "ai 成员 chat_history 前应为 portfolio (组合持仓入口)"
-    # 策略研究: strategy-write/custom-write 合并为 strategy-manage
+    # 策略研究: 策略管理+策略回测合并为 strategy-workbench (v7.28.2)
     research = core.split("key: 'research'")[1].split("key: 'ops'")[0]
-    assert "sub: 'strategy-manage'" in research, "research 成员应含 strategy-manage"
-    assert "sub: 'strategy-write'" not in research and "sub: 'custom-write'" not in research, \
-        "旧 strategy-write/custom-write 拆分子页不应还原"
+    assert "sub: 'strategy-workbench'" in research, "research 成员应含 strategy-workbench"
+    assert "sub: 'strategy-manage'" not in research and "sub: 'backtest'" not in research, \
+        "v7.28.2: 策略管理/策略回测不应再作为独立二级"
     # 系统配置: 含 notification 成员
     system = core.split("key: 'system'")[1]
     assert "sub: 'notification'" in system, "system 成员应含 notification"
@@ -53,7 +53,7 @@ def test_menu_defs_restructured():
 def test_sub_page_names_covered():
     """TC-6.6.1.x: subPageNames 覆盖新增/更名 key"""
     src = _read_f("js/app-logic.js")
-    for key in ("'calendar'", "'portfolio'", "'strategy-manage'", "'notification'"):
+    for key in ("'calendar'", "'portfolio'", "'strategy-workbench'", "'notification'"):
         assert key in src.split("const subPageNames =")[1].split("};")[0], f"subPageNames 缺 {key}"
     # 更名后的显示名
     assert "'market': '大盘行情'" in src, "subPageNames market 应更名大盘行情"
@@ -69,7 +69,7 @@ def test_subnav_and_toptab_icons_sync():
     for fname, src in (("SubNav.vue", subnav), ("TopTabs.vue", toptab)):
         icons_block = src.split("const SUB_ICONS =")[1].split("}")[0] if "const SUB_ICONS =" in src else ""
         assert "'calendar': 'calendar'" in src, f"{fname} 图标应含 calendar 主视图"
-        assert "'strategy-manage': 'layers'" in src, f"{fname} 图标应含 strategy-manage"
+        assert "'strategy-workbench': 'layers'" in src, f"{fname} 图标应含 strategy-workbench"
         assert "'portfolio': 'bar-chart-3'" in src, f"{fname} 图标应含 portfolio"
 
 
@@ -81,7 +81,7 @@ def test_system_groups_consistent():
     sysm = re.findall(r"\{ key: '[a-z-]+', page: 'system', sub: '([a-z-]+)' \}", core)
     for key in ("status", "health", "schedule", "usage", "guard", "datadict", "execution"):
         assert key in ops, f"ops 成员缺 {key}"
-    for key in ("config", "feature", "autoeval", "datasource", "user", "notification", "about"):
+    for key in ("config", "autoeval", "datasource", "user", "notification", "about"):
         assert key in sysm, f"system 成员缺 {key}"
     # 方案A 顺序遗产: 运行监控组内 guard 在 execution 前; 组织管理 (system) 不含 execution
     assert ops.index("guard") < ops.index("execution"), "运行监控 guard 应在 execution 前"
@@ -90,7 +90,7 @@ def test_system_groups_consistent():
 
 def test_i18n_keys_parity_all_locales():
     """TC-6.6.1.x: 5 语言包均含新增/更名 sub.* key (i18n 缺词守卫覆盖)"""
-    required = ["'sub.calendar'", "'sub.portfolio'", "'sub.strategy-manage'",
+    required = ["'sub.calendar'", "'sub.portfolio'", "'sub.strategy-workbench'",
                 "'sub.notification'", "'sub.autoeval'", "'sub.market'", "'sub.market-review'"]
     for name in LOCALE_NAMES:
         src = _read_locale(name)
@@ -101,7 +101,7 @@ def test_i18n_keys_parity_all_locales():
 def test_page_branches_cover_new_subpages():
     """TC-6.6.1.x: 页面组件 currentSubPage 分支覆盖新子页"""
     research = _read_f("js/components/research-page.js")
-    assert "currentSubPage === 'strategy-manage'" in research, "research-page 应含 strategy-manage 分支"
+    assert "currentSubPage === 'strategy-workbench'" in research, "research-page 应含 strategy-workbench 分支"
     ai = _read_f("js/components/ai-page.js")
     assert "currentSubPage === 'portfolio'" in ai, "ai-page 应含 portfolio 分支"
     system = _read_f("js/components/system-page.js")

@@ -181,15 +181,18 @@ def test_view_files_have_no_raw_literals():
 
 
 def test_rewired_attributes_use_t_binding():
-    """本轮收敛的属性一律以 t(key) 绑定：state 标题 21 / 描述 32 / a11y 可读名 6"""
+    """本轮收敛的属性一律以 t(key) 绑定：state 标题 20 / 描述 30 / a11y 可读名 6
+
+    v7.28.2: 「回测记录」并入「研究记录」后移除两个错误/空态描述绑定 (32 → 30) 与一个标题 (21 → 20)
+    """
     counts = {"title": 0, "desc": 0, "aria": 0}
     for rel in VIEW_FILES:
         src = _read(rel)
         counts["title"] += len(re.findall(r":title=\"t\('state\.", src))
         counts["desc"] += len(re.findall(r":desc=\"t\('state\.", src))
         counts["aria"] += len(re.findall(r":aria-label=\"t\('a11y\.", src))
-    assert counts["title"] >= 21, "四态错误态标题 t(key) 绑定过少: %d" % counts["title"]
-    assert counts["desc"] >= 32, "四态描述 t(key) 绑定过少: %d" % counts["desc"]
+    assert counts["title"] >= 20, "四态错误态标题 t(key) 绑定过少: %d" % counts["title"]
+    assert counts["desc"] >= 30, "四态描述 t(key) 绑定过少: %d" % counts["desc"]
     assert counts["aria"] >= 6, "列表可读名 t(key) 绑定过少: %d" % counts["aria"]
 
 

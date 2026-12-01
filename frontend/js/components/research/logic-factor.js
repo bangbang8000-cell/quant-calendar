@@ -496,6 +496,8 @@
         // v7.14: 时间窗口 / 降级透明 / 图表 / 分组 / 扫描模板
         factorRange, factorIcDegraded, factorLayerDegraded, factorDetailDegraded, sweepDegraded,
         factorGroupedOptions, applySweepTemplate,
+        // v7.28.2: 页签化后切回「因子研究」需重绘图表 (v-if 卸载过 DOM)
+        renderFactorIcChart, renderFactorLayerChart,
         // v7.12 FR-7.4-4 评分卡
         scoreCode, scoreDims, scoreConfigDims, scoreWeights, scoreVeto, scoreVetoReason,
         scoreAutoLoading, scoreAutoMsg, prefillFromRun, autoEstimateDims,  // v7.15 (FR-1)

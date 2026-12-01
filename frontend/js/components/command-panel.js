@@ -321,7 +321,8 @@
         } else if (item.type === 'sector') {
           state.navigateTo('shortterm', 'sector');
         } else if (item.type === 'strategy') {
-          state.navigateTo('research', 'strategy-manage');
+          if (state.workbenchTab) state.workbenchTab.value = 'manage';
+          state.navigateTo('research', 'strategy-workbench');
         } else if (item.type === 'dict') {
           state.navigateTo('ops', 'datadict');
         } else if (item.type === 'eval') {
@@ -373,7 +374,8 @@
         } else if (key === 'open-portfolio') {
           state.navigateTo('ai', 'portfolio');
         } else if (key === 'open-backtest') {
-          state.navigateTo('research', 'backtest');
+          if (state.workbenchTab) state.workbenchTab.value = 'backtest';
+          state.navigateTo('research', 'strategy-workbench');
         } else if (key === 'open-market-review') {
           state.navigateTo('shortterm', 'market-review');
         } else if (key === 'open-shortterm-sectors') {
@@ -431,9 +433,8 @@
         } else if (key === 'open-quant-research') {
           state.navigateTo('research', 'quant-research');
         } else if (key === 'open-strategy-manage') {
-          state.navigateTo('research', 'strategy-manage');
-        } else if (key === 'open-backtest-history') {
-          state.navigateTo('research', 'backtest-history');
+          if (state.workbenchTab) state.workbenchTab.value = 'manage';
+          state.navigateTo('research', 'strategy-workbench');
         } else if (key === 'open-research-history') {
           // v7.14 (FR-5): 研究历史提为正式二级 — 命令面板直达
           state.navigateTo('research', 'research-history');

@@ -169,7 +169,7 @@ class TestResearchHistoryNames:
 
 class TestSystemAlignment:
     def test_health_badge_centered(self):
-        src = _fe("js", "components", "system", "view-part2.js")
+        src = _fe("js", "components", "system", "view-part2b.js")
         idx = src.index("运维健康摘要")
         assert "flex-c-gap-12-wrap" in src[idx:idx + 500], "健康摘要应使用居中工具类"
         css = _fe("css", "themes-components.css")
@@ -178,7 +178,7 @@ class TestSystemAlignment:
         assert "display: inline-flex" in block and "align-items: center" in block
 
     def test_usage_empty_placeholder_and_flex(self):
-        src = _fe("js", "components", "system", "view-part2.js")
+        src = _fe("js", "components", "system", "view-part2b.js")
         assert 'v-else><div class="usage-ai-panel-title">模型调用分布' in src
         css = _fe("css", "themes-pages.css")
         grid = css.index(".usage-ai-grid {")
