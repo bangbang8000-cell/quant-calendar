@@ -51,10 +51,10 @@ case_('TC-653-01', function () {
     ['strategies', 'calendar', 'shortterm', 'ai', 'research', 'ops', 'system']),
     '一级键序应为 strategies/calendar/shortterm/ai/research/ops/system, 实际 ' + keys.join(','));
   const total = NC.NEW_NAV.reduce(function (n, p) { return n + p.members.length; }, 0);
-  // v7.11: 38 → 41 (新增 strategies.timing / research.pattern-lab / research.marketplace)
-  assert(total === 42, '42 个二级页应全部登记(38 历史 + v7.11 新增 3 + v7.14 research-history), 实际 ' + total);
+  // v7.28 (FR-7.28-E2): 42 → 41 — 「回测记录」与「研究历史」合并为「研究记录」
+  assert(total === 41, '41 个二级页应全部登记(v7.28 合并研究记录后), 实际 ' + total);
   NC.NEW_NAV.forEach(function (p) {
-    assert(p.members.length <= 8, p.key + ' 单个业务域二级应 ≤8 (v7.14 research-history 入研究域, 顶栏超 7 走「更多」兜底), 实际 ' + p.members.length);
+    assert(p.members.length <= 7, p.key + ' 单个业务域二级应 ≤7 (v7.28 研究域合并后不再触发「更多」), 实际 ' + p.members.length);
   });
 });
 
@@ -73,6 +73,15 @@ case_('TC-653-02', function () {
     });
   });
   assert(fails.length === 0, '旧深链/新键互通失败: ' + fails.join('; '));
+  // v7.28 (FR-7.28-E3): 成员迁移后旧深链仍可达
+  const cons = NC.fromHash('strategies', 'consensus');
+  assert(cons && cons.page === 'strategies' && cons.sub === 'consensus',
+    '#/strategies/consensus 应重定向到共识榜, 实际 ' + JSON.stringify(cons));
+  assert(NC.toHash('strategies', 'consensus') === '#calendar/consensus',
+    '共识榜规范 hash 应为 #calendar/consensus, 实际 ' + NC.toHash('strategies', 'consensus'));
+  const oldHis = NC.fromHash('research', 'backtest-history');
+  assert(oldHis && oldHis.sub === 'research-history',
+    '#/research/backtest-history 应重定向到研究记录, 实际 ' + JSON.stringify(oldHis));
 });
 
 case_('TC-653-03', function () {

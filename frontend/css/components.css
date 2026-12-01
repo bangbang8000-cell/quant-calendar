@@ -1569,6 +1569,32 @@
 }
 .cal-inherited-bar .cal-view-note { margin: 0; }
 
+/* ─── v7.28 (FR-7.28-A5/A6): 日历策略标签 (接口驱动, >6 折叠「更多策略」) ─── */
+.cal-strategy-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.cal-strategy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--qc-font-size-xs);
+  cursor: pointer;
+  line-height: 20px;
+}
+.cal-strategy-chip:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.cal-strategy-chip.active { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+.cal-strategy-chip .count { opacity: .75; font-size: var(--qc-font-size-2xs); }
+.cal-strategy-chip.more { color: var(--primary-color); border-style: dashed; }
+
 /* ─── v7.27 (FR-2): 配置抽屉定位到菜单栏下方 ───   顶部导航 sticky 高 56px + 容器上边距 16px，抽屉若从视口顶部开始，标题会被导航遮住。
    统一用 --qc-drawer-top 作为遮罩/抽屉的起始 Y（定义见 tokens.css），桌面 72px，移动端 64px。 */
 .el-overlay.qc-config-drawer-overlay,

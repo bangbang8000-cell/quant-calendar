@@ -18,7 +18,7 @@
     'nav.shortterm': '단기 리뷰',
     'sub.overview': '개요',
     'sub.strategies.overview': '개요', 'sub.ai.overview': '개요', 'sub.research.research-overview': '연구 개요',
-    'sub.research.research-history': '연구 이력',
+    'sub.research.research-history': '연구 기록',
     'sub.execution': '실행 대시보드',
     'sub.merrill': '메릴 클록',
     'sub.market': '지수 현황',   // V6.6.1: 명칭 변경

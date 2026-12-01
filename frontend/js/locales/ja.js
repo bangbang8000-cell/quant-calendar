@@ -18,7 +18,7 @@
     'nav.shortterm': '短期振り返り',
     'sub.overview': '概要',
     'sub.strategies.overview': '概要', 'sub.ai.overview': '概要', 'sub.research.research-overview': '研究概要',
-    'sub.research.research-history': '研究履歴',
+    'sub.research.research-history': '研究記録',
     'sub.execution': '実行ダッシュボード',
     'sub.merrill': 'メリルクロック',
     'sub.market': '市場概況',   // V6.6.1: 名称変更

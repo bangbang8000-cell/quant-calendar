@@ -145,6 +145,14 @@
                   currentPage.value = dv.page;
                   if (!currentSubPage.value) currentSubPage.value = dv.sub;
                 }
+              } else {
+                // v7.28 (FR-7.28-E5): 默认落地页切到「量化日历」; 开关 qc_default_page 可回退
+                var dpKey = localStorage.getItem('qc_default_page') || 'calendar';
+                var dflt = resolveHash(dpKey, '');
+                if (dflt) {
+                  currentPage.value = dflt.page;
+                  currentSubPage.value = dflt.sub;
+                }
               }
               var s = localStorage.getItem('quant_last_subpage');
               if (s && !restored) currentSubPage.value = s;

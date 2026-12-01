@@ -522,12 +522,43 @@
                     { key: 'value', name: '价值投资' }
                 ]);
 
-                // ===== 策略筛选过滤 =====
+                // ===== 策略筛选过滤 (v7.28 FR-7.28-A5: 选项由 /api/calendar/strategies 驱动) =====
+                const _OLD_DEFAULT_STRATEGIES = ['多因子策略', '行业轮动策略', '指数增强策略', '资金流策略']; // gate-allow: 接口不可达时的兜底, 与注册表内置 4 条一致
                 const strategyFilter = ref({
-                    selected: JSON.parse(localStorage.getItem('quant_strategy_filter_selected') || '["\u591A\u56E0\u5B50\u7B56\u7565","\u884C\u4E1A\u8F6E\u52A8\u7B56\u7565","\u6307\u6570\u589E\u5F3A\u7B56\u7565","\u8D44\u91D1\u6D41\u7B56\u7565"]'),
+                    selected: JSON.parse(localStorage.getItem('quant_strategy_filter_selected') || '[]'),
                     mode: localStorage.getItem('quant_strategy_filter_mode') || 'union',
                 });
-                const strategyFilterOptions = ['多因子策略', '行业轮动策略', '指数增强策略', '资金流策略'];
+                // 兜底初值: 接口不可达时仍可用(与注册表内置 4 条一致)
+                const strategyFilterOptions = ref(_OLD_DEFAULT_STRATEGIES.slice());
+                function _applyStrategyOptions(names) {
+                    if (!names || !names.length) return;
+                    strategyFilterOptions.value = names;
+                    const sel = (strategyFilter.value.selected || []).filter(function (s) {
+                        return names.indexOf(s) >= 0;
+                    });
+                    // 老默认 4 项或空选择 → 视为"全部策略"(新增策略自动纳入)
+                    const isOldDefault = _OLD_DEFAULT_STRATEGIES.every(function (s) {
+                        return sel.indexOf(s) >= 0;
+                    }) && sel.length === _OLD_DEFAULT_STRATEGIES.length;
+                    if (sel.length === 0 || isOldDefault) {
+                        strategyFilter.value.selected = names.slice();
+                    } else {
+                        strategyFilter.value.selected = sel;
+                    }
+                }
+                (function loadCalendarStrategies() {
+                    try {
+                        fetch('/api/calendar/strategies').then(function (r) {
+                            return r.ok ? r.json() : null;
+                        }).then(function (data) {
+                            const items = (data && data.strategies) || [];
+                            const names = items.filter(function (s) {
+                                return (s.status || 'active') === 'active' && (s.type || 'pool') === 'pool';
+                            }).map(function (s) { return s.name; });
+                            _applyStrategyOptions(names);
+                        }).catch(function () { /* 接口不可达: 保留兜底 4 项 */ });
+                    } catch (e) { /* ignore */ }
+                })();
                 const strategyFilterCounts = ref({ day: [], week: [], month: [], year: [] });
                 // v1.8.0: 股票分布展开/折叠
                 const expandedStrategies = ref({});

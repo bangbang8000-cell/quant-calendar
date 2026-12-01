@@ -27,7 +27,6 @@
         { key: 'overview', page: 'strategies', sub: 'overview' },
         { key: 'merrill', page: 'strategies', sub: 'merrill' },
         { key: 'market', page: 'strategies', sub: 'market' },
-        { key: 'consensus', page: 'strategies', sub: 'consensus' },
         // v7.11 (FR-7.11-1): 择时雷达 — 市场认知域, 与美林时钟/大盘行情同处策略概览
         { key: 'timing', page: 'strategies', sub: 'timing' },
       ],
@@ -37,6 +36,9 @@
       members: [
         { key: 'calendar', page: 'calendar', sub: 'calendar' },
         { key: 'pool', page: 'calendar', sub: 'pool' },
+        // v7.28 (FR-7.28-E1): 策略共识榜从「策略概览」迁入「量化日历」——
+        // page/sub 保持 strategies/consensus, 组件与渲染坐标不变, 仅菜单归属变化
+        { key: 'consensus', page: 'strategies', sub: 'consensus' },
       ],
     },
     {
@@ -69,8 +71,8 @@
         { key: 'quant-research', page: 'research', sub: 'quant-research' },
         { key: 'strategy-manage', page: 'research', sub: 'strategy-manage' },
         { key: 'backtest', page: 'research', sub: 'backtest' },
-        { key: 'backtest-history', page: 'research', sub: 'backtest-history' },
-        // v7.14 (FR-5): 研究历史提为正式二级 — 深链 #/research/research-history 自然可解析
+        // v7.28 (FR-7.28-E2): 「回测记录」+「研究历史」合并为「研究记录」——
+        // 保留 research-history 页, backtest-history 深链经 LEGACY_SUB 重定向
         { key: 'research-history', page: 'research', sub: 'research-history' },
         // v7.11 (FR-7.11-2/3): 形态匹配实验室 + 策略市场 — 研究域的两个新工作台
         { key: 'pattern-lab', page: 'research', sub: 'pattern-lab' },
@@ -127,8 +129,15 @@
     'workbench': ['strategies', 'calendar', 'shortterm'],
   };
 
-  // 6.5.4: 二级键 = 旧子页键 (原 LEGACY_SUB 重定向表已无必要)
-  var LEGACY_SUB = {};
+  // v7.28 (FR-7.28-E2/E3): 旧二级键 → 新二级键 (同域内重定向)
+  var LEGACY_SUB = {
+    'research.backtest-history': 'research-history',
+  };
+
+  // v7.28 (FR-7.28-E1/E3): 跨业务域重定向 — 成员迁移后旧深链仍需可达
+  var CROSS_PRIMARY = {
+    'strategies.consensus': ['calendar', 'consensus'],
+  };
 
   // 二级中文兜底名 — 键为 '页面键.子页键' (同名子页在不同页面含义不同, 不能扁平化)
   var MEMBER_LABELS = {
@@ -160,7 +169,7 @@
     'research.strategy-manage': '策略管理',
     'research.backtest': '策略回测',
     'research.backtest-history': '回测记录',
-    'research.research-history': '研究历史',
+    'research.research-history': '研究记录',
     'ops.status': '系统状态',
     'ops.health': '数据源健康',
     'ops.schedule': '调度任务',
@@ -214,6 +223,9 @@
     var merged = MERGED_SUB[page + '.' + sub];
     if (merged) { page = merged[0]; sub = merged[1]; }
     else if (page === 'workbench' && !sub) { page = 'strategies'; sub = 'overview'; }
+    // v7.28: 跨域迁移重定向 (共识榜: strategies → calendar)
+    var cross = CROSS_PRIMARY[page + '.' + sub];
+    if (cross) { page = cross[0]; sub = cross[1]; }
     var primary = LEGACY_PRIMARY[page] || page;
     var p = primaryByKey(primary);
     if (!p) return null;
@@ -231,7 +243,11 @@
   // 返回 null 表示无法解析 (调用方保持原状)
   function normalize(page, sub) {
     if (!page) return null;
-    if (primaryByKey(page)) return toInternal(page, sub || '');
+    if (primaryByKey(page)) {
+      var hit = toInternal(page, sub || '');
+      if (hit) return hit;
+      // v7.28: 一级存在但成员已迁移(如 strategies/consensus) → 走重定向
+    }
     var legacy = legacyToNew(page, sub || '');
     if (!legacy) return null;
     return toInternal(legacy.primary, legacy.subKey);
@@ -249,7 +265,11 @@
 
   // hash (新/旧格式均可) → 内部坐标; 解析失败返回 null (上层保持原状)
   function fromHash(primary, subKey) {
-    if (primaryByKey(primary)) return toInternal(primary, subKey || '');
+    if (primaryByKey(primary)) {
+      var hit = toInternal(primary, subKey || '');
+      if (hit) return hit;
+      // v7.28: 成员迁移后的旧 hash (#/strategies/consensus) 经 normalize 重定向
+    }
     return normalize(primary, subKey || '');
   }
 

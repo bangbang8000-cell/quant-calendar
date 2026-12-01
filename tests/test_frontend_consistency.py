@@ -1707,7 +1707,11 @@ def test_backtest_moved_to_research_menu():
     assert "sub: 'backtest'" not in strat, "策略总览 subPages 不应再含 backtest (已移入策略研究)"
     research = core.split("key: 'research'")[1].split("key: 'ops'")[0]
     assert "sub: 'backtest'" in research, "策略研究应含 backtest"
-    assert "sub: 'backtest-history'" in research, "策略研究应含 backtest-history"
+    # v7.28 (FR-7.28-E2): 回测记录与研究历史合并为「研究记录」; 旧深链经 LEGACY_SUB 重定向
+    assert "sub: 'research-history'" in research, "策略研究应含 research-history(研究记录)"
+    assert "sub: 'backtest-history'" not in research, "回测记录已合并, 不应再保留独立菜单项"
+    assert "'research.backtest-history': 'research-history'" in core, \
+        "旧深链 research/backtest-history 应重定向到 research-history"
     sp = _read("js/components/strategies-page.js")
     # V6.11 (用户需求1): 策略总览的「回测工作台」快捷按钮及所在整行已移除 ——
     # 回测改由「策略研究」菜单进入 (subPages 已含 backtest), 页内保留返回策略总览按钮。

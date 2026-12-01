@@ -81,6 +81,22 @@
                                 <div class="status-tab" :class="{active: statusFilter === 'out'}" tabindex="0" role="tab" :aria-selected="statusFilter === 'out'" @click="statusFilter = 'out'" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)"><qc-icon name="upload" :size="14" /> {{ t('calendar.outPool') }} <span class="count">{{ statusCounts.out }}</span></div>
                             </div>
 
+                            <!-- v7.28 (FR-7.28-A5/A6): 策略标签由接口驱动; >6 个折叠「更多策略」, 核心策略常显 -->
+                            <div class="cal-strategy-chips" v-if="strategyChips.length > 1" role="group" aria-label="策略筛选">
+                                <span class="cal-strategy-chip" v-for="c in visibleStrategyChips" :key="c.name"
+                                      role="button" tabindex="0" :title="c.name"
+                                      :class="{active: isStrategyChipActive(c.name)}"
+                                      @click="toggleStrategyChip(c.name)"
+                                      @keydown.enter.prevent="toggleStrategyChip(c.name)"
+                                      @keydown.space.prevent="toggleStrategyChip(c.name)">
+                                    {{ c.short_name }}<span class="count" v-if="c.count">{{ c.count }}</span>
+                                </span>
+                                <button v-if="strategyChips.length > maxStrategyChips" type="button"
+                                        class="cal-strategy-chip more" @click="showAllStrategyChips = !showAllStrategyChips">
+                                    {{ showAllStrategyChips ? '收起' : ('更多策略 +' + collapsedStrategyChips.length) }}
+                                </button>
+                            </div>
+
                             <!-- V5.16 (F1): 股票池 中栏+右栏详情工作区 (弹窗模式时仅中栏全宽, 面板不渲染) -->
                             <qc-detail-split :enabled="detailSplitEnabled" root-class="stock-pool-body">
                             <template #list>
@@ -295,9 +311,66 @@
       const compareError = ref('');
       const compareData = ref(null);
       const comparePairs = ref([]);
-      function _dispName(sid) {
-        const m = { multifactor: '多因子', industry_rotation: '行业轮动', index_enhance: '指数增强', money_flow: '资金流' };
-        return m[sid] || sid;
+      // v7.28 (FR-7.28-A5): 策略元信息由 /api/calendar/strategies 驱动, 不再维护前端名称表
+      const calendarStrategies = ref([]);
+      const showAllStrategyChips = ref(false);
+      const maxStrategyChips = 6;
+      function loadCalendarStrategies() {
+        return fetch('/api/calendar/strategies')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            const items = (data && data.strategies) || [];
+            calendarStrategies.value = items.filter(function (s) {
+              return (s.type || 'pool') === 'pool' && (s.status || 'active') === 'active';
+            });
+          })
+          .catch(function () { /* 接口不可达: 保留 compare 接口的 strategies_meta 兜底 */ });
+      }
+      loadCalendarStrategies();
+      function _dispName(sid, meta) {
+        const hit = (meta && meta[sid]) || calendarStrategies.value.filter(function (s) {
+          return s.id === sid || s.strategy_id === sid || (s.aliases || []).indexOf(sid) >= 0;
+        })[0];
+        return hit ? (hit.short_name || hit.name || sid) : sid;
+      }
+      const strategyChips = computed(function () {
+        const items = (state.consensus && state.consensus.value) || [];
+        return calendarStrategies.value.map(function (s) {
+          const count = items.filter(function (it) {
+            const labels = it.strategy_names || it.strategies || [];
+            return labels.some(function (n) { return n === s.name; });
+          }).length;
+          return {
+            name: s.name,
+            short_name: s.short_name || s.name,
+            order: (s.calendar && s.calendar.order) || 999,
+            core: (s.calendar && s.calendar.group) === 'core',
+            count: count,
+          };
+        }).sort(function (a, b) { return a.order - b.order; });
+      });
+      const visibleStrategyChips = computed(function () {
+        const all = strategyChips.value;
+        if (showAllStrategyChips.value || all.length <= maxStrategyChips) return all;
+        const core = all.filter(function (c) { return c.core; }).slice(0, maxStrategyChips);
+        const extra = all.filter(function (c) { return !c.core; });
+        return core.concat(extra.slice(0, Math.max(0, maxStrategyChips - core.length)));
+      });
+      const collapsedStrategyChips = computed(function () {
+        const shown = visibleStrategyChips.value;
+        return strategyChips.value.filter(function (c) { return shown.indexOf(c) < 0; });
+      });
+      function isStrategyChipActive(name) {
+        const sel = (state.strategyFilter && state.strategyFilter.value.selected) || [];
+        return sel.indexOf(name) >= 0;
+      }
+      function toggleStrategyChip(name) {
+        if (!state.strategyFilter) return;
+        const sel = (state.strategyFilter.value.selected || []).slice();
+        const i = sel.indexOf(name);
+        if (i >= 0) sel.splice(i, 1); else sel.push(name);
+        state.strategyFilter.value.selected = sel;
+        if (typeof state.saveStrategyFilter === 'function') state.saveStrategyFilter();
       }
       async function openStrategyCompare() {
         if (!state.selectedDate.value) return;
@@ -312,13 +385,14 @@
           if (!res.ok) throw new Error(data.detail || ('HTTP ' + res.status));
           compareData.value = data;
           const comp = (data && data.comparison) || {};
+          const meta = (data && data.strategies_meta) || {};
           const pairs = [];
           for (const k of Object.keys(comp)) {
             if (k === 'all_intersection') continue;
             const v = comp[k] || {};
             const parts = k.split('_vs_');
             pairs.push({
-              label: _dispName(parts[0]) + ' ↔ ' + _dispName(parts[1]),
+              label: _dispName(parts[0], meta) + ' ↔ ' + _dispName(parts[1], meta),
               interCount: v.intersection_count || 0,
               inter: (v.intersection || []).join(', '),
               onlyS1Count: v.only_s1_count || 0,
@@ -443,6 +517,8 @@
       return { ...state, calType, pullRefreshing, onCalTouchStart, onCalTouchEnd,
                viewLabel, switchViewLocal, loadExamplePool, goDatasource,
                manualCodes, manualBusy, isManual, loadManualSelections, toggleManualSelection,
+               calendarStrategies, strategyChips, visibleStrategyChips, collapsedStrategyChips,
+               showAllStrategyChips, maxStrategyChips, isStrategyChipActive, toggleStrategyChip,
                compareVisible, compareLoading, compareError, compareData, comparePairs, openStrategyCompare };
     },
   };

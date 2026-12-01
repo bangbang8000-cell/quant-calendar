@@ -22,7 +22,7 @@
     // 二级导航
     'sub.overview': 'Overview',
     'sub.strategies.overview': 'Overview', 'sub.ai.overview': 'Overview', 'sub.research.research-overview': 'Research Overview',
-    'sub.research.research-history': 'Research History',
+    'sub.research.research-history': 'Research Records',
     'sub.execution': 'Execution Dashboard',
     'sub.merrill': 'Merrill Clock',
     'sub.market': 'Index Market',   // V6.6.1: rename

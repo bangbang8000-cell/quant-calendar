@@ -22,7 +22,7 @@
     // 二级导航（global-header 子页 tab；组件 subPageNames 保留作回退）
     'sub.overview': '概览',
     'sub.strategies.overview': '概览', 'sub.ai.overview': '概览', 'sub.research.research-overview': '研究总览',
-    'sub.research.research-history': '研究历史',
+    'sub.research.research-history': '研究记录',
     'sub.execution': '执行看板',
     'sub.merrill': '美林时钟',
     'sub.market': '大盘行情',   // V6.6.1: 更名消歧

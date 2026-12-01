@@ -18,7 +18,7 @@
     'nav.shortterm': '短線復盤',
     'sub.overview': '概览',
     'sub.strategies.overview': '概覽', 'sub.ai.overview': '概覽', 'sub.research.research-overview': '研究總覽',
-    'sub.research.research-history': '研究歷史',
+    'sub.research.research-history': '研究記錄',
     'sub.execution': '執行看板',
     'sub.merrill': '美林時钟',
     'sub.market': '大盤行情',   // V6.6.1: 更名消歧
