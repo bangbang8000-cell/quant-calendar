@@ -63,6 +63,9 @@ def backtest_holdings(holdings: pd.DataFrame,
             "sharpe_ratio": exec_res.metrics.get("sharpe_ratio"),
             "win_rate": exec_res.metrics.get("win_rate"),
             "equity_curve": [e["equity"] for e in exec_res.equity_curve],
+            # v7.29: 与 equity_curve 逐点对齐的日期序列 (等权组合/图表横轴对齐用)
+            "equity_dates": [str(e.get("date") or "")[:10].replace("-", "")
+                             for e in exec_res.equity_curve],
             "total_days": exec_res.metrics.get("total_days", 0),
             "sample_months": exec_res.metrics.get("sample_months", 0.0),
             "trades": exec_res.trades,
@@ -175,6 +178,8 @@ def backtest_holdings(holdings: pd.DataFrame,
         "sharpe_ratio": metrics["sharpe_ratio"],
         "win_rate": metrics["win_rate"],
         "equity_curve": equity_curve,
+        # v7.29: 与 equity_curve 逐点对齐的交易日 (YYYYMMDD), 供多策略等权组合对齐
+        "equity_dates": list(eff_dates),
         "total_days": len(net_returns),
         "sample_months": metrics.get("sample_months", 0.0),
         "annual_return_reason": metrics.get("annual_return_reason", ""),

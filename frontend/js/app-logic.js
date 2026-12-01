@@ -37,6 +37,10 @@
                         backtestRunning, backtestResult, backtestError, runBacktest,
                         backtestDegraded, loadBacktestStrategies,
                         backtestMonths, setBacktestMonths, workbenchTab,
+                        // v7.29: 多策略批量回测 + 进度/取消 + 日期自动档
+                        backtestSelected, backtestBatchRows, backtestPortfolio,
+                        backtestProgress, backtestMessage, backtestJobId,
+                        cancelBacktest, pickBacktestStrategy, refreshBacktestRange,
                         currentPageName, currentSubName, lazyTick, pageComp, showUserMenu,
                         dashboardData, healthMetrics, dashboardDate, views, currentView, statusFilter,
                         stockDetailVisible, stockDetailTab, stockDetail, stockDetailLoading,
@@ -382,6 +386,10 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                     backtestRunning, backtestResult, backtestError, runBacktest,
                     backtestDegraded, loadBacktestStrategies,
                     backtestMonths, setBacktestMonths,
+                    // v7.29: 多策略批量回测 + 进度/取消 + 日期自动档
+                    backtestSelected, backtestBatchRows, backtestPortfolio,
+                    backtestProgress, backtestMessage, backtestJobId,
+                    cancelBacktest, pickBacktestStrategy, refreshBacktestRange,
                     // v3.17.4 (FR-3.17.4): 回测工作台
                     btStrategyOptions, btSelectedStrategies, toggleBtStrategy,
                     btDateRange, btCapital, btCommissionRate, btSlippage, btIncludeBenchmark,

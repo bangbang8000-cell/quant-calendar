@@ -452,6 +452,8 @@
           if (key === 'research/strategy-workbench') {
             loadStrategyOverview();
             if (state.loadBacktestStrategies) state.loadBacktestStrategies();
+            // v7.29: 进入即按「结束=昨天」重算区间 (跨天刷新, 手改日期点月份档可覆盖)
+            if (state.refreshBacktestRange) state.refreshBacktestRange();
           }
           // 进入「市场复盘」且未停留在详情时加载列表 (V5.2.3: 移入短线复盘后 key=shortterm/market-review)
           if ((key === 'research/market-review' || key === 'shortterm/market-review') && !selectedReviewDate.value) {
@@ -662,14 +664,19 @@
 
       async function runCustomBacktest() {
         if (!customSelected.value) { customMsg.value = "请先选择自定义策略"; return; }
+        const rj = window.__quantModules && window.__quantModules.researchJobs;
+        if (!rj) { customMsg.value = "任务客户端未加载, 请刷新页面"; return; }
         customBtLoading.value = true; customMsg.value = "";
         try {
-          const res = await fetch("/api/strategies/custom/" + customSelected.value + "/backtest", {
-            method: "POST", headers: _customAuthHeaders(), body: "{}"
-          }).then(function (r) { return r.json(); });
-          if (res && res.detail) { customMsg.value = String(res.detail); return; }
+          // v7.29: 自定义策略回测改走异步任务 (独立子进程), 不再同步阻塞页面
+          const res = await rj.run('custom_backtest', { sid: customSelected.value, body: {} },
+            function (p, msg) { customMsg.value = msg || ('回测中 ' + p + '%'); });
           if (res && res.data) { customBtResult.value = res.data; customMsg.value = "回测完成"; }
-        } catch (e) { console.error("[i3b] 回测失败:", e); customMsg.value = "回测失败: " + e.message; }
+          else { customMsg.value = (res && res.detail) || "回测失败"; }
+        } catch (e) {
+          console.error("[i3b] 回测失败:", e);
+          customMsg.value = e.cancelled ? "已取消" : ("回测失败: " + e.message);
+        }
         finally { customBtLoading.value = false; }
       }
 

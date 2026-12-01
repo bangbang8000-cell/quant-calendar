@@ -1509,6 +1509,8 @@
 .qc-sb-scroll { max-height: 384px; overflow-y: auto; border-radius: var(--qc-radius-medium); }
 .qc-sb-scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--qc-card); }
 .qc-sb-col-name { min-width: 152px; }
+/* v7.29: 批量回测勾选列 */
+.qc-sb-col-sel { width: 40px; text-align: center; white-space: nowrap; }
 .qc-sb-col-num { text-align: right; white-space: nowrap; }
 .qc-sb-col-ops { white-space: nowrap; text-align: right; }
 .qc-sb-name { font-weight: var(--qc-font-weight-medium); color: var(--text-primary); }

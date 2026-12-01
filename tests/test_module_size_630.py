@@ -34,6 +34,9 @@ PENDING_SPLIT = {
     # v7.19: strategy_research.py 曾因 T3.1/T3.2 涨到 822 行, 拆出 overview(已独立
     # strategy_overview.py) 与 _symbol_names(strategy_research_support.py) 后降至 697 行,
     # 登记项已移除 —— 反向门禁要求登记项必须仍超限。
+    # v7.29: 回测页新增多选批量/任务进度/日期自动后超限, 待拆任务 v7.29-T1
+    # (按「视图/状态/取数」三段拆分: 回测取数+轮询可独立成 workspace-backtest.js)
+    'frontend/js/app-logic/workspace.js': 'v7.29-T1',
 }
 
 

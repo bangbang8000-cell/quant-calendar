@@ -24,6 +24,7 @@ from rate_limit import setup_rate_limiter
 from api.v1.router import api_router
 from api.v1.errors import register_error_handlers
 import job_tasks  # noqa: F401  # V5.0.7 T-5.0.73: 批量任务注册到任务队列
+import research_jobs  # noqa: F401  # v7.29: 策略研究任务 (独立子进程执行) 注册到任务队列
 import rbac  # noqa: F401  # V5.0.8 T-5.0.81: RBAC 2.0 权限引擎
 import metrics  # noqa: F401  # V5.0.9 T-5.0.96: 观测性 (uptime/SLO)
 import structured_log  # noqa: F401  # V5.0.9 T-5.0.96: 结构化日志

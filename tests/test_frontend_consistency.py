@@ -97,8 +97,11 @@ def test_qcstate_key_count_stable():
     #   datasourceName/DATASOURCE_PRIORITY（数据源统一表、一键全测与按优先级降级展示）。
     # v7.27 FR-6 +1: viewInherited（日历继承/补齐日来源标记，驱动「待生成」与一键补生成）。
     # v7.28 FR-7.28-E5 +2: defaultLandingPage / saveDefaultLandingPage（默认落地页开关）。
-    assert len(set(keys)) == 568, (
-        "qcState 唯一键数异常: %d (期望 568; 新增键须在上方注释登记理由)" % len(set(keys))
+    # v7.29 FR-策略异步 +9: backtestSelected/backtestBatchRows/backtestPortfolio/
+    #   backtestProgress/backtestMessage/backtestJobId/cancelBacktest/pickBacktestStrategy/
+    #   refreshBacktestRange（多选批量回测、子进程进度与取消、结束=昨天自动区间）。
+    assert len(set(keys)) == 577, (
+        "qcState 唯一键数异常: %d (期望 577; 新增键须在上方注释登记理由)" % len(set(keys))
     )
 
 

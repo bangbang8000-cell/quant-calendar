@@ -369,6 +369,8 @@
         // 看到的仍是上一个策略，跑出来的自然不是自己点的那一个。这里同步选中回测策略，
         // 并把区间重置为默认 18 个月（PRD 需求 ⑧ 的建议区间）。
         if (state.backtestStrategy) state.backtestStrategy.value = sid;
+        // v7.29: 列表「回测」= 只勾选该策略
+        if (state.backtestSelected) state.backtestSelected.value = [sid];
         if (state.setBacktestMonths) state.setBacktestMonths(18);
       }
 

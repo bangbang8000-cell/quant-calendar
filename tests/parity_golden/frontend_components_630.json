@@ -1813,6 +1813,8 @@
       "qc-bt-quick",
       "qc-disclaimer",
       "qc-page-tools",
+      "qc-pnl-down",
+      "qc-pnl-up",
       "qc-status-dot",
       "qc711-badge",
       "qc711-mt12",
@@ -2119,8 +2121,8 @@
       "variants",
       "workbenchTab"
     ],
-    "template_len": 89477,
-    "template_sha": "c3260cde2702e824"
+    "template_len": 94038,
+    "template_sha": "508780180eb6942d"
   },
   "SetupWizardDialog": {
     "classes": [
@@ -3316,6 +3318,7 @@
       "qc-sb-col-name",
       "qc-sb-col-num",
       "qc-sb-col-ops",
+      "qc-sb-col-sel",
       "qc-sb-head",
       "qc-sb-id",
       "qc-sb-name",
@@ -3349,8 +3352,8 @@
     ],
     "name": "qc-strategy-board",
     "setup_keys": [],
-    "template_len": 3371,
-    "template_sha": "91daa51325f36dfc"
+    "template_len": 3817,
+    "template_sha": "ff10bb88aa995119"
   },
   "SystemPage": {
     "classes": [

@@ -174,6 +174,8 @@ import '../js/app-logic/auth.js'
 import '../js/app-logic/watch.js'
 import '../js/app-logic/lifecycle.js'
 import '../js/app-logic/shell.js'
+// v7.29: 研究任务客户端 (提交/轮询/取消) — 须早于 workspace.js (回测页消费)
+import '../js/app-logic/research-jobs.js'
 import '../js/app-logic/workspace.js'
 import '../js/app-logic/detail.js'
 import '../js/app-logic/runtime.js'

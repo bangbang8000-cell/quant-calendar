@@ -144,10 +144,10 @@ def test_backtest_rejects_bad_capital(client, monkeypatch):
 
 
 def test_backend_default_window_is_18_months():
-    """默认窗口 30 → 18 个月（源码级；端点在不传日期时走这里）"""
-    src = _read_be("api/v1/strategy_research.py")
-    assert "_default_research_range(months=18)" in src, "回测默认窗口应为 18 个月"
-    assert "_default_research_range(months=30)" not in src, "旧的 30 个月默认值应已移除"
+    """默认窗口 30 → 18 个月（源码级；v7.29 重计算已下沉 support 层）"""
+    src = _read_be("api/v1/strategy_research_support.py")
+    assert "int(body.get('months') or 18)" in src, "回测默认窗口应为 18 个月"
+    assert "months=30" not in src, "旧的 30 个月默认值应已移除"
 
 
 # ─── 3. 前端两处入口 ─────────────────────────────

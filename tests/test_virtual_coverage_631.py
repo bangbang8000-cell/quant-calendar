@@ -168,8 +168,12 @@ def test_bounded_lists_stay_bounded():
     backend = os.path.join(BASE, "backend", "api", "v1", "strategy_research.py")
     with open(backend, encoding="utf-8") as f:
         src = f.read()
+    # v7.29: 扫描重计算已下沉 support 层, max_combos 截断逻辑随之迁移
+    backend_support = os.path.join(BASE, "backend", "api", "v1", "strategy_research_support.py")
+    with open(backend_support, encoding="utf-8") as f:
+        src_support = f.read()
     assert "limit: int = 50" in src, "研究历史不再按 limit=50 截断 —— 需接入虚拟滚动"
-    assert "max_combos', 50)" in src, "参数扫描不再按 max_combos=50 截断 —— 需接入虚拟滚动"
+    assert "max_combos', 50)" in src_support, "参数扫描不再按 max_combos=50 截断 —— 需接入虚拟滚动"
 
     for case in BOUNDED_LISTS:
         assert case["reason"].strip(), "%s: 排除理由不得为空" % case["label"]

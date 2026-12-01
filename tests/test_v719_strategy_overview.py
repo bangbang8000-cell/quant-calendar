@@ -103,6 +103,6 @@ def test_board_row_actions_prefill_backtest():
     """点行内「回测」必须同时选中回测下拉并重置默认 18 个月"""
     logic = _read("js/components/research/logic-history.js")
     seg = logic[logic.find("function goBacktestFor"):]
-    seg = seg[:600]
+    seg = seg[:800]
     assert "state.backtestStrategy.value = sid" in seg, "必须选中回测策略（否则跑的不是点的那一个）"
     assert "state.setBacktestMonths(18)" in seg, "应重置为默认 18 个月区间"

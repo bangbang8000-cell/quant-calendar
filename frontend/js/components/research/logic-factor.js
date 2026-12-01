@@ -12,6 +12,10 @@
       // 6.3.1 (T-6.3.1.5): i18n 助手 — 本轮新增站内消息文案走翻译函数
       const _i18n = (window.__quantModules && window.__quantModules.i18n) || {};
       const t = (typeof _i18n.t === 'function') ? _i18n.t : (function (k) { return String(k); });
+      // v7.29: 研究任务客户端 (提交/轮询/取消) — 由主包 research-jobs.js 提供
+      function _researchJobs() {
+        return (window.__quantModules && window.__quantModules.researchJobs) || null;
+      }
       // ===== 因子研究 (v3.20 P1-F8) =====
       const factorKey = ref('mom20');
       const factorIcLoading = ref(false);
@@ -150,13 +154,15 @@
         try { grid = JSON.parse(sweepGrid.value); }
         catch (e) { ElementPlus.ElMessage.error('网格 JSON 格式错误'); return; }
         if (!grid || Object.keys(grid).length === 0) { ElementPlus.ElMessage.warning('网格不能为空'); return; }
+        const rj = _researchJobs();
+        if (!rj) { sweepMessage.value = '任务客户端未加载, 请刷新页面'; return; }
         sweepLoading.value = true; sweepResult.value = null; sweepMessage.value = '';
         sweepDegraded.value = false;
         try {
-          const res = await fetch('/api/strategies/' + activeStrategyId.value + '/sweep', {
-            method: 'POST', headers: authHeaders(),
-            body: JSON.stringify(Object.assign({ param_grid: grid }, _factorDates())),
-          }).then(function (r) { return r.json(); });
+          // v7.29: 参数扫描改走异步任务 (独立子进程), 扫描期间页面不再卡死
+          const res = await rj.run('sweep',
+            Object.assign({ sid: activeStrategyId.value, param_grid: grid }, _factorDates()),
+            function (p, msg) { sweepMessage.value = msg || ('扫描中 ' + p + '%'); });
           if (res && Array.isArray(res.results)) {
             sweepResult.value = res.results;
             sweepMessage.value = '完成 ' + res.count + ' 组';
@@ -165,25 +171,27 @@
           } else {
             sweepMessage.value = (res && res.detail) || '扫描失败';
           }
-        } catch (e) { console.error('[sweep]', e); sweepMessage.value = '扫描失败: ' + e.message; }
+        } catch (e) {
+          console.error('[sweep]', e);
+          sweepMessage.value = e.cancelled ? '已取消' : ('扫描失败: ' + e.message);
+        }
         finally { sweepLoading.value = false; }
       }
 
       async function runFactorIc() {
         const _s = seqOf('factorIc');
         const seq = ++_s.n;
+        const rj = _researchJobs();
+        if (!rj) { ElementPlus.ElMessage.error('任务客户端未加载, 请刷新页面'); return; }
         factorIcLoading.value = true;
         factorIcDegraded.value = false;
         try {
-          const res = await withAuth('/api/strategies/factors/ic', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(Object.assign({
-              sid: activeStrategyId.value || 'multi_factor',
-              factor_key: factorKey.value,
-              params: paramValues.value || {},
-            }, _factorDates())),
-          }).then(function (r) { return r.json(); });
+          // v7.29: 因子 IC 改走异步任务 (独立子进程计算)
+          const res = await rj.run('factor_ic', Object.assign({
+            sid: activeStrategyId.value || 'multi_factor',
+            factor_key: factorKey.value,
+            params: paramValues.value || {},
+          }, _factorDates()));
           if (seq !== _s.n) return;  // v6.4: 过期响应不覆盖新数据
           const rep = res && res.report ? (res.report.n1 || {}) : {};
           factorIcReport.value = rep;
@@ -201,18 +209,17 @@
       async function runFactorLayer() {
         const _s = seqOf('factorLayer');
         const seq = ++_s.n;
+        const rj = _researchJobs();
+        if (!rj) { ElementPlus.ElMessage.error('任务客户端未加载, 请刷新页面'); return; }
         factorLayerLoading.value = true;
         factorLayerDegraded.value = false;
         try {
-          const res = await withAuth('/api/strategies/factors/layer', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(Object.assign({
-              sid: activeStrategyId.value || 'multi_factor',
-              factor_key: factorKey.value,
-              params: paramValues.value || {},
-            }, _factorDates())),
-          }).then(function (r) { return r.json(); });
+          // v7.29: 分层回测改走异步任务 (独立子进程计算)
+          const res = await rj.run('factor_layer', Object.assign({
+            sid: activeStrategyId.value || 'multi_factor',
+            factor_key: factorKey.value,
+            params: paramValues.value || {},
+          }, _factorDates()));
           if (seq !== _s.n) return;  // v6.4: 过期响应不覆盖新数据
           if (res && res.layers) {
             factorLayerResult.value = res;
@@ -236,19 +243,18 @@
       async function runFactorDetail() {
         const _s = seqOf('factorDetail');
         const seq = ++_s.n;
+        const rj = _researchJobs();
+        if (!rj) { ElementPlus.ElMessage.error('任务客户端未加载, 请刷新页面'); return; }
         factorDetailLoading.value = true;
         factorDetail.value = null;
         factorDetailDegraded.value = false;
         try {
-          const res = await withAuth('/api/strategies/factors/detail', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(Object.assign({
-              sid: activeStrategyId.value || 'multi_factor',
-              factor_key: factorKey.value,
-              params: paramValues.value || {},
-            }, _factorDates())),
-          }).then(function (r) { return r.json(); });
+          // v7.29: 因子详情改走异步任务 (独立子进程计算)
+          const res = await rj.run('factor_detail', Object.assign({
+            sid: activeStrategyId.value || 'multi_factor',
+            factor_key: factorKey.value,
+            params: paramValues.value || {},
+          }, _factorDates()));
           if (seq !== _s.n) return;  // v6.4: 过期响应不覆盖新数据
           if (res && res.detail) {
             factorDetail.value = res.detail;

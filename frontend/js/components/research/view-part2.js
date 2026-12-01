@@ -61,20 +61,23 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             <el-button size="small" :type="workbenchTab === 'backtest' ? 'primary' : 'default'" :plain="workbenchTab !== 'backtest'" role="tab" :aria-selected="workbenchTab === 'backtest'" @click="workbenchTab = 'backtest'"><qc-icon name="play" :size="14" /> 策略回测</el-button>
                         </div>
                         <!-- v7.19 (T3.2): 策略工作台 —— 先罗列，再在列表上操作 (PRD 需求 ⑧) -->
+                        <!-- v7.29: 回测页签开启多选 —— 勾选/全选后一键批量回测 -->
                         <qc-strategy-board
                             :rows="strategyCardRows" :loading="strategyOverviewLoading"
                             :error="strategyOverviewError" :degraded="strategyOverviewDegraded"
                             :keyword="overviewKeyword" :sort-key="overviewSortKey" :only-enabled="overviewOnlyEnabled"
+                            :selectable="true" :selected="backtestSelected"
                             @update:keyword="overviewKeyword = $event"
                             @update:sortKey="overviewSortKey = $event"
                             @update:onlyEnabled="overviewOnlyEnabled = $event"
+                            @update:selected="backtestSelected = $event"
                             @backtest="goBacktestFor" @detail="openStrategyManageFor"
                             @retry="loadStrategyOverview(true)"></qc-strategy-board>
 
                         <!-- v3.2.0-T21: 回测参数 (v7.14 FR-1: 下拉动态拉取注册表) -->
                         <div class="card-title"><qc-icon name="sliders-horizontal" :size="14" /> 回测设置</div>
                         <div class="flex-wrap-gap-12-mb16-c">
-                            <el-select class="w-select-md" v-model="backtestStrategy" size="small" placeholder="选择策略" :loading="!backtestStrategies.length">
+                            <el-select class="w-select-md" v-model="backtestStrategy" size="small" placeholder="单选策略" :loading="!backtestStrategies.length" @change="pickBacktestStrategy">
                                 <el-option v-for="s in backtestStrategies" :key="s.id" :label="s.name + ' (' + s.id + ')'" :value="s.id" />
                             </el-select>
                             <el-date-picker class="w-260" v-model="backtestRange" type="daterange" size="small" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"/>
@@ -86,7 +89,15 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             </div>
                             <el-input-number class="w-140" v-model="backtestCapital" size="small" :min="10000" :step="100000"/>
                             <span class="text-sm-tertiary">初始资金（元）</span>
-                            <el-button type="primary" size="small" @click="runBacktest" :loading="backtestRunning" :disabled="!backtestStrategy"><qc-icon name="play" :size="14" /> 运行回测</el-button>
+                            <el-button type="primary" size="small" @click="runBacktest" :loading="backtestRunning" :disabled="backtestRunning || (!backtestSelected.length && !backtestStrategy)">
+                                <qc-icon name="play" :size="14" /> {{ backtestSelected.length > 1 ? ('批量回测 (' + backtestSelected.length + ')') : '运行回测' }}
+                            </el-button>
+                            <el-button v-if="backtestRunning" size="small" @click="cancelBacktest">取消</el-button>
+                        </div>
+                        <!-- v7.29: 任务进度 —— 重计算在独立子进程运行, 页面可继续操作 -->
+                        <div v-if="backtestRunning" class="mb-12">
+                            <el-progress :percentage="backtestProgress" :stroke-width="10" :text-inside="true"></el-progress>
+                            <div class="text-sm-tertiary mt-4">{{ backtestMessage || '计算中…' }}</div>
                         </div>
                         <!-- v7.19 (T3.1): 参数回显 — 让用户核对「我选的区间/资金」是否真被采用 -->
                         <div class="text-sm-tertiary-mt8" v-if="backtestResult && backtestResult.used_range">
@@ -103,6 +114,10 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             <qc-icon name="alert-triangle" :size="14" /> 结论不可信：{{ (backtestResult.credibility_reasons || []).join('；') }}
                         </div>
                         <!-- 回测结果 -->
+                        <!-- v7.29: 批量回测时指标卡只代表首个成功策略, 明确提示去看对比表 -->
+                        <div v-if="backtestResult && backtestBatchRows.length > 1" class="text-sm-tertiary-mt8">
+                            指标卡为首个成功策略（共 {{ backtestBatchRows.length }} 个），分策略对比与等权组合见下方
+                        </div>
                         <template v-if="backtestResult">
                             <div class="grid-auto-fit-140-mb16">
                                 <div class="stat-card p-12">
@@ -132,6 +147,40 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                     <div class="stat-value text-lg" :class="Number(backtestResult.total_pnl) >= 0 ? 'qc-pnl-up' : 'qc-pnl-down'">{{ Number(backtestResult.total_pnl) >= 0 ? '+' : '' }}{{ fmtNum(backtestResult.total_pnl) }}</div>
                                     <div class="stat-label">总盈亏（元）</div>
                                 </div>
+                            </div>
+                            <!-- v7.29: 多策略分策略对比 + 等权组合汇总 -->
+                            <el-table v-if="backtestBatchRows.length > 1" :data="backtestBatchRows" size="small" class="mb-12" max-height="260">
+                                <el-table-column prop="name" label="策略" min-width="160" show-overflow-tooltip></el-table-column>
+                                <el-table-column label="状态" width="80">
+                                    <template #default="p">
+                                        <span v-if="p.row.ok" class="qc-pnl-up">成功</span>
+                                        <span v-else class="qc-pnl-down" :title="p.row.error">失败</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="总收益" width="100">
+                                    <template #default="p">{{ p.row.total_return_pct === '' ? '—' : fmtPct(p.row.total_return_pct) }}</template>
+                                </el-table-column>
+                                <el-table-column label="年化" width="100">
+                                    <template #default="p">{{ p.row.annual_return_pct === '' ? '样本不足' : fmtPct(p.row.annual_return_pct) }}</template>
+                                </el-table-column>
+                                <el-table-column label="最大回撤" width="100">
+                                    <template #default="p">{{ p.row.max_drawdown_pct === '' ? '—' : fmtPct(p.row.max_drawdown_pct) }}</template>
+                                </el-table-column>
+                                <el-table-column label="夏普" width="90">
+                                    <template #default="p">{{ fmtNum(p.row.sharpe_ratio) }}</template>
+                                </el-table-column>
+                                <el-table-column label="期末权益" width="130">
+                                    <template #default="p">{{ fmtNum(p.row.final_equity) }}</template>
+                                </el-table-column>
+                                <el-table-column label="总盈亏" width="130">
+                                    <template #default="p">{{ fmtNum(p.row.total_pnl) }}</template>
+                                </el-table-column>
+                            </el-table>
+                            <div v-if="backtestBatchRows.length > 1 && backtestPortfolio && backtestPortfolio.ok" class="grid-auto-fit-140-mb16">
+                                <div class="stat-card p-12"><div class="stat-value text-lg">{{ fmtPct(backtestPortfolio.metrics.total_return) }}</div><div class="stat-label">等权组合总收益</div></div>
+                                <div class="stat-card p-12"><div class="stat-value text-lg">{{ backtestPortfolio.metrics.annual_return == null ? '样本不足' : fmtPct(backtestPortfolio.metrics.annual_return) }}</div><div class="stat-label">等权组合年化</div></div>
+                                <div class="stat-card p-12"><div class="stat-value text-lg">{{ fmtPct(backtestPortfolio.metrics.max_drawdown) }}</div><div class="stat-label">等权组合最大回撤</div></div>
+                                <div class="stat-card p-12"><div class="stat-value text-lg">{{ fmtNum(backtestPortfolio.metrics.sharpe_ratio) }}</div><div class="stat-label">等权组合夏普</div></div>
                             </div>
                             <div class="w-100-h320" id="backtestEquityChart"></div>
                             <div class="text-sm-tertiary-mt8">

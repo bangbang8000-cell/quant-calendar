@@ -14,17 +14,35 @@
       sortKey: { type: String, default: 'recent' },
       onlyEnabled: { type: Boolean, default: false },
       degraded: { type: Boolean, default: false },
+      // v7.29: 回测页签下开启多选 (管理页签不显示勾选列)
+      selectable: { type: Boolean, default: false },
+      selected: { type: Array, default: () => [] },
     },
-    emits: ['update:keyword', 'update:sortKey', 'update:onlyEnabled', 'backtest', 'detail', 'retry'],
+    emits: ['update:keyword', 'update:sortKey', 'update:onlyEnabled', 'update:selected',
+      'backtest', 'detail', 'retry'],
     computed: {
       // 汇总一行"当前能在列表上做什么"的提示，避免用户以为表是只读的
       summaryText() {
         const n = this.rows.length;
         const bt = this.rows.filter((r) => r.last_backtest).length;
-        return `共 ${n} 个策略 · 已有回测记录 ${bt} 个 · 点「回测」直接带入默认 18 个月/100 万`;
+        const sel = (this.selected || []).length;
+        const base = `共 ${n} 个策略 · 已有回测记录 ${bt} 个 · 点「回测」直接带入默认 18 个月/100 万`;
+        return this.selectable ? `${base} · 已勾选 ${sel} 个（可全选后一键批量回测）` : base;
+      },
+      allSelected() {
+        return this.rows.length > 0 && this.rows.every((r) => (this.selected || []).indexOf(r.id) >= 0);
       },
     },
     methods: {
+      toggleOne(id) {
+        const cur = (this.selected || []).slice();
+        const i = cur.indexOf(id);
+        if (i >= 0) cur.splice(i, 1); else cur.push(id);
+        this.$emit('update:selected', cur);
+      },
+      toggleAll(checked) {
+        this.$emit('update:selected', checked ? this.rows.map((r) => r.id) : []);
+      },
       fmtPct(v) {
         const n = Number(v);
         if (v === null || v === undefined || !isFinite(n)) return '—';
@@ -88,6 +106,10 @@
       <table class="qr-compare-table qc-sb-table">
         <thead>
           <tr>
+            <th v-if="selectable" class="qc-sb-col-sel">
+              <el-checkbox :model-value="allSelected" aria-label="全选策略"
+                           @update:model-value="toggleAll"></el-checkbox>
+            </th>
             <th class="qc-sb-col-name">策略</th>
             <th>状态</th>
             <th>最近运行</th>
@@ -100,6 +122,10 @@
         </thead>
         <tbody>
           <tr v-for="r in rows" :key="r.id" :data-sid="r.id">
+            <td v-if="selectable" class="qc-sb-col-sel">
+              <el-checkbox :model-value="selected.indexOf(r.id) >= 0"
+                           @update:model-value="toggleOne(r.id)"></el-checkbox>
+            </td>
             <td class="qc-sb-col-name">
               <div class="qc-sb-name">{{ r.name }}</div>
               <div class="qc-sb-id">{{ r.id }}<span v-if="r.version"> · v{{ r.version }}</span></div>

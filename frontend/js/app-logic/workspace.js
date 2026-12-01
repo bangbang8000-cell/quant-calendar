@@ -13,17 +13,47 @@
                 const backtestStrategy = ref('');
                 // v7.28.2: 策略工作台页内页签 (manage | backtest) — 全局态便于深链/命令面板定位
                 const workbenchTab = ref('manage');
+                // v7.29: 多选批量回测 — 勾选策略后一键跑整批, 结果给「分策略对比 + 等权组合」
+                const backtestSelected = ref([]);
+                const backtestBatchRows = ref([]);
+                const backtestPortfolio = ref(null);
+                const backtestProgress = ref(0);
+                const backtestMessage = ref('');
+                const backtestJobId = ref('');
+                function _shDate(d) {
+                    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+                        + '-' + String(d.getDate()).padStart(2, '0');
+                }
+                // v7.29: 「今天」按北京时间取 — 浏览器时区不同也不会把"昨天"算错一天
+                function _shToday() {
+                    try {
+                        return new Intl.DateTimeFormat('en-CA', {
+                            timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
+                        }).format(new Date());
+                    } catch (e) { return _shDate(new Date()); }
+                }
+                function _daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+                // 月份倒推 + 月末夹取: 3-31 往前 1 个月 → 2-28/29, 不会溢出到下个月
+                function _subMonthsClamped(iso, months) {
+                    const p = iso.split('-');
+                    let y = parseInt(p[0], 10);
+                    let m = parseInt(p[1], 10) - 1 - months;
+                    const d = parseInt(p[2], 10);
+                    y += Math.floor(m / 12);
+                    m = ((m % 12) + 12) % 12;
+                    const dim = _daysInMonth(y, m);
+                    return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(Math.min(d, dim)).padStart(2, '0');
+                }
                 // v7.19 (T3.1): 默认区间 = 最近 18 个月（PRD 需求 ⑧ 的建议区间）。
-                // 旧实现留空 → 后端按自己的默认窗口跑，用户看到的日期框是"未选"，
-                // 既不知道实际跑了多长，也无法用快捷档快速比对不同窗口。
+                // v7.29: 结束时间固定为「昨天」, 开始时间按月数自动倒推 —— 选中 6/12/18/36 个月
+                // 即自动刷新起止日期, 用户不需要再手动点两个日历框。
                 function _btRangeOfMonths(months) {
-                    const end = new Date();
-                    const start = new Date(end.getFullYear(), end.getMonth() - months, end.getDate());
-                    const f = function (d) {
-                        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
-                            + '-' + String(d.getDate()).padStart(2, '0');
-                    };
-                    return [f(start), f(end)];
+                    const today = _shToday();
+                    const y = parseInt(today.slice(0, 4), 10);
+                    const mo = parseInt(today.slice(5, 7), 10);
+                    const da = parseInt(today.slice(8, 10), 10);
+                    const end = _shDate(new Date(y, mo - 1, da - 1));  // 昨天
+                    return [_subMonthsClamped(end, months), end];
                 }
                 const backtestMonths = ref(18);
                 const backtestRange = ref(_btRangeOfMonths(18));
@@ -32,6 +62,16 @@
                     if (!(n > 0)) return;
                     backtestMonths.value = n;
                     backtestRange.value = _btRangeOfMonths(n);
+                }
+                // v7.29: 进入页面/跨天时重算区间 (手动改过日期的用户点月份档即覆盖)
+                function refreshBacktestRange() {
+                    backtestRange.value = _btRangeOfMonths(backtestMonths.value || 18);
+                }
+                // v7.29: 单策略快捷选择 → 同步为"只勾这一个"
+                function pickBacktestStrategy(sid) {
+                    if (!sid) return;
+                    backtestStrategy.value = sid;
+                    backtestSelected.value = [sid];
                 }
                 // v7.19 (T3.1): 默认 100 万（原 10 万）。10 万在 A 股买不满一手高价股，
                 // 与"组合等权建仓"的真实场景脱节，回测出来的换手/成本结构也不具参考性。
@@ -67,108 +107,177 @@
                         });
                         if (backtestStrategies.value.length && !backtestStrategy.value) {
                             backtestStrategy.value = backtestStrategies.value[0].id;
+                            // v7.29: 默认勾选第一个策略, 让「单选下拉」与「多选勾选」保持一致
+                            if (!backtestSelected.value.length) backtestSelected.value = [backtestStrategy.value];
                         }
                     } catch (e) {
                         console.error('[backtest] 策略注册表加载失败:', e);
                     }
                 }
+                // v7.29: 回测改为「提交任务 → 轮询进度」, 页面在计算期间保持可交互
+                function _fmt2(v) {
+                    const n = Number(v);
+                    return (v === null || v === undefined || !isFinite(n)) ? '' : n.toFixed(2);
+                }
+                function _equityPoints(r) {
+                    const curve = (r && r.equity_curve) || [];
+                    const dates = (r && r.equity_dates) || [];
+                    return curve.map(function (v, i) {
+                        let d = dates[i] ? String(dates[i]) : '';
+                        if (d.length === 8) d = d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8);
+                        const pt = { date: d || ('T' + (i + 1)), value: Number(v) };
+                        return pt;
+                    });
+                }
                 async function runBacktest() {
                     const token = localStorage.getItem('quant_token');
                     if (!token) { ElementPlus.ElMessage.warning('请先登录'); return; }
-                    if (!backtestStrategy.value) { ElementPlus.ElMessage.warning('请先选择策略'); return; }
-                    // v7.19 (T3.1): 金额与成本三件套随请求下发；区间缺省时按快捷档月数即时计算，
-                    // 保证"界面上显示的区间"与"后端实际使用的区间"始终一致。
+                    // v7.29: 多选优先; 未勾选时退回下拉单选的策略
+                    const sids = (backtestSelected.value && backtestSelected.value.length)
+                        ? backtestSelected.value.slice()
+                        : (backtestStrategy.value ? [backtestStrategy.value] : []);
+                    if (!sids.length) { ElementPlus.ElMessage.warning('请先勾选或选择策略'); return; }
+                    const rj = window.__quantModules && window.__quantModules.researchJobs;
+                    if (!rj) { ElementPlus.ElMessage.error('任务客户端未加载, 请刷新页面'); return; }
                     const _range = (backtestRange.value && backtestRange.value.length === 2)
                         ? backtestRange.value : _btRangeOfMonths(backtestMonths.value || 18);
-                    const params = {
+                    const body = {
                         initial_capital: backtestCapital.value || 1000000,
                         fee_rate: BT_FEE_RATE,
                         slippage: BT_SLIPPAGE,
                         start_date: _range[0],
                         end_date: _range[1],
+                        months: backtestMonths.value || 18,
                     };
                     backtestRunning.value = true;
                     backtestResult.value = null;
+                    backtestBatchRows.value = [];
+                    backtestPortfolio.value = null;
                     backtestError.value = false;
                     backtestDegraded.value = false;
+                    backtestProgress.value = 0;
+                    backtestMessage.value = '';
                     try {
-                        // V4.0 M1-4: 统一走策略 SDK 回测引擎(防前视/样本内外/过拟合), 旧 /api/backtest 退役
-                        // v7.14 (FR-1): 修复 — 携带 Authorization 头(原先缺失导致登录态也 401)
-                        const res = await fetch('/api/strategies/' + backtestStrategy.value + '/backtest', {
-                            method: 'POST',
-                            headers: _wsAuthHeaders(),
-                            body: JSON.stringify(params),
+                        const jobId = await rj.submit('backtest_batch', { strategy_ids: sids, body: body });
+                        backtestJobId.value = jobId;
+                        const out = await rj.wait(jobId, function (p, msg) {
+                            backtestProgress.value = p;
+                            if (msg) backtestMessage.value = msg;
                         });
-                        if (!res.ok) {
-                            const err = await res.json().catch(() => ({}));
-                            throw new Error(err.detail || '回测失败');
-                        }
-                        const data = await res.json();
-                        const r = data.result || {};
-                        if (!r.success) throw new Error(r.message || '回测失败');
-                        // v7.14 (FR-3): 降级信息持久化到结果区(而非一次性 toast)
+                        backtestJobId.value = '';
+                        if (!out.ok) throw new Error(out.error || '回测失败');
+                        const data = out.data || {};
+                        const items = data.items || [];
+                        if (!items.length) throw new Error('回测未返回结果');
                         backtestDegraded.value = !!data.data_degraded;
                         if (data.data_degraded) ElementPlus.ElMessage.warning('数据不可达, 结果基于降级数据');
-                        // v7.14.1: 后端已返回百分数值(%), 不再 ×100 — 修复总收益 707%/年化 5924% 错位
+                        // 分策略对比行
+                        backtestBatchRows.value = items.map(function (it) {
+                            const r = it.result || {};
+                            const row = {
+                                strategy_id: it.strategy_id,
+                                name: it.name || it.strategy_id,
+                                ok: !!it.ok,
+                                error: it.error || '',
+                                total_return_pct: _fmt2(r.total_return),
+                                annual_return_pct: r.annual_return == null ? '' : _fmt2(r.annual_return),
+                                max_drawdown_pct: _fmt2(r.max_drawdown),
+                                sharpe_ratio: _fmt2(r.sharpe_ratio),
+                                win_rate: _fmt2(r.win_rate),
+                                final_equity: _fmt2(r.final_equity),
+                                total_pnl: _fmt2(r.total_pnl),
+                            };
+                            return row;
+                        });
+                        backtestPortfolio.value = data.portfolio || null;
+                        const first = items.filter(function (it) { return it.ok; })[0];
+                        if (!first) throw new Error('全部策略回测失败: ' + (items[0].error || '未知错误'));
+                        const r = first.result || {};
+                        const used = first.used_params || data.used_params || {};
                         backtestResult.value = {
-                            total_return_pct: (r.total_return ?? 0).toFixed(2),
-                            // v7.24 FR-1: 样本不足时年化为 null，不得显示成 0%
-                            annual_return_pct: r.annual_return == null ? '' : Number(r.annual_return).toFixed(2),
+                            total_return_pct: _fmt2(r.total_return),
+                            annual_return_pct: r.annual_return == null ? '' : _fmt2(r.annual_return),
                             sample_insufficient: r.annual_return == null,
                             annual_return_reason: r.annual_return_reason || '',
-                            // v7.24 FR-3: 未来函数/可信度门禁结论
                             credible: r.credibility ? !!r.credibility.credible : null,
                             credibility_reasons: (r.credibility && r.credibility.blocking_reasons) || [],
                             lookahead_passed: r.lookahead_passed,
-                            max_drawdown_pct: (r.max_drawdown ?? 0).toFixed(2),
-                            sharpe_ratio: (r.sharpe_ratio ?? 0).toFixed(2),
-                            win_rate: (r.win_rate ?? 0).toFixed(2),
-                            // v7.19 (T3.1): 期末权益 / 总盈亏（金额口径，后端已按 initial_capital 换算）
-                            final_equity: r.final_equity == null ? '' : Number(r.final_equity).toFixed(2),
-                            total_pnl: r.total_pnl == null ? '' : Number(r.total_pnl).toFixed(2),
-                            initial_capital: data.used_params ? data.used_params.initial_capital : null,
-                            used_range: data.used_params ? (data.used_params.start_date + ' ~ ' + data.used_params.end_date) : '',
-                            out_sample: r.outsample_total_return === undefined ? '' : (r.outsample_total_return ?? 0).toFixed(2),
+                            max_drawdown_pct: _fmt2(r.max_drawdown),
+                            sharpe_ratio: _fmt2(r.sharpe_ratio),
+                            win_rate: _fmt2(r.win_rate),
+                            final_equity: r.final_equity == null ? '' : _fmt2(r.final_equity),
+                            total_pnl: r.total_pnl == null ? '' : _fmt2(r.total_pnl),
+                            initial_capital: used.initial_capital == null ? null : used.initial_capital,
+                            used_range: used.start_date ? (used.start_date + ' ~ ' + used.end_date) : '',
+                            out_sample: r.outsample_total_return === undefined ? '' : _fmt2(r.outsample_total_return),
                             overfit_warning: r.overfit_warning || false,
                             message: r.message || '',
+                            count: items.length,
                         };
-                        // v7.14.1: 等结果区 v-if 渲染完成后再取 #backtestEquityChart (修复净值图静默不渲染)
+                        // 图表: 单策略 → 自身净值; 多策略 → 各策略 + 等权组合(加粗)
+                        const curves = [];
+                        items.forEach(function (it) {
+                            if (!it.ok) return;
+                            const pts = _equityPoints(it.result);
+                            if (!pts.length) return;
+                            curves.push({ name: it.name || it.strategy_id, data: pts, primary: items.length === 1 && it === first });
+                        });
+                        if (items.length > 1 && data.portfolio && data.portfolio.equity_curve && data.portfolio.equity_curve.length) {
+                            curves.push({
+                                name: '等权组合',
+                                data: data.portfolio.equity_curve.map(function (p) { const pt = { date: p.date, value: Number(p.value) }; return pt; }),
+                                primary: true,
+                            });
+                        }
                         if (window.Vue && typeof window.Vue.nextTick === 'function') {
-                            window.Vue.nextTick(function () { renderBacktestChart(r.equity_curve); });
-                        } else { renderBacktestChart(r.equity_curve); }
-                        ElementPlus.ElMessage.success('回测完成');
+                            window.Vue.nextTick(function () { renderBacktestChart(curves); });
+                        } else { renderBacktestChart(curves); }
+                        ElementPlus.ElMessage.success(items.length > 1 ? ('批量回测完成: ' + items.length + ' 个策略') : '回测完成');
                     } catch (e) {
                         backtestError.value = true;
-                        ElementPlus.ElMessage.error(e.message || '回测失败');
+                        if (!e.cancelled) ElementPlus.ElMessage.error(e.message || '回测失败');
                     } finally {
                         backtestRunning.value = false;
+                        backtestJobId.value = '';
                     }
                 }
-                function renderBacktestChart(equityCurve) {
+                async function cancelBacktest() {
+                    const rj = window.__quantModules && window.__quantModules.researchJobs;
+                    if (!rj || !backtestJobId.value) return;
+                    try { await rj.cancel(backtestJobId.value); } catch (e) { /* 取消失败不阻塞界面 */ }
+                    backtestMessage.value = '已请求取消…';
+                }
+                function renderBacktestChart(curves) {
                     const el = document.getElementById('backtestEquityChart');
-                    if (!el || !equityCurve || equityCurve.length === 0) return;
+                    // v7.29: curves = [{name, data:[{date,value}], primary}] — 支持多策略 + 等权组合
+                    if (!el || !curves || !curves.length) return;
                     // v3.17.9 (FR-3.17.9): echarts 懒加载 — 非首屏按需引入后再渲染
                     const ensure = (window.__quantModules && window.__quantModules.charts
                         && typeof window.__quantModules.charts.ensureEcharts === 'function')
                         ? window.__quantModules.charts.ensureEcharts : null;
                     const doRender = () => {
-                    _backtestCurve = equityCurve;  // v3.15: 主题重绘缓存
+                    _backtestCurve = curves;  // v3.15: 主题重绘缓存
                     if (backtestChart) { backtestChart.dispose(); backtestChart = null; }
                     backtestChart = echarts.init(el);
                     backtestChart.setOption(window.__quantModules.echartsTheme.getEChartsTheme());
-                    const dates = equityCurve.map(p => p.date || p[0]);
-                    const values = equityCurve.map(p => p.value ?? p[1]);
+                    const dates = curves[0].data.map(p => p.date);
+                    const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim() || getComputedStyle(document.documentElement).getPropertyValue('--color-ai').trim() || '#6366f1'; /* qc-allow-hardcode: ECharts canvas 无法解析 CSS 变量，两级运行时兜底恒覆盖该字面量 */
                     backtestChart.setOption({
                         tooltip: { trigger: 'axis' },
-                        grid: { left: 56, right: 16, top: 24, bottom: 40 },
+                        legend: curves.length > 1 ? { top: 0, type: 'scroll' } : undefined,
+                        grid: { left: 56, right: 16, top: curves.length > 1 ? 40 : 24, bottom: 40 },
                         xAxis: { type: 'category', data: dates, boundaryGap: false },
                         yAxis: { type: 'value', scale: true },
                         dataZoom: [{ type: 'inside' }],
-                        series: [{
-                            name: '净值', type: 'line', data: values, smooth: true, symbol: 'none',
-                            lineStyle: { width: 2, color: getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim() || getComputedStyle(document.documentElement).getPropertyValue('--color-ai').trim() || '#6366f1' /* qc-allow-hardcode: ECharts canvas 无法解析 CSS 变量，两级运行时兜底恒覆盖该字面量 */ },
-                            areaStyle: { opacity: 0.1 },
-                        }],
+                        series: curves.map(function (c) {
+                            const line = {
+                                name: c.name, type: 'line', data: c.data.map(p => p.value),
+                                smooth: true, symbol: 'none',
+                                lineStyle: { width: c.primary ? 2.4 : 1.2, color: c.primary ? primaryColor : undefined },
+                                areaStyle: c.primary ? { opacity: 0.1 } : undefined,
+                            };
+                            return line;
+                        }),
                     });
                     };
                     if (ensure) { ensure().then(doRender).catch(() => {}); }
@@ -666,6 +775,10 @@ return {
         backtestRunning, backtestResult, backtestError, runBacktest,
         backtestDegraded, loadBacktestStrategies,
         backtestMonths, setBacktestMonths, workbenchTab,
+        // v7.29: 多策略批量回测 + 进度/取消 + 日期自动档
+        backtestSelected, backtestBatchRows, backtestPortfolio,
+        backtestProgress, backtestMessage, backtestJobId,
+        cancelBacktest, pickBacktestStrategy, refreshBacktestRange,
         currentPageName, currentSubName, lazyTick, pageComp, showUserMenu,
         dashboardData, healthMetrics, dashboardDate, views, currentView, statusFilter,
         stockDetailVisible, stockDetailTab, stockDetail, stockDetailLoading,

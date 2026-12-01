@@ -3,6 +3,7 @@
 """
 策略回测 API 路由 (v3.9.10: 归因看板端点)
 """
+import asyncio
 from fastapi import APIRouter, Depends, HTTPException
 import logging
 
@@ -83,18 +84,12 @@ async def run_strategy_backtest(
     params: Dict[str, Any],
     _: Dict = Depends(get_non_guest_user)
 ):
-    """
-    运行单策略回测
+    """运行单策略回测 (v7.29: 线程池执行, 引擎计算不再阻塞事件循环)"""
+    return await asyncio.to_thread(_run_strategy_backtest_sync, strategy_id, params)
 
-    Args:
-        strategy_id: 策略ID
-        params: 回测参数
-            - start_date: 开始日期 (YYYY-MM-DD)
-            - end_date: 结束日期 (YYYY-MM-DD)
-            - initial_capital: 初始资金
-            - commission_rate: 手续费率
-            - slippage: 滑点率
-    """
+
+def _run_strategy_backtest_sync(strategy_id: str, params: Dict[str, Any]) -> Dict[str, Any]:
+    """单策略回测同步实现 (线程/子进程内可复用)"""
     try:
         result = backtest_engine.run_backtest(
             strategy_id=strategy_id,
@@ -147,16 +142,12 @@ async def run_multi_strategy_backtest(
     params: Dict[str, Any],
     _: Dict = Depends(get_non_guest_user)
 ):
-    """
-    运行多策略组合回测
+    """运行多策略组合回测 (v7.29: 线程池执行, 不再阻塞事件循环)"""
+    return await asyncio.to_thread(_run_multi_strategy_backtest_sync, params)
 
-    Args:
-        params: 回测参数
-            - strategy_ids: 策略ID列表
-            - start_date: 开始日期
-            - end_date: 结束日期
-            - weights: 权重字典 (可选)
-    """
+
+def _run_multi_strategy_backtest_sync(params: Dict[str, Any]) -> Dict[str, Any]:
+    """多策略组合回测同步实现"""
     try:
         result = backtest_engine.run_multi_strategy_backtest(
             strategy_ids=params.get("strategy_ids", []),
