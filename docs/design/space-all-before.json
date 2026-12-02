@@ -1,0 +1,1657 @@
+{
+  "label": "before-strict",
+  "baseUrl": "http://127.0.0.1:8021/",
+  "mode": "crawl",
+  "generated": "2026-12-02 14:04:53",
+  "pages": {
+    "strategies.overview": {
+      "cards": 8,
+      "avgCoverage": 0.0873,
+      "avgBandFill": 0.704,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.095,
+      "maxStretch": 3.426,
+      "infoBlocks": 11,
+      "detail": [
+        {
+          "cls": "today-hero card",
+          "w": 1180,
+          "h": 280,
+          "chars": 162,
+          "coverage": 0.08671340395086682,
+          "bandFill": 0.7521315129562552,
+          "naturalW": 1678,
+          "stretch": 0.7033491040494728,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card info",
+          "w": 220,
+          "h": 93,
+          "chars": 7,
+          "coverage": 0.09539931887215046,
+          "bandFill": 0.5896051299358758,
+          "naturalW": 93,
+          "stretch": 2.3655913978494625,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card success",
+          "w": 220,
+          "h": 93,
+          "chars": 8,
+          "coverage": 0.12098456723836407,
+          "bandFill": 0.5896051299358758,
+          "naturalW": 93,
+          "stretch": 2.3655913978494625,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card gold",
+          "w": 220,
+          "h": 93,
+          "chars": 6,
+          "coverage": 0.06979029239407235,
+          "bandFill": 0.5896051299358758,
+          "naturalW": 93,
+          "stretch": 2.3655913978494625,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card warning",
+          "w": 220,
+          "h": 93,
+          "chars": 10,
+          "coverage": 0.12349507562973645,
+          "bandFill": 0.6112048599392508,
+          "naturalW": 114,
+          "stretch": 1.9343316389613958,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 206,
+          "chars": 83,
+          "coverage": 0.06146221151472766,
+          "bandFill": 0.7475728155339806,
+          "naturalW": 426,
+          "stretch": 2.7699530516431925,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 270,
+          "chars": 100,
+          "coverage": 0.08227734620213434,
+          "bandFill": 0.8074074074074075,
+          "naturalW": 344,
+          "stretch": 3.426497277676951,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 1552,
+          "chars": 497,
+          "coverage": 0.05828786524240944,
+          "bandFill": 0.9445753529494694,
+          "naturalW": 1420,
+          "stretch": 0.8309219140251081,
+          "firstScreen": false
+        }
+      ],
+      "title": "策略概览 / 概览"
+    },
+    "strategies.merrill": {
+      "cards": 1,
+      "avgCoverage": 0.0787,
+      "avgBandFill": 0.9626,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.321,
+      "maxStretch": 1.321,
+      "infoBlocks": 5,
+      "detail": [
+        {
+          "cls": "card overflow-hidden",
+          "w": 1180,
+          "h": 1110,
+          "chars": 599,
+          "coverage": 0.07868297941607529,
+          "bandFill": 0.962625765144586,
+          "naturalW": 893,
+          "stretch": 1.3207184204543467,
+          "firstScreen": true
+        }
+      ],
+      "title": "策略概览 / 美林时钟"
+    },
+    "strategies.market": {
+      "cards": 1,
+      "avgCoverage": 0.0607,
+      "avgBandFill": 0.9334,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.319,
+      "maxStretch": 1.319,
+      "infoBlocks": 5,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 916,
+          "chars": 310,
+          "coverage": 0.06067523330026981,
+          "bandFill": 0.9333902064494114,
+          "naturalW": 894,
+          "stretch": 1.3191957657169808,
+          "firstScreen": true
+        }
+      ],
+      "title": "策略概览 / 大盘行情"
+    },
+    "strategies.timing": {
+      "cards": 0,
+      "avgCoverage": 0,
+      "avgBandFill": 0,
+      "blankCards": 0,
+      "blankRatio": 0,
+      "avgStretch": 0,
+      "maxStretch": 0,
+      "infoBlocks": 4,
+      "detail": [],
+      "title": "策略概览 / 择时雷达"
+    },
+    "calendar.calendar": {
+      "cards": 4,
+      "avgCoverage": 0.1106,
+      "avgBandFill": 0.7059,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.354,
+      "maxStretch": 2.354,
+      "infoBlocks": 4,
+      "detail": [
+        {
+          "cls": "cal-pool-card",
+          "w": 283,
+          "h": 51,
+          "chars": 6,
+          "coverage": 0.07945731389901094,
+          "bandFill": 0.7058823529411765,
+          "naturalW": 120,
+          "stretch": 2.3541666666666665,
+          "firstScreen": true
+        },
+        {
+          "cls": "cal-pool-card",
+          "w": 283,
+          "h": 51,
+          "chars": 8,
+          "coverage": 0.10891788131181676,
+          "bandFill": 0.7058823529411765,
+          "naturalW": 120,
+          "stretch": 2.3541666666666665,
+          "firstScreen": true
+        },
+        {
+          "cls": "cal-pool-card",
+          "w": 283,
+          "h": 51,
+          "chars": 8,
+          "coverage": 0.10891788131181676,
+          "bandFill": 0.7058823529411765,
+          "naturalW": 120,
+          "stretch": 2.3541666666666665,
+          "firstScreen": true
+        },
+        {
+          "cls": "cal-pool-card",
+          "w": 283,
+          "h": 51,
+          "chars": 13,
+          "coverage": 0.14503188443519,
+          "bandFill": 0.7058823529411765,
+          "naturalW": 120,
+          "stretch": 2.3541666666666665,
+          "firstScreen": true
+        }
+      ],
+      "title": "量化日历 / 日历视图"
+    },
+    "calendar.pool": {
+      "cards": 5,
+      "avgCoverage": 0.1299,
+      "avgBandFill": 0.6185,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.0,
+      "maxStretch": 2.358,
+      "infoBlocks": 5,
+      "detail": [
+        {
+          "cls": "qc-stat is-compact",
+          "w": 220,
+          "h": 38,
+          "chars": 6,
+          "coverage": 0.14542260137547447,
+          "bandFill": 0.555601488218272,
+          "naturalW": 105,
+          "stretch": 2.0893307612405403,
+          "firstScreen": true
+        },
+        {
+          "cls": "qc-stat is-compact is-tone-success",
+          "w": 220,
+          "h": 38,
+          "chars": 5,
+          "coverage": 0.12377579014619114,
+          "bandFill": 0.555601488218272,
+          "naturalW": 93,
+          "stretch": 2.3580639758834367,
+          "firstScreen": true
+        },
+        {
+          "cls": "qc-stat is-compact is-tone-brand",
+          "w": 220,
+          "h": 38,
+          "chars": 6,
+          "coverage": 0.14542260137547447,
+          "bandFill": 0.555601488218272,
+          "naturalW": 105,
+          "stretch": 2.0893307612405403,
+          "firstScreen": true
+        },
+        {
+          "cls": "qc-stat is-compact is-tone-danger",
+          "w": 220,
+          "h": 38,
+          "chars": 5,
+          "coverage": 0.12377579014619114,
+          "bandFill": 0.555601488218272,
+          "naturalW": 93,
+          "stretch": 2.3580639758834367,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-4",
+          "w": 1180,
+          "h": 438,
+          "chars": 318,
+          "coverage": 0.11116689884683847,
+          "bandFill": 0.8703267694063926,
+          "naturalW": 1067,
+          "stretch": 1.106050176481788,
+          "firstScreen": true
+        }
+      ],
+      "title": "量化日历 / 股票池"
+    },
+    "calendar.consensus": {
+      "cards": 1,
+      "avgCoverage": 0.1105,
+      "avgBandFill": 1.0,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.347,
+      "maxStretch": 1.347,
+      "infoBlocks": 4,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 1521,
+          "chars": 963,
+          "coverage": 0.11050490613197705,
+          "bandFill": 1,
+          "naturalW": 876,
+          "stretch": 1.346863797685078,
+          "firstScreen": true
+        }
+      ],
+      "title": "量化日历 / 策略共识榜"
+    },
+    "shortterm.overview": {
+      "cards": 13,
+      "avgCoverage": 0.1523,
+      "avgBandFill": 0.5548,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.291,
+      "maxStretch": 4.35,
+      "infoBlocks": 7,
+      "detail": [
+        {
+          "cls": "stat-card",
+          "w": 276,
+          "h": 70,
+          "chars": 16,
+          "coverage": 0.2542879591479063,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 132,
+          "stretch": 2.087690310397734,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 307,
+          "h": 70,
+          "chars": 19,
+          "coverage": 0.2503366142310672,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 132,
+          "stretch": 2.318659270624336,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 188,
+          "h": 70,
+          "chars": 10,
+          "coverage": 0.18234911180248403,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 99,
+          "stretch": 1.9036392405063292,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 280,
+          "h": 70,
+          "chars": 17,
+          "coverage": 0.25378318418133466,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 132,
+          "stretch": 2.114599315472678,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 142,
+          "h": 70,
+          "chars": 6,
+          "coverage": 0.17189836987496182,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 80,
+          "stretch": 1.775,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 290,
+          "h": 70,
+          "chars": 17,
+          "coverage": 0.2336480695534213,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 141,
+          "stretch": 2.0528122232063772,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 169,
+          "h": 70,
+          "chars": 9,
+          "coverage": 0.1662503790287615,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 80,
+          "stretch": 2.1103515625,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 241,
+          "h": 70,
+          "chars": 14,
+          "coverage": 0.20552749003050996,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 126,
+          "stretch": 1.9136753198360452,
+          "firstScreen": true
+        },
+        {
+          "cls": "card lab-card",
+          "w": 1180,
+          "h": 234,
+          "chars": 157,
+          "coverage": 0.11192976559104736,
+          "bandFill": 0.7948717948717948,
+          "naturalW": 1152,
+          "stretch": 1.0243055555555556,
+          "firstScreen": false
+        },
+        {
+          "cls": "card pulse-card",
+          "w": 1180,
+          "h": 219,
+          "chars": 136,
+          "coverage": 0.10149399475659779,
+          "bandFill": 0.776255707762557,
+          "naturalW": 1002,
+          "stretch": 1.1776447105788423,
+          "firstScreen": false
+        },
+        {
+          "cls": "card industry-card",
+          "w": 1180,
+          "h": 361,
+          "chars": 37,
+          "coverage": 0.014985028884927266,
+          "bandFill": 0.6977993415352626,
+          "naturalW": 271,
+          "stretch": 4.350481018491848,
+          "firstScreen": false
+        },
+        {
+          "cls": "card sentiment-card",
+          "w": 1180,
+          "h": 361,
+          "chars": 47,
+          "coverage": 0.020324335000543335,
+          "bandFill": 0.6977993415352626,
+          "naturalW": 454,
+          "stretch": 2.5990294937536564,
+          "firstScreen": false
+        },
+        {
+          "cls": "card events-card",
+          "w": 1180,
+          "h": 361,
+          "chars": 35,
+          "coverage": 0.01266303757243259,
+          "bandFill": 0.6977993415352626,
+          "naturalW": 271,
+          "stretch": 4.350481018491848,
+          "firstScreen": false
+        }
+      ],
+      "title": "短线复盘 / 概览"
+    },
+    "shortterm.market-review": {
+      "cards": 2,
+      "avgCoverage": 0.2375,
+      "avgBandFill": 0.5009,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.719,
+      "maxStretch": 1.928,
+      "infoBlocks": 7,
+      "detail": [
+        {
+          "cls": "stat-card",
+          "w": 139,
+          "h": 62,
+          "chars": 5,
+          "coverage": 0.14451220161913492,
+          "bandFill": 0.5008836152486745,
+          "naturalW": 72,
+          "stretch": 1.9281684027777777,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 290,
+          "h": 62,
+          "chars": 14,
+          "coverage": 0.33041091092550995,
+          "bandFill": 0.5008836152486745,
+          "naturalW": 192,
+          "stretch": 1.5098357990570639,
+          "firstScreen": true
+        }
+      ],
+      "title": "短线复盘 / 每日复盘"
+    },
+    "shortterm.ztpool": {
+      "cards": 5,
+      "avgCoverage": 0.2218,
+      "avgBandFill": 0.4436,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.763,
+      "maxStretch": 2.149,
+      "infoBlocks": 7,
+      "detail": [
+        {
+          "cls": "stat-card",
+          "w": 176,
+          "h": 70,
+          "chars": 5,
+          "coverage": 0.16961650616262253,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 82,
+          "stretch": 2.148968678380443,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 565,
+          "h": 70,
+          "chars": 27,
+          "coverage": 0.3632406037019121,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 483,
+          "stretch": 1.169602171735126,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 181,
+          "h": 70,
+          "chars": 5,
+          "coverage": 0.1921242178174777,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 99,
+          "stretch": 1.8314321926489228,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 181,
+          "h": 70,
+          "chars": 5,
+          "coverage": 0.1921242178174777,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 99,
+          "stretch": 1.8314321926489228,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 181,
+          "h": 70,
+          "chars": 5,
+          "coverage": 0.1921242178174777,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 99,
+          "stretch": 1.8314321926489228,
+          "firstScreen": true
+        }
+      ],
+      "title": "短线复盘 / 涨停复盘"
+    },
+    "shortterm.lhb": {
+      "cards": 3,
+      "avgCoverage": 0.1329,
+      "avgBandFill": 0.4034,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.964,
+      "maxStretch": 2.285,
+      "infoBlocks": 7,
+      "detail": [
+        {
+          "cls": "stat-card",
+          "w": 188,
+          "h": 70,
+          "chars": 7,
+          "coverage": 0.17343583229697462,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 82,
+          "stretch": 2.2853353543008716,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 174,
+          "h": 70,
+          "chars": 7,
+          "coverage": 0.11040739796671614,
+          "bandFill": 0.3230494075564498,
+          "naturalW": 104,
+          "stretch": 1.6721754807692308,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 155,
+          "h": 70,
+          "chars": 5,
+          "coverage": 0.11474613483030927,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 80,
+          "stretch": 1.9353515625,
+          "firstScreen": true
+        }
+      ],
+      "title": "短线复盘 / 龙虎榜"
+    },
+    "shortterm.sector": {
+      "cards": 3,
+      "avgCoverage": 0.1667,
+      "avgBandFill": 0.4436,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.141,
+      "maxStretch": 2.348,
+      "infoBlocks": 7,
+      "detail": [
+        {
+          "cls": "stat-card",
+          "w": 226,
+          "h": 70,
+          "chars": 9,
+          "coverage": 0.2065307977690056,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 108,
+          "stretch": 2.08881199538639,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 160,
+          "h": 70,
+          "chars": 5,
+          "coverage": 0.14189606878565056,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 68,
+          "stretch": 2.3478860294117645,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card",
+          "w": 185,
+          "h": 70,
+          "chars": 8,
+          "coverage": 0.15174738534713939,
+          "bandFill": 0.44355019002906326,
+          "naturalW": 93,
+          "stretch": 1.9853855199059298,
+          "firstScreen": true
+        }
+      ],
+      "title": "短线复盘 / 板块资金"
+    },
+    "shortterm.intraday": {
+      "cards": 1,
+      "avgCoverage": 0.0391,
+      "avgBandFill": 0.7616,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.137,
+      "maxStretch": 2.137,
+      "infoBlocks": 7,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 482,
+          "chars": 126,
+          "coverage": 0.0391091593062223,
+          "bandFill": 0.7615962684633325,
+          "naturalW": 552,
+          "stretch": 2.137076235214217,
+          "firstScreen": true
+        }
+      ],
+      "title": "短线复盘 / 盘中核验"
+    },
+    "ai.overview": {
+      "cards": 10,
+      "avgCoverage": 0.0823,
+      "avgBandFill": 0.6318,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.742,
+      "maxStretch": 4.477,
+      "infoBlocks": 17,
+      "detail": [
+        {
+          "cls": "stat-card stat-card-primary",
+          "w": 220,
+          "h": 91,
+          "chars": 6,
+          "coverage": 0.08847408197183981,
+          "bandFill": 0.6026215936529837,
+          "naturalW": 82,
+          "stretch": 2.682926829268293,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-success",
+          "w": 220,
+          "h": 91,
+          "chars": 6,
+          "coverage": 0.08847408197183981,
+          "bandFill": 0.6026215936529837,
+          "naturalW": 82,
+          "stretch": 2.682926829268293,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-gold",
+          "w": 220,
+          "h": 91,
+          "chars": 4,
+          "coverage": 0.05326836840289755,
+          "bandFill": 0.6026215936529837,
+          "naturalW": 70,
+          "stretch": 3.142857142857143,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-gold",
+          "w": 220,
+          "h": 91,
+          "chars": 6,
+          "coverage": 0.07835538900561322,
+          "bandFill": 0.6026215936529837,
+          "naturalW": 82,
+          "stretch": 2.682926829268293,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-info-border",
+          "w": 220,
+          "h": 91,
+          "chars": 6,
+          "coverage": 0.11360343692182258,
+          "bandFill": 0.6026215936529837,
+          "naturalW": 84,
+          "stretch": 2.6249067859806114,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-warning",
+          "w": 220,
+          "h": 91,
+          "chars": 7,
+          "coverage": 0.15744614130264353,
+          "bandFill": 0.6026215936529837,
+          "naturalW": 112,
+          "stretch": 1.9642857142857142,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-info-border",
+          "w": 220,
+          "h": 91,
+          "chars": 7,
+          "coverage": 0.09094358556241965,
+          "bandFill": 0.6026215936529837,
+          "naturalW": 85,
+          "stretch": 2.579699523635031,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 188,
+          "chars": 96,
+          "coverage": 0.08070456184637577,
+          "bandFill": 0.6861702127659575,
+          "naturalW": 718,
+          "stretch": 1.6434540389972145,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 582,
+          "h": 277,
+          "chars": 31,
+          "coverage": 0.02902246780676616,
+          "bandFill": 0.572202166064982,
+          "naturalW": 130,
+          "stretch": 4.476923076923077,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 582,
+          "h": 277,
+          "chars": 26,
+          "coverage": 0.04234685728286625,
+          "bandFill": 0.8411552346570397,
+          "naturalW": 198,
+          "stretch": 2.9393939393939394,
+          "firstScreen": true
+        }
+      ],
+      "title": "智能评估 / 概览"
+    },
+    "ai.focus": {
+      "cards": 4,
+      "avgCoverage": 0.0845,
+      "avgBandFill": 0.7656,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.244,
+      "maxStretch": 3.758,
+      "infoBlocks": 9,
+      "detail": [
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 153,
+          "chars": 106,
+          "coverage": 0.12017316107233854,
+          "bandFill": 0.7581699346405228,
+          "naturalW": 815,
+          "stretch": 1.4484081319524358,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 1521,
+          "chars": 699,
+          "coverage": 0.08424831554713186,
+          "bandFill": 0.9434454696779762,
+          "naturalW": 1249,
+          "stretch": 0.9448385442079846,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 196,
+          "chars": 40,
+          "coverage": 0.052772951076617086,
+          "bandFill": 0.7755102040816326,
+          "naturalW": 314,
+          "stretch": 3.7579617834394905,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 94,
+          "chars": 44,
+          "coverage": 0.08094107802921024,
+          "bandFill": 0.5851063829787234,
+          "naturalW": 418,
+          "stretch": 2.8234942236512506,
+          "firstScreen": false
+        }
+      ],
+      "title": "智能评估 / 重点跟踪"
+    },
+    "ai.watchlist": {
+      "cards": 2,
+      "avgCoverage": 0.0755,
+      "avgBandFill": 0.6232,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.316,
+      "maxStretch": 1.529,
+      "infoBlocks": 9,
+      "detail": [
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 66,
+          "chars": 33,
+          "coverage": 0.11252728556753981,
+          "bandFill": 0.30303030303030304,
+          "naturalW": 772,
+          "stretch": 1.5292402397537663,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 1521,
+          "chars": 301,
+          "coverage": 0.038465191036290855,
+          "bandFill": 0.9434454696779762,
+          "naturalW": 1070,
+          "stretch": 1.1026910216537444,
+          "firstScreen": true
+        }
+      ],
+      "title": "智能评估 / 我的自选"
+    },
+    "ai.history": {
+      "cards": 2,
+      "avgCoverage": 0.1046,
+      "avgBandFill": 0.6294,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.375,
+      "maxStretch": 4.245,
+      "infoBlocks": 9,
+      "detail": [
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 66,
+          "chars": 14,
+          "coverage": 0.0554185927067283,
+          "bandFill": 0.30303030303030304,
+          "naturalW": 278,
+          "stretch": 4.244604316546763,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-4",
+          "w": 585,
+          "h": 923,
+          "chars": 366,
+          "coverage": 0.15372981089386326,
+          "bandFill": 0.9558169049835011,
+          "naturalW": 1157,
+          "stretch": 0.5051977858782233,
+          "firstScreen": true
+        }
+      ],
+      "title": "智能评估 / 评估历史"
+    },
+    "ai.evaluation-analysis": {
+      "cards": 1,
+      "avgCoverage": 0.0962,
+      "avgBandFill": 0.9635,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.823,
+      "maxStretch": 2.823,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card eval-track-card",
+          "w": 1180,
+          "h": 1262,
+          "chars": 717,
+          "coverage": 0.09616907504409895,
+          "bandFill": 0.9635377317595769,
+          "naturalW": 418,
+          "stretch": 2.8229665071770333,
+          "firstScreen": true
+        }
+      ],
+      "title": "智能评估 / 评估分析"
+    },
+    "ai.portfolio": {
+      "cards": 4,
+      "avgCoverage": 0.0564,
+      "avgBandFill": 0.6097,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 3.846,
+      "maxStretch": 7.195,
+      "infoBlocks": 11,
+      "detail": [
+        {
+          "cls": "card portfolio-summary-card",
+          "w": 1180,
+          "h": 145,
+          "chars": 40,
+          "coverage": 0.056603503068381064,
+          "bandFill": 0.6689655172413793,
+          "naturalW": 164,
+          "stretch": 7.195121951219512,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 140,
+          "chars": 96,
+          "coverage": 0.10500567493946732,
+          "bandFill": 0.6857142857142857,
+          "naturalW": 672,
+          "stretch": 1.755952380952381,
+          "firstScreen": true
+        },
+        {
+          "cls": "card portfolio-chart-card",
+          "w": 1180,
+          "h": 185,
+          "chars": 25,
+          "coverage": 0.02683506069628951,
+          "bandFill": 0.5405405405405406,
+          "naturalW": 328,
+          "stretch": 3.5979037636969986,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 195,
+          "chars": 33,
+          "coverage": 0.036957844415471536,
+          "bandFill": 0.5435897435897435,
+          "naturalW": 416,
+          "stretch": 2.8365384615384617,
+          "firstScreen": true
+        }
+      ],
+      "title": "智能评估 / 组合持仓"
+    },
+    "ai.chat_history": {
+      "cards": 2,
+      "avgCoverage": 0.5277,
+      "avgBandFill": 0.6515,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.305,
+      "maxStretch": 4.245,
+      "infoBlocks": 9,
+      "detail": [
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 66,
+          "chars": 14,
+          "coverage": 0.0554185927067283,
+          "bandFill": 0.30303030303030304,
+          "naturalW": 278,
+          "stretch": 4.244604316546763,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-12",
+          "w": 585,
+          "h": 596,
+          "chars": 4530,
+          "coverage": 1,
+          "bandFill": 1,
+          "naturalW": 1598,
+          "stretch": 0.3658405435792149,
+          "firstScreen": true
+        }
+      ],
+      "title": "智能评估 / 问股历史"
+    },
+    "ops.status": {
+      "cards": 2,
+      "avgCoverage": 0.0489,
+      "avgBandFill": 0.7161,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.843,
+      "maxStretch": 4.685,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card mt-24",
+          "w": 1146,
+          "h": 415,
+          "chars": 121,
+          "coverage": 0.06252480471624719,
+          "bandFill": 0.9012048192771084,
+          "naturalW": 1146,
+          "stretch": 1,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-24",
+          "w": 1146,
+          "h": 113,
+          "chars": 17,
+          "coverage": 0.03519045660936848,
+          "bandFill": 0.5309734513274337,
+          "naturalW": 245,
+          "stretch": 4.685320045994634,
+          "firstScreen": true
+        }
+      ],
+      "title": "运行监控 / 系统状态"
+    },
+    "ops.health": {
+      "cards": 1,
+      "avgCoverage": 0.0823,
+      "avgBandFill": 0.9047,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.224,
+      "maxStretch": 1.224,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 509,
+          "chars": 290,
+          "coverage": 0.08233939512503746,
+          "bandFill": 0.9047151277013753,
+          "naturalW": 964,
+          "stretch": 1.2237291980619966,
+          "firstScreen": true
+        }
+      ],
+      "title": "运行监控 / 数据源健康"
+    },
+    "ops.schedule": {
+      "cards": 2,
+      "avgCoverage": 0.11,
+      "avgBandFill": 0.8062,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 4.192,
+      "maxStretch": 4.538,
+      "infoBlocks": 9,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 217,
+          "chars": 182,
+          "coverage": 0.14365523461298133,
+          "bandFill": 0.7188940092165899,
+          "naturalW": 307,
+          "stretch": 3.8450180744361284,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-14",
+          "w": 1180,
+          "h": 582,
+          "chars": 266,
+          "coverage": 0.07626160794891956,
+          "bandFill": 0.8934707903780069,
+          "naturalW": 260,
+          "stretch": 4.538461538461538,
+          "firstScreen": true
+        }
+      ],
+      "title": "运行监控 / 调度任务"
+    },
+    "ops.usage": {
+      "cards": 1,
+      "avgCoverage": 0.1043,
+      "avgBandFill": 0.7183,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 0.918,
+      "maxStretch": 0.918,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card mb-14",
+          "w": 1180,
+          "h": 142,
+          "chars": 90,
+          "coverage": 0.10430871777273812,
+          "bandFill": 0.7183098591549296,
+          "naturalW": 1286,
+          "stretch": 0.9175069857854453,
+          "firstScreen": true
+        }
+      ],
+      "title": "运行监控 / 用量统计"
+    },
+    "ops.guard": {
+      "cards": 1,
+      "avgCoverage": 0.0661,
+      "avgBandFill": 0.7526,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 4.32,
+      "maxStretch": 4.32,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 194,
+          "chars": 56,
+          "coverage": 0.06611718886510572,
+          "bandFill": 0.7525773195876289,
+          "naturalW": 273,
+          "stretch": 4.320118986328013,
+          "firstScreen": true
+        }
+      ],
+      "title": "运行监控 / AI 事实校验"
+    },
+    "ops.datadict": {
+      "cards": 1,
+      "avgCoverage": 0.1136,
+      "avgBandFill": 0.9849,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.0,
+      "maxStretch": 1,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 3316,
+          "chars": 3723,
+          "coverage": 0.1135860606509783,
+          "bandFill": 0.9849215922798552,
+          "naturalW": 1180,
+          "stretch": 1,
+          "firstScreen": true
+        }
+      ],
+      "title": "运行监控 / 数据字典"
+    },
+    "ops.execution": {
+      "cards": 5,
+      "avgCoverage": 0.1427,
+      "avgBandFill": 0.6373,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.493,
+      "maxStretch": 2.095,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "stat-card warning",
+          "w": 220,
+          "h": 119,
+          "chars": 21,
+          "coverage": 0.2233094579777852,
+          "bandFill": 0.6342422653382276,
+          "naturalW": 225,
+          "stretch": 0.978865406006674,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card success",
+          "w": 220,
+          "h": 119,
+          "chars": 8,
+          "coverage": 0.15041235639033226,
+          "bandFill": 0.4580492920818039,
+          "naturalW": 137,
+          "stretch": 1.6058394160583942,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card info",
+          "w": 220,
+          "h": 119,
+          "chars": 14,
+          "coverage": 0.2263532678648043,
+          "bandFill": 0.697954902988988,
+          "naturalW": 201,
+          "stretch": 1.093337474763162,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card gold",
+          "w": 220,
+          "h": 119,
+          "chars": 8,
+          "coverage": 0.08097797587834295,
+          "bandFill": 0.4580492920818039,
+          "naturalW": 105,
+          "stretch": 2.0952380952380953,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-4",
+          "w": 1146,
+          "h": 828,
+          "chars": 148,
+          "coverage": 0.0324824027434185,
+          "bandFill": 0.9384348416545636,
+          "naturalW": 678,
+          "stretch": 1.6902654867256637,
+          "firstScreen": false
+        }
+      ],
+      "title": "运行监控 / 执行看板"
+    },
+    "system.config": {
+      "cards": 10,
+      "avgCoverage": 0.0708,
+      "avgBandFill": 0.7272,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.432,
+      "maxStretch": 4.214,
+      "infoBlocks": 10,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 133,
+          "chars": 90,
+          "coverage": 0.138047980119791,
+          "bandFill": 0.7218045112781954,
+          "naturalW": 967,
+          "stretch": 1.2208014742729667,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 132,
+          "chars": 34,
+          "coverage": 0.04918705059065229,
+          "bandFill": 0.7121212121212122,
+          "naturalW": 466,
+          "stretch": 2.530661483814758,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 284,
+          "chars": 80,
+          "coverage": 0.05566243062186679,
+          "bandFill": 0.7992957746478874,
+          "naturalW": 534,
+          "stretch": 2.209737827715356,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 110,
+          "chars": 15,
+          "coverage": 0.0312560188751926,
+          "bandFill": 0.5318181818181819,
+          "naturalW": 290,
+          "stretch": 4.068965517241379,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 142,
+          "chars": 31,
+          "coverage": 0.040303473382668896,
+          "bandFill": 0.721830985915493,
+          "naturalW": 280,
+          "stretch": 4.214285714285714,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 216,
+          "chars": 67,
+          "coverage": 0.05038884720260515,
+          "bandFill": 0.7569444444444444,
+          "naturalW": 339,
+          "stretch": 3.4784210768734742,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 118,
+          "chars": 44,
+          "coverage": 0.06165478669922436,
+          "bandFill": 0.5296610169491526,
+          "naturalW": 561,
+          "stretch": 2.102859688692117,
+          "firstScreen": false
+        },
+        {
+          "cls": "card inner-card",
+          "w": 1146,
+          "h": 194,
+          "chars": 96,
+          "coverage": 0.09359165845792627,
+          "bandFill": 0.8221649484536082,
+          "naturalW": 586,
+          "stretch": 1.9556313993174061,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 144,
+          "chars": 104,
+          "coverage": 0.1467478261829096,
+          "bandFill": 0.7430555555555556,
+          "naturalW": 1227,
+          "stretch": 0.9620014521738023,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 649,
+          "chars": 137,
+          "coverage": 0.040847401801697256,
+          "bandFill": 0.9329738058551618,
+          "naturalW": 748,
+          "stretch": 1.5780015880312592,
+          "firstScreen": false
+        }
+      ],
+      "title": "平台设置 / 系统配置"
+    },
+    "system.autoeval": {
+      "cards": 3,
+      "avgCoverage": 0.0481,
+      "avgBandFill": 0.6757,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.926,
+      "maxStretch": 4.245,
+      "infoBlocks": 9,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 124,
+          "chars": 14,
+          "coverage": 0.02866982469928923,
+          "bandFill": 0.5,
+          "naturalW": 278,
+          "stretch": 4.244604316546763,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-4",
+          "w": 1180,
+          "h": 174,
+          "chars": 21,
+          "coverage": 0.02561268690337035,
+          "bandFill": 0.6436781609195402,
+          "naturalW": 334,
+          "stretch": 3.532934131736527,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-4",
+          "w": 1180,
+          "h": 536,
+          "chars": 301,
+          "coverage": 0.08999849797622059,
+          "bandFill": 0.8833955223880597,
+          "naturalW": 1180,
+          "stretch": 1,
+          "firstScreen": true
+        }
+      ],
+      "title": "平台设置 / AI 服务"
+    },
+    "system.datasource": {
+      "cards": 3,
+      "avgCoverage": 0.0832,
+      "avgBandFill": 0.8006,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.835,
+      "maxStretch": 2.728,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card mb-14",
+          "w": 1180,
+          "h": 290,
+          "chars": 117,
+          "coverage": 0.06200348845704266,
+          "bandFill": 0.8120689655172414,
+          "naturalW": 1180,
+          "stretch": 1,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-14",
+          "w": 1180,
+          "h": 402,
+          "chars": 488,
+          "coverage": 0.12924545703684964,
+          "bandFill": 1,
+          "naturalW": 664,
+          "stretch": 1.7771084337349397,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-14",
+          "w": 1180,
+          "h": 106,
+          "chars": 31,
+          "coverage": 0.05849631236008954,
+          "bandFill": 0.589622641509434,
+          "naturalW": 433,
+          "stretch": 2.7280280316439693,
+          "firstScreen": false
+        }
+      ],
+      "title": "平台设置 / 数据源"
+    },
+    "system.user": {
+      "cards": 3,
+      "avgCoverage": 0.0804,
+      "avgBandFill": 0.7594,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.872,
+      "maxStretch": 4.637,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 95,
+          "chars": 20,
+          "coverage": 0.05636122881355932,
+          "bandFill": 0.6210526315789474,
+          "naturalW": 254,
+          "stretch": 4.63739637703408,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 672,
+          "chars": 142,
+          "coverage": 0.0363562060280026,
+          "bandFill": 0.8913968246588717,
+          "naturalW": 451,
+          "stretch": 2.6159548304409572,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-14",
+          "w": 1180,
+          "h": 158,
+          "chars": 110,
+          "coverage": 0.14848770046663806,
+          "bandFill": 0.7658227848101266,
+          "naturalW": 866,
+          "stretch": 1.363004674499612,
+          "firstScreen": false
+        }
+      ],
+      "title": "平台设置 / 用户与权限"
+    },
+    "system.notification": {
+      "cards": 1,
+      "avgCoverage": 0.0494,
+      "avgBandFill": 0.7713,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 1.0,
+      "maxStretch": 1,
+      "infoBlocks": 7,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 258,
+          "chars": 62,
+          "coverage": 0.04944678138549468,
+          "bandFill": 0.7713178294573644,
+          "naturalW": 1180,
+          "stretch": 1,
+          "firstScreen": true
+        }
+      ],
+      "title": "平台设置 / 通知中心"
+    },
+    "system.about": {
+      "cards": 6,
+      "avgCoverage": 0.0832,
+      "avgBandFill": 0.7209,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 3.23,
+      "maxStretch": 5.108,
+      "infoBlocks": 9,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 609,
+          "chars": 434,
+          "coverage": 0.13709862223133162,
+          "bandFill": 0.9326298492900973,
+          "naturalW": 586,
+          "stretch": 2.0138666666666665,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 103,
+          "chars": 17,
+          "coverage": 0.039702978443310846,
+          "bandFill": 0.6116504854368932,
+          "naturalW": 244,
+          "stretch": 4.844752373620734,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 187,
+          "chars": 9,
+          "coverage": 0.012965790129611167,
+          "bandFill": 0.7647058823529411,
+          "naturalW": 231,
+          "stretch": 5.108225108225108,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 91,
+          "chars": 47,
+          "coverage": 0.06987756681877444,
+          "bandFill": 0.6043956043956044,
+          "naturalW": 386,
+          "stretch": 3.060711680311259,
+          "firstScreen": false
+        },
+        {
+          "cls": "card border-left-warning",
+          "w": 1180,
+          "h": 213,
+          "chars": 125,
+          "coverage": 0.15351722244582583,
+          "bandFill": 0.808633831720903,
+          "naturalW": 658,
+          "stretch": 1.7923767029002706,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 103,
+          "chars": 32,
+          "coverage": 0.08605939288078916,
+          "bandFill": 0.6031311749506004,
+          "naturalW": 461,
+          "stretch": 2.56243213897937,
+          "firstScreen": false
+        }
+      ],
+      "title": "平台设置 / 关于"
+    }
+  }
+}

@@ -2230,6 +2230,7 @@
       "pulse-grid",
       "pulse-kv",
       "pulse-token",
+      "qc-density-compact",
       "qc-desktop-only",
       "qc-mobile-only",
       "qc-page-tools",
@@ -2448,8 +2449,8 @@
       "ztCards",
       "ztPageRows"
     ],
-    "template_len": 47245,
-    "template_sha": "6eba5b8c95bd9878"
+    "template_len": 47272,
+    "template_sha": "bd3788e34740da08"
   },
   "Sidebar": {
     "classes": [
@@ -3523,6 +3524,7 @@
       "openapi-new-key",
       "qc-config-drawer",
       "qc-config-drawer-overlay",
+      "qc-density-compact",
       "qc-example-pool-actions",
       "qc-glossary-loading",
       "qc-settings-flat",
@@ -3864,8 +3866,8 @@
       "toggleAlertRule",
       "viewIcon"
     ],
-    "template_len": 116166,
-    "template_sha": "a965f482120c3586"
+    "template_len": 116185,
+    "template_sha": "8be55670c65b4b61"
   },
   "TimingRadar": {
     "classes": [

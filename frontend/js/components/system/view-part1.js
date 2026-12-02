@@ -3,7 +3,7 @@
 window.__quantModules = window.__quantModules || {};
 window.__quantModules.systemPage = window.__quantModules.systemPage || {};
 window.__quantModules.systemPage.part1 = `
-                <div v-if="currentPage === 'system' || currentPage === 'ops'" key="system" class="system-page-root">
+                <div v-if="currentPage === 'system' || currentPage === 'ops'" key="system" class="system-page-root qc-density-compact">
                     <!-- V6.1 (PRD-6.1 F3): 移除页内标题 (由中栏分组导航/面包屑承载) -->
                     <div v-if="currentSubPage === 'status'" class="card system-status-card">
                         <div class="card-title flex-between">

@@ -100,8 +100,8 @@ MEASURE_JS = r"""
       w: Math.round(r.width),
       h: Math.round(r.height),
       chars: (el.innerText || '').replace(/\s+/g, '').length,
-      coverage: area > 0 ? textArea / area : 0,
-      bandFill: r.height > 0 ? text.band / r.height : 0,
+      coverage: area > 0 ? Math.min(1, textArea / area) : 0,
+      bandFill: r.height > 0 ? Math.min(1, text.band / r.height) : 0,
       naturalW: Math.round(natural),
       stretch: natural > 4 ? r.width / natural : 0,
       firstScreen: r.top < vh && r.bottom > 0,
@@ -143,6 +143,84 @@ def _summarize(measured):
     }
 
 
+def crawl(base_url, out_path, label):
+    """全站爬取: 枚举所有可见一级菜单与二级页签, 逐页测量空间效率。"""
+    vr.BASE_URL = base_url
+    from playwright.sync_api import sync_playwright
+
+    result = {'label': label, 'baseUrl': base_url, 'mode': 'crawl',
+              'generated': time.strftime('%Y-%m-%d %H:%M:%S'), 'pages': {}}
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={'width': 1440, 'height': 900})
+        vr._goto_login(page)
+        vr._ensure_login(page)
+        keys = page.eval_on_selector_all(
+            '.qc-sidebar-link[href]',
+            'els => [...new Set(els.map(e => (e.getAttribute("href") || "").replace(/^#/, "")).filter(Boolean))]')
+        labels = dict(zip(
+            keys,
+            page.eval_on_selector_all(
+                '.qc-sidebar-link[href]', 'els => els.map(e => (e.innerText || "").trim())')))
+        print('一级菜单: %s' % [(k, labels.get(k)) for k in keys])
+        for nav_key in keys:
+            label_text = labels.get(nav_key) or nav_key
+            try:
+                vr._click_nav(page, nav_key)
+                time.sleep(1.0)
+                nav = vr._read_state(page).get('nav')
+                tabs = page.eval_on_selector_all(
+                    '.qc-top-tab[data-tab-key]',
+                    'els => els.map(e => [e.getAttribute("data-tab-key"), (e.innerText || "").trim()])')
+                if not tabs:
+                    _measure_into(result, page, str(nav), label_text)
+                    continue
+                for tab_key, tab_label in tabs:
+                    try:
+                        page.evaluate(
+                            """(k) => {
+                                const el = document.querySelector('.qc-top-tab[data-tab-key="' + k + '"]');
+                                if (el) el.click();
+                            }""", tab_key)
+                        time.sleep(0.9)
+                        _measure_into(result, page, '%s.%s' % (nav, tab_key),
+                                      '%s / %s' % (label_text, tab_label))
+                    except Exception as exc:  # noqa: BLE001
+                        result['pages']['%s.%s' % (nav, tab_key)] = {'error': str(exc)[:160]}
+                        print('[SKIP] %s.%s %s' % (nav, tab_key, str(exc)[:80]))
+            except Exception as exc:  # noqa: BLE001
+                result['pages'][str(label_text)] = {'error': str(exc)[:160]}
+                print('[SKIP] %s %s' % (label_text, str(exc)[:80]))
+        browser.close()
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    with open(out_path, 'w', encoding='utf-8') as f:
+        json.dump(result, f, ensure_ascii=False, indent=2)
+    print('已写入 %s' % out_path)
+    return result
+
+
+def _wait_loaded(page, timeout=3500):
+    try:
+        page.wait_for_function(
+            "() => document.querySelectorAll('.qc-state-panel.qc-state-loading').length === 0",
+            timeout=timeout)
+    except Exception:  # noqa: BLE001
+        pass
+    time.sleep(0.2)
+
+
+def _measure_into(result, page, key, title):
+    _wait_loaded(page)
+    measured = page.evaluate(MEASURE_JS)
+    rec = _summarize(measured)
+    rec['title'] = title
+    result['pages'][key] = rec
+    print('[OK] %-28s cards=%2d cov=%5.1f%% band=%3.0f%% blank=%d stretch=%.2f blocks=%d' % (
+        key, rec['cards'], rec['avgCoverage'] * 100, rec['avgBandFill'] * 100,
+        rec['blankCards'], rec['avgStretch'], rec['infoBlocks']))
+
+
 def run(base_url, pages, out_path, label):
     vr.BASE_URL = base_url
     from playwright.sync_api import sync_playwright
@@ -158,6 +236,7 @@ def run(base_url, pages, out_path, label):
                 if key == 'calendar-pool':
                     page.click('text=股票池')
                 time.sleep(1.0)
+                _wait_loaded(page)
                 measured = page.evaluate(MEASURE_JS)
                 result['pages'][key] = _summarize(measured)
                 print('[OK] %-10s cards=%d cov=%.1f%% blank=%d stretch=%.2f blocks=%d' % (
@@ -184,7 +263,12 @@ def main():
     ap.add_argument('--pages', default='')
     ap.add_argument('--out', default=os.path.join(ROOT, 'reports', 'ui-audit', 'space-latest.json'))
     ap.add_argument('--label', default='latest')
+    ap.add_argument('--crawl', action='store_true', help='枚举全部一级菜单与二级页签')
     args = ap.parse_args()
+
+    if args.crawl:
+        crawl(args.base_url, args.out, args.label)
+        return
 
     wanted = {x.strip() for x in args.pages.split(',') if x.strip()}
     pages = [p for p in PAGES if not wanted or p[0] in wanted]

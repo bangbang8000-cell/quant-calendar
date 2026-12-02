@@ -120,3 +120,30 @@ def test_audit_command_passes():
     proc = subprocess.run([sys.executable, os.path.join(BASE, "scripts", "audit_ui.py"), "--check"],
                           cwd=BASE, capture_output=True, text=True, timeout=180)
     assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_unified_space_rules():
+    """v7.29.1 全站空间治理：指标卡/栅格/空载态/数据页密度必须是统一规则。"""
+    css = _read(os.path.join(BASE, "frontend", "css", "components.css"))
+    market = _read(os.path.join(BASE, "frontend", "css", "themes-market.css"))
+    # 指标卡内容驱动上限 168px
+    assert "minmax(132px, 168px)" in css, "qc-stat-row 未收敛到 168px"
+    assert "minmax(148px, 168px)" in market, "dashboard-grid 未收敛到 168px"
+    # 栅格等高拉伸关闭
+    assert ".qc-stat-row" in css and "align-items: start" in css
+    # 空/载态收敛
+    assert "min-height: 160px" in css, "状态面板基础高度未收敛"
+    assert "max-height: 150px" in css, "加载态未设置高度上限"
+    assert "nth-child(n+4)" in css, "加载骨架未限制为 3 行"
+    # 数据页统一紧凑密度
+    for rel in (("js", "components", "calendar-page.js"),
+                ("js", "components", "research", "view-part1.js"),
+                ("js", "components", "shortterm", "view-part1.js"),
+                ("js", "components", "system", "view-part1.js")):
+        src = _read(os.path.join(BASE, "frontend", *rel))
+        assert "qc-density-compact" in src, "%s 未声明紧凑密度" % rel[-1]
+    # 全站评估报告与快照存在
+    for rel in ("docs/EVAL-UI-SPACE-ALL-7.29.md",
+                "docs/design/space-all-before.json",
+                "docs/design/space-all-after.json"):
+        assert os.path.exists(os.path.join(BASE, rel)), "缺少空间治理证据 %s" % rel

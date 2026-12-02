@@ -71,10 +71,15 @@
 
 空间规则：
 1. 高度由内容决定，禁止固定 `min-height:280px` 撑高；图表容器用 `aspect-ratio`。
-2. 栅格用 `minmax(132–150px, 220px)` + `justify-content:start`，禁止 `minmax(280px,1fr)` 拉伸短文本。
+2. 栅格用 `minmax(132–150px, 168px)` + `justify-content:start`，禁止 `minmax(280px,1fr)` 拉伸短文本。
 3. 指标卡信息型化：紧凑档无图标、值+标签同排；次要指标用行式「标签 + 值」。
 4. 图标不承担装饰：仅主指标/主操作使用图标块，24–34px 封顶。
-5. 拉伸率 = 卡片宽 ÷ 内容自然宽 ≤1.2；无效空白卡（覆盖率 <15%）占比 ≤10%。
+5. 拉伸率 = 卡片宽 ÷ 内容自然宽 ≤1.2；无效空白卡（高≥200px 且填充<30%）占比 0（v7.29.1 实测清零）。
+6. 卡片栅格统一 `align-items:start`，短卡不被最高兄弟拉伸。
+7. 空/载/错态：基础 160px、sm 96px、lg 240px；加载态最高 150px，骨架最多 3 行。
+8. 数据页（日历/研究/短线/运营/系统）默认 `qc-density-compact`；仪表盘（策略/AI）标准。
+
+全站逐页实测与改造前后对照见 `docs/EVAL-UI-SPACE-ALL-7.29.md`。
 
 度量：`python tests/e2e/ui_layout_audit.py --base-url http://127.0.0.1:8000/ --out reports/ui-audit/space-latest.json`
 

@@ -345,9 +345,10 @@
         /* ===== 策略总览新样式 ===== */
         .dashboard-grid {
             display: grid;
-            /* v7.29 (DS2 M2): 内容驱动列宽 — 不再用 1fr 把短文本拉伸到整行 */
-            grid-template-columns: repeat(auto-fit, minmax(150px, 220px));
+            /* v7.29.1 (全站空间治理): 内容驱动列宽 — 指标卡不再被 1fr 拉满整行 */
+            grid-template-columns: repeat(auto-fit, minmax(148px, 168px));
             justify-content: start;
+            align-items: start;
             gap: var(--qc-card-gap);
             margin-bottom: var(--qc-section-gap);
         }

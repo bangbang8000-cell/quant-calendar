@@ -394,7 +394,7 @@
 .eval-track-stat-value { font-size: var(--qc-font-size-xl); font-weight: var(--font-bold); color: var(--primary-text); line-height: 1.2; }
 .eval-track-stat-label { font-size: var(--qc-font-size-xs); color: var(--text-secondary); margin-top: 8px; }
 .eval-track-note { margin-top: 12px; font-size: var(--qc-font-size-xs); color: var(--text-tertiary); line-height: 1.6; }
-.eval-track-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 12px; }
+.eval-track-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 360px)); justify-content: start; align-items: start; gap: 16px; margin-top: 12px; }
 .eval-track-subtitle { font-size: var(--qc-font-size-md); font-weight: var(--font-semibold); color: var(--text-primary); margin-bottom: 8px; }
 .eval-track-table { width: 100%; border-collapse: collapse; font-size: var(--qc-font-size-sm); }
 .eval-track-table th,

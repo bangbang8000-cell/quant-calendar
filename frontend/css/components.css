@@ -505,11 +505,14 @@
   justify-content: center;
   width: 100%;
   box-sizing: border-box;
-  padding: var(--qc-space-6) var(--qc-space-4);
-  min-height: 220px;
+  padding: var(--qc-space-5) var(--qc-space-4);
+  /* v7.29.1: 空/载/错态不再用 220px 撑高 — 内容优先, 减少整页空白 */
+  min-height: 160px;
 }
-.qc-state-panel.qc-size-sm { min-height: 120px; padding: var(--qc-space-4) var(--qc-space-3); }
-.qc-state-panel.qc-size-lg { min-height: 320px; }
+.qc-state-panel.qc-size-sm { min-height: 96px; padding: var(--qc-space-3); }
+.qc-state-panel.qc-size-lg { min-height: 240px; }
+/* 加载骨架按内容区高度截断, 避免单卡片出现 300px+ 的纯骨架空白 */
+.qc-state-panel.qc-state-loading { max-height: 150px; overflow: hidden; }
 .qc-state-panel .empty-state,
 .qc-state-panel .qc-state-info {
   display: flex;
@@ -1890,8 +1893,9 @@
 /* v7.29 (DS2 M3): 指标卡行 — 内容驱动列宽, 不拉伸短文本 */
 .qc-stat-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 220px));
+  grid-template-columns: repeat(auto-fit, minmax(132px, 168px));
   justify-content: start;
+  align-items: start;
   gap: var(--qc-card-gap);
   margin-bottom: var(--qc-section-gap);
 }
@@ -1924,3 +1928,11 @@
 .qc-badge.is-down { background: var(--state-success-tint); border-color: var(--state-success-solid); color: var(--text-primary); }
 .qc-badge.is-warn { background: var(--state-warning-tint); border-color: var(--state-warning-solid); color: var(--text-primary); }
 .qc-mt12 { margin-top: var(--qc-space-3); }
+
+/* v7.29.1 (全站空间治理): 卡片栅格按内容高度对齐 — 短卡片不再被最高兄弟拉伸 */
+.dashboard-grid, .stats-grid, .characteristics-grid, .allocation-grid,
+.market-grid, .pulse-grid, .lab-grid, .eval-track-grid,
+.market-review-index-grid, .market-review-sector-grid, .qc-stat-row { align-items: start; }
+
+/* v7.29.1: 加载骨架只保留 3 行示意 — 消除单卡片 300px+ 的纯骨架空白 */
+.qc-state-panel.qc-state-loading .qc-skeleton-row:nth-child(n+4) { display: none; }

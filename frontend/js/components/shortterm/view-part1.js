@@ -3,7 +3,7 @@
 window.__quantModules = window.__quantModules || {};
 window.__quantModules.shorttermPage = window.__quantModules.shorttermPage || {};
 window.__quantModules.shorttermPage.part1 = `
-                <div v-if="currentPage === 'shortterm'" key="shortterm">
+                <div v-if="currentPage === 'shortterm'" key="shortterm" class="qc-density-compact">
                     <!-- 复盘看板 (V5.2.1 落地页: 硬指标卡 + 市场事实 + 验证条件 + 近5日热度) -->
                     <div v-if="currentSubPage === 'overview'" class="shortterm-split" data-split-root>
                         <!-- V5.15 (F7): 左列表 — 最近交易日核心指标摘要 (默认选中最近一天) -->
