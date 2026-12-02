@@ -1,141 +1,118 @@
-# 量化选股日历 设计系统
+# 量化选股日历 设计系统 2.0（基础层）
 
-> 版本: v6.10 | 日期: 2026-09-21 | 来源: frontend/css/tokens.css + frontend/js/themes.js (运行期唯一权威)
-> 原则: 所有 UI 必须使用本系统的 token, 禁止硬编码颜色/字号/间距
-> 配色专项评估报告: `docs/EVAL-UI-COLOR-SYSTEM.md` (含实测数据与冻结决策)
+> 版本：v7.29.0 | 日期：2026-12-02
+> 唯一事实源：`frontend/css/tokens.css`（静态兜底）+ `frontend/js/themes.js`（运行期权威）
+> 上游：`docs/EVAL-UI-SYSTEMATIC-7.28.md`、`docs/PRD-DESIGN-SYSTEM-2.0.md`
+> 清单：`docs/design/tokens-inventory.md`、`docs/design/pages-inventory.md`
 
----
-
-## 1. 字号体系 (--font-*)
-
-| Token | 值 | 用途 |
-|-------|-----|------|
-| --font-xs | 11px | 辅助标签/极小标注 |
-| --font-sm | 12px | 次级文本/表格单元格 |
-| --font-base | 14px | 正文/默认 |
-| --font-md | 16px | 强调文本/卡片标题 |
-| --font-lg | 18px | 区块标题 |
-| --font-xl | 22px | 页面标题/大数值 |
-| --font-2xl | 26px | 关键指标数值 |
-| --font-3xl | 36px | 装饰大图标 |
-
-**字重**: --font-normal (400) / --font-medium (500) / --font-semibold (600) / --font-bold (700)
-
-## 2. 颜色语义 (V6.10 契约)
-
-**唯一语义槽位**: 4 个状态 × 4 个变体 + 2 个行情 × (填充/文字)。组件层只允许引用这些令牌。
-
-| Token | 语义 | 使用场景 |
-|-------|------|----------|
-| `--state-{success,warning,danger,info}-text` | 语义文字色 | 提示文本、状态标签文字 (对卡片/淡底 ≥4.5:1) |
-| `--state-*-tint` | 语义浅底 | 徽标/横幅背景 |
-| `--state-*-solid` | 语义实底 | 状态点、语义按钮底色 |
-| `--state-*-on-solid` | 实底上的文字 | 语义按钮文字 (明色白字 / 暗色页面底) |
-| `--market-up-fill` / `--market-down-fill` | 涨跌填充档 | K 线、色块 (对卡片 ≥3:1) |
-| `--market-up-text` / `--market-down-text` | 涨跌文字档 | 涨跌幅文本 (≥4.5:1) |
-| `--sem-opportunity` / `--sem-risk` | 机会/风险 | 决策语义别名 → 行情涨跌 |
-
-约定: **红涨绿跌** (A 股惯例), 全站一致; 涨跌幅除颜色外同时渲染 `+/-` 符号 (非颜色通道)。
-`--color-up/--color-down` 为涨跌填充档的历史别名; `--qc-state-*` 已下线 (不再允许字面量定义)。
-
-## 3. 主题模型与表面角色 (V6.10)
-
-主题 = **模式(light / dark / system) × 色相(hue)**, 由 `frontend/js/themes.js` 的 `applyTheme()` 在运行期生成
-(CSS 只保留 `[data-theme="gold"]` / `[data-theme="dark-pro"]` 两套基底 + 静态兜底)。色相共 6 档
-(金 45 / 蓝 220 / 红 0 / 绿 140 / 紫 270 / 粉 320) + **中性无色相 (-1)**。
-
-### 表面角色 (明暗同名契约, 禁止出现模式专属硬编码面)
-
-| Token | 浅色 | 深色 | 用途 |
-|-------|------|------|------|
-| `--surface-canvas` | hsl(h,18%,98%) | hsl(h,10%,8%) | 页面底 |
-| `--surface-card` | #ffffff | hsl(h,11%,11%) | 卡片 / 图表画布 |
-| `--surface-raised` | #ffffff | hsl(h,12%,14%) | 浮层 / 下拉 / 菜单 |
-| `--surface-sunken` | hsl(h,16%,96%) | hsl(h,12%,9%) | 代码块 / 凹槽 |
-| `--surface-input` | #ffffff | hsl(h,12%,9%) | 输入框 / 选择器 |
-| `--surface-hover` | hsl(h,26%,94%) | hsl(h,12%,15%) | 悬浮态 |
-| `--border-control` | 求解 ≥3:1 | 求解 ≥3:1 | 输入/选择器可见边框 (WCAG 1.4.11) |
-| `--qc-ring` | 求解 ≥3:1 | hsl(h,85%,65%) | 焦点环 |
-
-### Element Plus 集成
-
-本仓库 `frontend/lib/element-plus.css` 为**仅亮色**构建 (不含 EP 官方暗色变量集), 因此 EP 的语义色/文本/边框/
-填充/表面/遮罩/阴影变量由 `tokens.css` 的「EP 变量桥」在**明暗两侧全量桥接**, 组件级变量自动继承 ——
-禁止再逐组件打补丁, 禁止使用 `--el-success` 这类 EP 不识别的名字 (正确名称为 `--el-color-success`)。
-
-## 4. 间距与圆角
-
-| Token | 值 | 用途 |
-|-------|-----|------|
-| --sp-1 ~ --sp-6 | 4/8/12/16/20/24px | 间距阶梯 |
-| --card-padding | 16px | 卡片内边距 |
-| --card-radius | 12px | 卡片圆角 |
-| --dialog-radius | 12px | 弹窗圆角 |
-| --header-height | 56px | 顶栏高度 |
-
-## 5. 组件规范
-
-### 卡片 (.card)
-```css
-.card {
-  background: var(--bg-card);
-  border-radius: var(--card-radius);
-  padding: var(--card-padding);
-  margin-bottom: 20px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-}
-```
-- 标题: .card-title → var(--font-md) + var(--font-semibold)
-- 数值: .stat-value → var(--font-xl) + var(--font-bold)
-- 辅助: .stat-label → var(--font-sm) + var(--text-secondary)
-
-### 图标
-- 4 套图标系统: emoji / ink / edge / crystal
-- 通过 icon-system-* 类切换, 由 js/icons.js 的 ICON_MAPS 驱动
-- SVG 图标使用 currentColor, 自动继承 --svg-fill
-
-### 空状态
-- 统一 .empty-state: 居中 + var(--text-tertiary)
-- 文案 + 淡色图标, 不裸显示"暂无数据"
-
-## 6. 响应式断点
-
-| 断点 | 行为 |
-|------|------|
-| ≥1024px | 完整侧边栏 (200px) |
-| 768-1024px | 侧边栏折叠图标条 |
-| ≤768px | 隐藏侧边栏, 显示底部 TabBar |
-| ≤480px | 小屏精简布局 |
-
-## 7. 无障碍要求 (对比度契约)
-
-| 对象 | 阈值 |
-|------|------|
-| 正文 primary/secondary/tertiary on canvas/card | ≥ 4.5:1 |
-| 禁用文字 | ≥ 3.0:1 |
-| 链接 / 品牌文字 / 语义文字 / 涨跌文字 | ≥ 4.5:1 |
-| 主按钮与语义按钮文字 (含 hover/active 三态) | ≥ 4.5:1 |
-| 导航激活项 / 徽标文字 | ≥ 4.5:1 |
-| 焦点环 / 控件边界 | ≥ 3.0:1 |
-| 图表分类色板 / 涨跌填充 on 图表画布 | ≥ 3.0:1 |
-
-覆盖范围: **明 × 暗 × 7 色相 = 14 套配置全部断言** (由 `tests/test_theme_contrast.py` 驱动运行期令牌)。
-
-其他: 交互元素键盘可达; 禁止仅用颜色传达信息 (涨跌同时给出 `+/-` 符号)。
+本文件替代 v6.10 版本。旧版引用的图标脚本（已删除）、4 套图标系统、未使用的 `--sp-*` 描述已删除，改为以下六层模型与可执行校验。
 
 ---
 
-## 使用检查
+## 1. 六层模型
 
-```bash
-# 配色门禁 (运行期 14 套配置: 对比度契约 + 图表画布 + EP 桥 + 中性档)
-python3 -m pytest tests/test_theme_contrast.py tests/test_contrast.py tests/test_color_tokens.py -q
+| 层 | 名称 | 载体 | 规则 |
+|---|---|---|---|
+| L1 | 原始值 | `tokens.css` 色阶 / 间距 / 圆角 | 只允许出现在令牌源文件 |
+| L2 | 语义值 | surface / text / border / state / market / nav | 明暗同名、双源只减不增 |
+| L3 | 角色值 | `--qc-role-*` 排版、`--qc-card-*` 密度、`--qc-elev-*` 层级 | 页面只引用角色，不自组字号/间距 |
+| L4 | 组件契约 | `frontend/src/components/common/*.vue` + `.qc-*` 类 | 属性/尺寸档固定，页面不覆写 |
+| L5 | 页面模式 | `PageShell` + `qc-density-*` | 每页声明密度与主操作 |
+| L6 | 页面 | `frontend/js/components/**` | 不允许页面级特例样式 |
 
-# DOM 实测审计 (需运行中的 dev/ops + Playwright): 14 套 × 6 页面逐文本节点测量
-python3 tests/e2e/color_audit.py --base-url http://127.0.0.1:8001
+## 2. 新视觉语言
 
-# token 治理 (悬空引用 / 死 token / 明暗对称 / 双源 / 散落硬编码)
-python3 -m pytest tests/test_color_tokens.py -q
-```
+1. **数据优先**：数字 / 表格 / 图表是主角；装饰让位于可读性与密度。
+2. **冷中性基底 + 单点强调**：中性面按品牌色相取极低饱和（≤6%），品牌色只出现在主 CTA、选中态、焦点、关键指标。
+3. **层级三通道**：亮色 = 白卡 + resting 阴影 + 留白；深色 = 染色面层 + 内高光 + 明度差；禁止只靠描边承担层级。
+4. **语义稳定**：A 股红涨绿跌不变；涨跌同时输出 `+/-` 符号。
+5. **可推导**：页面任何样式必须能回溯到角色令牌或组件契约。
 
-*设计与 tokens.css + themes.js 保持同步, 修改 token 时须更新本文档; 新增双源/白名单须同步 tests/test_color_tokens.py。*
+## 3. 色彩
+
+| 角色 | 亮色 | 深色 | 约束 |
+|---|---|---|---|
+| 画布 | 冷中性 `--surface-canvas` | 石墨 `hsl(hue,20%,6%)` | 画布/卡片亮度比 ≥1.18 |
+| 卡片 | 白 `#fff` | `hsl(hue,18%,15%)` | 与画布可辨 |
+| 凸起面 | 白 + 阴影 | `hsl(hue,18%,22%)` | 深色卡片/凸起 ≥1.18 |
+| 描边 | `--qc-border` | 运行期求解 | 装饰线 ≥2.0:1，弱于控件边界 3:1 |
+| 品牌 | 单强调色（默认金色相，可切换 6 色相） | 同色相提亮 | 品牌文字对白卡/画布双基准 ≥4.5 |
+| 涨跌 | `--market-*-fill/text` | 提亮档 | 填充 ≥3:1，文字 ≥4.5:1 |
+
+运行期 `applyTheme(mode, hue)` 是唯一入口；7 色相 × 明暗 = 14 套配置由 `tests/test_theme_contrast.py` 全断言。
+
+## 4. 排版角色（L3）
+
+| 令牌 | 用途 |
+|---|---|
+| `--qc-role-page-title-*` | 页面标题 22/600 |
+| `--qc-role-section-title-*` | 区块标题 18/600 |
+| `--qc-role-card-title-*` | 卡片标题 16/500 |
+| `--qc-role-metric-*` | 关键指标 26/600 + 等宽数字 |
+| `--qc-role-body-*` | 正文 14/400 |
+| `--qc-role-table-head-*` | 表头 12/500 |
+| `--qc-role-caption-*` | 辅助说明 12/400 |
+| `--qc-role-code-*` | 代码/参数 等宽 |
+
+## 5. 间距 / 圆角 / 阴影 / 动效
+
+- 间距：`--qc-space-1..12`（4–48）。新代码禁止裸 px。
+- 圆角：`--qc-radius-{sm,md,lg,xl,full}` = 6/8/12/16/9999；旧名（`--card-radius`、`--radius-2`、`--r-*`）为别名。
+- 阴影：`--qc-elev-{resting,raised,overlay,inset}`；深色用 `inset` 内高光。
+- 动效：`--qc-motion-{fast,base,slow}` = 120/200/320ms + `--qc-motion-ease`；保留 `prefers-reduced-motion`。
+
+## 6. 密度与空间效率
+
+| 档位 | 触发 | 卡片内边距 | 卡片间距 | 指标卡两行 | 表格行高 | 页面边距 |
+|---|---|---|---|---|---|---|
+| 紧凑 | `[data-density="compact"]` / `.qc-density-compact` | 12 | 8 | ≤96px | 34 | 12 |
+| 标准 | 默认 / `.qc-density-standard` | 16 | 12 | ≤120px | 40 | 16 |
+| 舒展 | `[data-density="spacious"]` / `.qc-density-comfortable` | 20 | 16 | ≤150px | 48 | 24 |
+
+空间规则：
+1. 高度由内容决定，禁止固定 `min-height:280px` 撑高；图表容器用 `aspect-ratio`。
+2. 栅格用 `minmax(132–150px, 220px)` + `justify-content:start`，禁止 `minmax(280px,1fr)` 拉伸短文本。
+3. 指标卡信息型化：紧凑档无图标、值+标签同排；次要指标用行式「标签 + 值」。
+4. 图标不承担装饰：仅主指标/主操作使用图标块，24–34px 封顶。
+5. 拉伸率 = 卡片宽 ÷ 内容自然宽 ≤1.2；无效空白卡（覆盖率 <15%）占比 ≤10%。
+
+度量：`python tests/e2e/ui_layout_audit.py --base-url http://127.0.0.1:8000/ --out reports/ui-audit/space-latest.json`
+
+## 7. 组件契约（L4）
+
+| 组件 | 标签 | 关键属性 |
+|---|---|---|
+| PageShell | `qc-page-shell` | `title` / `subtitle` / `density` / `#actions` / `#filters` |
+| StatCard | `qc-stat-card` | `label` / `value` / `delta` / `delta-type` / `icon` / `tone` / `size` |
+| DataTable | `qc-data-table` | `title` / `rows` / `loading` / `error` / `empty-text` / `#pager` |
+| ChartCard | `qc-chart-card` | `title` / `unit` / `aspect` / `loading` / `error` / `empty` / `aria-label` |
+| FilterBar | `qc-filter-bar` | `fields` / `collapsible` / `collapsed` |
+| TaskProgress | `qc-task-progress` | `label` / `percent` / `status`；事件 cancel/retry/open |
+| DialogShell | `qc-dialog-shell` | `title` / `size` = sm/md/lg/xl |
+
+注册：`frontend/src/main.js` → `window.__quantComponents`。样式：`frontend/css/components.css` 的「组件契约层」。
+
+## 8. 图标与图表
+
+- 图标沿用 Lucide `qc-icon`，尺寸档 14/16/20/24；语义映射集中管理。
+- 图表色彩/轴/网格走 `--chart-*` 令牌，业务页不得自配 hex；容器统一用 `ChartCard`。
+- 图表必须提供 `aria-label` 文本替代。
+
+## 9. 治理门禁
+
+| 门禁 | 脚本 | 失败 |
+|---|---|---|
+| 硬编码拦截 / 组件白名单 | `scripts/ci/gate-ui-system.sh` | CI 失败 |
+| `!important` 预算 | `scripts/audit_ui.py --check` + `scripts/ci/ui-budget.json` | CI 失败 |
+| 令牌存在性/别名/文档路径 | `tests/test_design_system_729.py` | CI 失败 |
+| 组件契约 | `tests/test_component_contracts_729.py` | CI 失败 |
+| 对比度 14 套 | `tests/test_theme_contrast.py` | CI 失败 |
+| 视觉回归 | `tests/e2e/visual_regression.py` | 信息性（可加 --strict） |
+| 空间效率 | `tests/e2e/ui_layout_audit.py` | 抽样页面报告 |
+
+## 10. 构建与变更流程
+
+1. 改 `frontend/css/*.css` → `python frontend/scripts/build_css.py`（禁止手改 `app.css`）。
+2. 改模板/SFC → `frontend` 内 `vite build` 重建 `frontend/dist`。
+3. 改模板公开面 → `QC_PARITY_REGEN=1 pytest tests/test_behavior_parity_630.py` 重建指纹。
+4. 提交前：`python scripts/audit_ui.py --check` + 相关 pytest + `scripts/ci/gate-dist-sync.sh`。

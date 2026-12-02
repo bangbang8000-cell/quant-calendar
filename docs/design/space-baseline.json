@@ -1,0 +1,564 @@
+{
+  "label": "baseline-7.28",
+  "baseUrl": "http://127.0.0.1:8000/",
+  "generated": "2026-12-02 12:28:43",
+  "pages": {
+    "calendar": {
+      "cards": 1,
+      "avgCoverage": 0.0109,
+      "avgBandFill": 0.1166,
+      "blankCards": 1,
+      "blankRatio": 1.0,
+      "avgStretch": 2.498,
+      "maxStretch": 2.498,
+      "infoBlocks": 4,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 549,
+          "chars": 24,
+          "coverage": 0.010865503727887376,
+          "bandFill": 0.11657559198542805,
+          "naturalW": 472,
+          "stretch": 2.498015347975655,
+          "firstScreen": true
+        }
+      ]
+    },
+    "calendar-pool": {
+      "cards": 5,
+      "avgCoverage": 0.0455,
+      "avgBandFill": 0.4468,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.639,
+      "maxStretch": 4.014,
+      "infoBlocks": 5,
+      "detail": [
+        {
+          "cls": "stat-card flex-1-min120-pad14",
+          "w": 276,
+          "h": 79,
+          "chars": 5,
+          "coverage": 0.05689304228374327,
+          "bandFill": 0.3914759273875296,
+          "naturalW": 120,
+          "stretch": 2.2958333333333334,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card flex-1-min120-pad14",
+          "w": 276,
+          "h": 79,
+          "chars": 4,
+          "coverage": 0.04864227629466121,
+          "bandFill": 0.3914759273875296,
+          "naturalW": 120,
+          "stretch": 2.2958333333333334,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card flex-1-min120-pad14",
+          "w": 276,
+          "h": 79,
+          "chars": 5,
+          "coverage": 0.05689304228374327,
+          "bandFill": 0.3914759273875296,
+          "naturalW": 120,
+          "stretch": 2.2958333333333334,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card flex-1-min120-pad14",
+          "w": 276,
+          "h": 79,
+          "chars": 4,
+          "coverage": 0.04864227629466121,
+          "bandFill": 0.3914759273875296,
+          "naturalW": 120,
+          "stretch": 2.2958333333333334,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-4",
+          "w": 1180,
+          "h": 356,
+          "chars": 25,
+          "coverage": 0.01644125127691955,
+          "bandFill": 0.6682481110525391,
+          "naturalW": 294,
+          "stretch": 4.01360544217687,
+          "firstScreen": true
+        }
+      ]
+    },
+    "strategies": {
+      "cards": 8,
+      "avgCoverage": 0.0576,
+      "avgBandFill": 0.5968,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.709,
+      "maxStretch": 3.806,
+      "infoBlocks": 12,
+      "detail": [
+        {
+          "cls": "today-hero card",
+          "w": 1180,
+          "h": 244,
+          "chars": 94,
+          "coverage": 0.06284699383085958,
+          "bandFill": 0.7422159708458539,
+          "naturalW": 1035,
+          "stretch": 1.1401654689292833,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card info",
+          "w": 283,
+          "h": 100,
+          "chars": 6,
+          "coverage": 0.06393618663351629,
+          "bandFill": 0.5891654924064506,
+          "naturalW": 103,
+          "stretch": 2.7475728155339807,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card success",
+          "w": 283,
+          "h": 100,
+          "chars": 6,
+          "coverage": 0.06393618663351629,
+          "bandFill": 0.5891654924064506,
+          "naturalW": 103,
+          "stretch": 2.7475728155339807,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card gold",
+          "w": 283,
+          "h": 100,
+          "chars": 6,
+          "coverage": 0.06393618663351629,
+          "bandFill": 0.5891654924064506,
+          "naturalW": 103,
+          "stretch": 2.7475728155339807,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card warning",
+          "w": 283,
+          "h": 100,
+          "chars": 9,
+          "coverage": 0.0862545995316237,
+          "bandFill": 0.629246907781431,
+          "naturalW": 117,
+          "stretch": 2.4188034188034186,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 214,
+          "chars": 56,
+          "coverage": 0.04339167442182797,
+          "bandFill": 0.719626168224299,
+          "naturalW": 434,
+          "stretch": 2.71889400921659,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 82,
+          "chars": 19,
+          "coverage": 0.054520850558081854,
+          "bandFill": 0.25609756097560976,
+          "naturalW": 352,
+          "stretch": 3.3487052146151117,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 362,
+          "chars": 36,
+          "coverage": 0.022201904731248244,
+          "bandFill": 0.6593577348066298,
+          "naturalW": 310,
+          "stretch": 3.806451612903226,
+          "firstScreen": true
+        }
+      ]
+    },
+    "research": {
+      "cards": 6,
+      "avgCoverage": 0.0953,
+      "avgBandFill": 0.636,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.25,
+      "maxStretch": 2.387,
+      "infoBlocks": 7,
+      "detail": [
+        {
+          "cls": "stat-card clickable",
+          "w": 215,
+          "h": 98,
+          "chars": 6,
+          "coverage": 0.10370054765195523,
+          "bandFill": 0.599968112244898,
+          "naturalW": 90,
+          "stretch": 2.3866319444444444,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card clickable",
+          "w": 215,
+          "h": 98,
+          "chars": 5,
+          "coverage": 0.0744756184280652,
+          "bandFill": 0.599968112244898,
+          "naturalW": 90,
+          "stretch": 2.3866319444444444,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card clickable",
+          "w": 215,
+          "h": 98,
+          "chars": 6,
+          "coverage": 0.08578198137478604,
+          "bandFill": 0.599968112244898,
+          "naturalW": 104,
+          "stretch": 2.0653545673076925,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card clickable",
+          "w": 215,
+          "h": 98,
+          "chars": 6,
+          "coverage": 0.10370054765195523,
+          "bandFill": 0.599968112244898,
+          "naturalW": 90,
+          "stretch": 2.3866319444444444,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card clickable",
+          "w": 215,
+          "h": 98,
+          "chars": 6,
+          "coverage": 0.10369300469678706,
+          "bandFill": 0.599968112244898,
+          "naturalW": 90,
+          "stretch": 2.3868055555555556,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-8",
+          "w": 1138,
+          "h": 294,
+          "chars": 183,
+          "coverage": 0.100591436596607,
+          "bandFill": 0.8163265306122449,
+          "naturalW": 602,
+          "stretch": 1.8903654485049834,
+          "firstScreen": true
+        }
+      ]
+    },
+    "ai": {
+      "cards": 11,
+      "avgCoverage": 0.0987,
+      "avgBandFill": 0.6364,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.61,
+      "maxStretch": 4.217,
+      "infoBlocks": 18,
+      "detail": [
+        {
+          "cls": "stat-card stat-card-primary",
+          "w": 223,
+          "h": 98,
+          "chars": 6,
+          "coverage": 0.09980197623714845,
+          "bandFill": 0.599968112244898,
+          "naturalW": 90,
+          "stretch": 2.479861111111111,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-success",
+          "w": 223,
+          "h": 98,
+          "chars": 6,
+          "coverage": 0.09979498974948747,
+          "bandFill": 0.599968112244898,
+          "naturalW": 90,
+          "stretch": 2.4800347222222223,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-gold",
+          "w": 223,
+          "h": 98,
+          "chars": 4,
+          "coverage": 0.06079018236626117,
+          "bandFill": 0.599968112244898,
+          "naturalW": 86,
+          "stretch": 2.5953851744186047,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-gold",
+          "w": 223,
+          "h": 98,
+          "chars": 6,
+          "coverage": 0.09782060531598008,
+          "bandFill": 0.599968112244898,
+          "naturalW": 90,
+          "stretch": 2.4800347222222223,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-info-border",
+          "w": 223,
+          "h": 98,
+          "chars": 6,
+          "coverage": 0.12688379748426953,
+          "bandFill": 0.599968112244898,
+          "naturalW": 90,
+          "stretch": 2.479861111111111,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-warning",
+          "w": 223,
+          "h": 98,
+          "chars": 7,
+          "coverage": 0.17410089210705285,
+          "bandFill": 0.599968112244898,
+          "naturalW": 118,
+          "stretch": 1.8914194915254237,
+          "firstScreen": true
+        },
+        {
+          "cls": "stat-card stat-card-info-border",
+          "w": 223,
+          "h": 98,
+          "chars": 7,
+          "coverage": 0.10277013850692535,
+          "bandFill": 0.599968112244898,
+          "naturalW": 94,
+          "stretch": 2.3788509575353873,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 210,
+          "chars": 155,
+          "coverage": 0.12960956416464892,
+          "bandFill": 0.7333333333333333,
+          "naturalW": 306,
+          "stretch": 3.855618522489406,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mb-4",
+          "w": 1180,
+          "h": 196,
+          "chars": 96,
+          "coverage": 0.0774104980975441,
+          "bandFill": 0.6581632653061225,
+          "naturalW": 726,
+          "stretch": 1.6253443526170799,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 582,
+          "h": 260,
+          "chars": 31,
+          "coverage": 0.03092009070182395,
+          "bandFill": 0.6096153846153847,
+          "naturalW": 138,
+          "stretch": 4.217391304347826,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 582,
+          "h": 260,
+          "chars": 55,
+          "coverage": 0.08618779738302934,
+          "bandFill": 0.8,
+          "naturalW": 261,
+          "stretch": 2.2278844428494526,
+          "firstScreen": true
+        }
+      ]
+    },
+    "ops": {
+      "cards": 2,
+      "avgCoverage": 0.0474,
+      "avgBandFill": 0.69,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.753,
+      "maxStretch": 4.505,
+      "infoBlocks": 8,
+      "detail": [
+        {
+          "cls": "card mt-24",
+          "w": 1138,
+          "h": 423,
+          "chars": 121,
+          "coverage": 0.06177353133945747,
+          "bandFill": 0.8841607565011821,
+          "naturalW": 1138,
+          "stretch": 1,
+          "firstScreen": true
+        },
+        {
+          "cls": "card mt-24",
+          "w": 1138,
+          "h": 121,
+          "chars": 17,
+          "coverage": 0.03309484342546733,
+          "bandFill": 0.49586776859504134,
+          "naturalW": 253,
+          "stretch": 4.505257948781393,
+          "firstScreen": true
+        }
+      ]
+    },
+    "system": {
+      "cards": 10,
+      "avgCoverage": 0.0687,
+      "avgBandFill": 0.7065,
+      "blankCards": 0,
+      "blankRatio": 0.0,
+      "avgStretch": 2.379,
+      "maxStretch": 4.097,
+      "infoBlocks": 10,
+      "detail": [
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 141,
+          "chars": 90,
+          "coverage": 0.13021547060944824,
+          "bandFill": 0.6808510638297872,
+          "naturalW": 975,
+          "stretch": 1.2107803055809405,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 140,
+          "chars": 34,
+          "coverage": 0.04637636198547215,
+          "bandFill": 0.6714285714285714,
+          "naturalW": 474,
+          "stretch": 2.4879752256704224,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 292,
+          "chars": 82,
+          "coverage": 0.05503014714418389,
+          "bandFill": 0.7773972602739726,
+          "naturalW": 542,
+          "stretch": 2.177121771217712,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 118,
+          "chars": 15,
+          "coverage": 0.0291369667480609,
+          "bandFill": 0.4957627118644068,
+          "naturalW": 298,
+          "stretch": 3.959731543624161,
+          "firstScreen": true
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 150,
+          "chars": 31,
+          "coverage": 0.03815395480225989,
+          "bandFill": 0.6833333333333333,
+          "naturalW": 288,
+          "stretch": 4.097222222222222,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 322,
+          "chars": 123,
+          "coverage": 0.05678628177966102,
+          "bandFill": 0.812111801242236,
+          "naturalW": 355,
+          "stretch": 3.3237973680735884,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 126,
+          "chars": 44,
+          "coverage": 0.057740197067527574,
+          "bandFill": 0.49603174603174605,
+          "naturalW": 569,
+          "stretch": 2.0733013040494166,
+          "firstScreen": false
+        },
+        {
+          "cls": "card inner-card",
+          "w": 1138,
+          "h": 194,
+          "chars": 96,
+          "coverage": 0.09424959630297321,
+          "bandFill": 0.8221649484536082,
+          "naturalW": 586,
+          "stretch": 1.9419795221843004,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 152,
+          "chars": 104,
+          "coverage": 0.1390242563838091,
+          "bandFill": 0.7039473684210527,
+          "naturalW": 1235,
+          "stretch": 0.9557678921723723,
+          "firstScreen": false
+        },
+        {
+          "cls": "card",
+          "w": 1180,
+          "h": 657,
+          "chars": 137,
+          "coverage": 0.0403500196730036,
+          "bandFill": 0.921613394216134,
+          "naturalW": 756,
+          "stretch": 1.561298325408311,
+          "firstScreen": false
+        }
+      ]
+    }
+  }
+}
