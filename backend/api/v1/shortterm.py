@@ -412,10 +412,14 @@ async def get_overview(date: str = None, custom: str = None, refresh: int = 0,
 # ---------- V5.2.2: AI 多视角复盘与闭环 ----------
 
 def _build_llm_invoke():
-    """生产接线: ai_eval.generate_review(多模型 fallback); 未配置 → None"""
+    """生产接线: ai_eval.generate_review(多模型 fallback); 未配置 → None
+
+    7.27.0-fix: 原实现 ``AIEvalMixin()`` 缺 ``get_enabled_models``（该方法在
+    ``AIModelsMixin``，只有聚合类 AIEvaluator 才同时具备两者）→ 每次调用必
+    AttributeError, 短线 5 个分析师全体降级。改用全局单例（与 chat/report 等模块同一惯例）。
+    """
     try:
-        from ai_eval import AIEvalMixin
-        ai = AIEvalMixin()
+        from ai_evaluator import ai_evaluator as ai
 
         def invoke(prompt):
             text = ai.generate_review(prompt, system_prompt=None, max_tokens=1500)
