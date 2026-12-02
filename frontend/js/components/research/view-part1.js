@@ -4,7 +4,7 @@ window.__quantModules = window.__quantModules || {};
 window.__quantModules.researchPage = window.__quantModules.researchPage || {};
 window.__quantModules.researchPage.part1 = `
                 <!-- V5.2.3: 市场复盘移入短线复盘 → 本组件在 shortterm 下也渲染该子页 (V6.9.1-fix: 异动扫描已删除) -->
-                <div key="research">
+                <div key="research" class="qc-density-compact">
                     <!-- V6.9.4 (FIX): 根 v-if currentPage 判断在组件内为死值导致整页空白 — 移除, 子页由 currentSubPage 控制 -->
                     <!-- V6.9.3 (F11.2): 策略研究菜单恒显 — 移除 researchMenuEnabled 占位分支 -->
                     <!-- V4.9 (P2): 研究概览子页 -->
@@ -15,44 +15,14 @@ window.__quantModules.researchPage.part1 = `
                         <qc-state-panel v-else-if="strategiesError" type="error" :title="strategiesErrorText || t('state.strategiesError')" :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
                         <qc-state-panel v-else-if="strategies.length === 0 && variants.length === 0 && customs.length === 0" type="empty" icon="flask-conical" :title="t('state.emptyStrategyResearch')" :desc="t('state.descEmptyStrategyResearch')" action-text="去策略管理" action-key="go_strategy"></qc-state-panel>
                         <template v-else>
-                        <!-- 快速入口网格 -->
+                        <!-- v7.29 (DS2 M3): 快速入口走 StatCard 契约 (图标 + 数值 + 标签) -->
                         <div class="dashboard-grid">
-                            <div class="stat-card clickable" @click="currentSubPage = 'quant-research'">
-                                <div class="stat-icon"><qc-icon name="flask-conical" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ strategies.length }}</div>
-                                    <div class="stat-label">策略总数</div>
-                                </div>
-                            </div>
-                            <div class="stat-card clickable" @click="openStrategyManage('template')">
-                                <div class="stat-icon"><qc-icon name="pencil" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ variants.length }}</div>
-                                    <div class="stat-label">微调策略</div>
-                                </div>
-                            </div>
-                            <div class="stat-card clickable" @click="openStrategyManage('custom')">
-                                <div class="stat-icon"><qc-icon name="rocket" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ customs.length }}</div>
-                                    <div class="stat-label">自定义策略</div>
-                                </div>
-                            </div>
-                            <div class="stat-card clickable" @click="goShortterm('market-review')">
-                                <div class="stat-icon"><qc-icon name="file-text" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ marketReviews.length }}</div>
-                                    <div class="stat-label">市场复盘</div>
-                                </div>
-                            </div>
+                            <qc-stat-card class="clickable" icon="flask-conical" :value="strategies.length" label="策略总数" @click="currentSubPage = 'quant-research'"></qc-stat-card>
+                            <qc-stat-card class="clickable" icon="pencil" :value="variants.length" label="微调策略" @click="openStrategyManage('template')"></qc-stat-card>
+                            <qc-stat-card class="clickable" icon="rocket" :value="customs.length" label="自定义策略" @click="openStrategyManage('custom')"></qc-stat-card>
+                            <qc-stat-card class="clickable" icon="file-text" :value="marketReviews.length" label="市场复盘" @click="goShortterm('market-review')"></qc-stat-card>
                             <!-- 5.1.0 (T-5.1.4): 研究历史入口 (实验持久化) -->
-                            <div class="stat-card clickable" @click="openResearchHistory">
-                                <div class="stat-icon"><qc-icon name="folder" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ researchHistory.length }}</div>
-                                    <div class="stat-label">研究记录</div>
-                                </div>
-                            </div>
+                            <qc-stat-card class="clickable" icon="folder" :value="researchHistory.length" label="研究记录" @click="openResearchHistory"></qc-stat-card>
                         </div>
                         <!-- v7.22 (FR-4): 对比块移出 dashboard-grid，独立卡片 + 滚动表格容器 -->
                         <div class="card mt-8">
@@ -225,7 +195,7 @@ window.__quantModules.researchPage.part1 = `
                                         </el-button>
                                         <div v-if="expandedRunId === run.id && run.summary && run.summary.symbols" class="qr-run-detail mt-8">
                                             <!-- v7.19 (FR-9): 代码 + 中文名同排；后端未命中名称时显式 —，不伪装 -->
-                                            <span v-for="sym in run.summary.symbols" :key="sym" class="qc711-badge"
+                                            <span v-for="sym in run.summary.symbols" :key="sym" class="qc-badge"
                                                   :title="sym + ' ' + ((run.summary.symbol_names && run.summary.symbol_names[sym]) || '名称缺失')">
                                                 {{ sym }} {{ (run.summary.symbol_names && run.summary.symbol_names[sym]) || '—' }}
                                             </span>
@@ -386,14 +356,14 @@ window.__quantModules.researchPage.part1 = `
                                                 <div class="stat-value text-lg" :class="scoreResult.veto_flag ? 'down' : (scoreResult.total_score >= 60 ? 'up' : '')">{{ scoreResult.total_score }}</div>
                                                 <div class="stat-label">综合评分 · {{ scoreResult.level }}</div>
                                                 <!-- v7.16 FR-8: 缺维度覆盖率标注 -->
-                                                <div v-if="scoreResult.coverage_note" class="qc711-note" style="font-size:var(--qc-font-size-xs);color:var(--color-warning)">{{ scoreResult.coverage_note }}</div>
-                                                <div class="qc711-note qc-disclaimer" style="font-size:var(--qc-font-size-xs);opacity:.8">{{ t('common.disclaimer') }}</div>
+                                                <div v-if="scoreResult.coverage_note" class="qc-note" style="font-size:var(--qc-font-size-xs);color:var(--color-warning)">{{ scoreResult.coverage_note }}</div>
+                                                <div class="qc-note qc-disclaimer" style="font-size:var(--qc-font-size-xs);opacity:.8">{{ t('common.disclaimer') }}</div>
                                             </div>
                                             <div class="flex-wrap-gap-12-mb16-c">
-                                                <span class="qc711-badge" :class="scoreResult.veto_flag ? 'qc711-tone-warn' : 'qc711-tone-up'">
+                                                <span class="qc-badge" :class="scoreResult.veto_flag ? 'is-warn' : 'is-up'">
                                                     {{ scoreResult.veto_flag ? '一票否决: ' + (scoreResult.veto_reason || '已触发') : '未触发否决' }}
                                                 </span>
-                                                <span v-if="scoreResult.missing_dimensions && scoreResult.missing_dimensions.length" class="qc711-badge qc711-tone-warn">
+                                                <span v-if="scoreResult.missing_dimensions && scoreResult.missing_dimensions.length" class="qc-badge is-warn">
                                                     缺维: {{ scoreResult.missing_dimensions.join(' / ') }}
                                                 </span>
                                             </div>
@@ -407,7 +377,7 @@ window.__quantModules.researchPage.part1 = `
                                                 </div>
                                             </div>
                                             <div v-if="scoreResult.top_n_suggestion && Object.keys(scoreResult.top_n_suggestion).length" class="text-sm-tertiary-mt8">
-                                                TopN 建议: <span v-for="(w, sym) in scoreResult.top_n_suggestion" :key="'tn-' + sym" class="qc711-badge">{{ sym }} {{ fmtPct(w * 100, 0) }}</span>
+                                                TopN 建议: <span v-for="(w, sym) in scoreResult.top_n_suggestion" :key="'tn-' + sym" class="qc-badge">{{ sym }} {{ fmtPct(w * 100, 0) }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -485,7 +455,7 @@ window.__quantModules.researchPage.part1 = `
                         </div>
 
                         <!-- v7.11 (FR-7.11-4): 参数锁定与追踪 — 消费 /api/strategies/{sid}/lock* (v7.14: 默认折叠, 未使用者不占首屏) -->
-                        <div v-if="activeStrategyId && strategyManageMode === 'template'" class="qc711-mt12">
+                        <div v-if="activeStrategyId && strategyManageMode === 'template'" class="qc-mt12">
                             <el-collapse class="qr-lock-collapse">
                                 <el-collapse-item name="lock" title="参数锁定与追踪 (审计/校验一致)">
                                     <qc-param-lock :sid="activeStrategyId || ''" :params="paramValues"></qc-param-lock>

@@ -8,7 +8,7 @@
   window.__quantComponents.CalendarPage = {
     name: 'qc-calendar-page',
     template: `
-                <div v-if="currentPage === 'calendar'" key="calendar" data-cal-root @touchstart="onCalTouchStart" @touchend="onCalTouchEnd">
+                <div v-if="currentPage === 'calendar'" key="calendar" data-cal-root class="qc-density-compact" @touchstart="onCalTouchStart" @touchend="onCalTouchEnd">
 
                     <!-- v3.17.8 (FR-3.17.8): 下拉刷新指示器（页面顶部下拉时显示） -->
                     <div class="pull-refresh-indicator" :class="{'is-active': pullRefreshing}">
@@ -206,23 +206,12 @@
                                 <span class="cal-prov-item" v-if="provenanceInfo.version">引擎 {{ provenanceInfo.version }}</span>
                                 <el-button size="small" text type="primary" @click="openStrategyCard">策略口径</el-button>
                             </div>
-                            <div class="flex-gap-12-mb16-wrap">
-                                <div class="stat-card flex-1-min120-pad14">
-                                    <div class="stat-value text-xl">{{ statusCounts.all }}</div>
-                                    <div class="stat-label text-sm">{{ t('calendar.totalStocks') }}</div>
-                                </div>
-                                <div class="stat-card flex-1-min120-pad14">
-                                    <div class="stat-value text-xl-success">{{ statusCounts.pending ? '—' : statusCounts.newCount }}</div>
-                                    <div class="stat-label text-sm">{{ statusCounts.pending ? t('calendar.pendingGenerate') : t('calendar.newPool') }}</div>
-                                </div>
-                                <div class="stat-card flex-1-min120-pad14">
-                                    <div class="stat-value text-xl-primary">{{ statusCounts.current }}</div>
-                                    <div class="stat-label text-sm">{{ t('calendar.currentHold') }}</div>
-                                </div>
-                                <div class="stat-card flex-1-min120-pad14">
-                                    <div class="stat-value text-xl-danger">{{ statusCounts.out }}</div>
-                                    <div class="stat-label text-sm">{{ t('calendar.outPool') }}</div>
-                                </div>
+                            <!-- v7.29 (DS2 M3): 指标卡走 StatCard 契约 (紧凑档, 值+标签同排) -->
+                            <div class="qc-stat-row">
+                                <qc-stat-card size="compact" :value="statusCounts.all" :label="t('calendar.totalStocks')"></qc-stat-card>
+                                <qc-stat-card size="compact" tone="success" :value="statusCounts.pending ? '—' : statusCounts.newCount" :label="statusCounts.pending ? t('calendar.pendingGenerate') : t('calendar.newPool')"></qc-stat-card>
+                                <qc-stat-card size="compact" tone="brand" :value="statusCounts.current" :label="t('calendar.currentHold')"></qc-stat-card>
+                                <qc-stat-card size="compact" tone="danger" :value="statusCounts.out" :label="t('calendar.outPool')"></qc-stat-card>
                             </div>
                         </div>
 
