@@ -55,17 +55,18 @@
   --qc-primary-700: #8f6f1f;
   --qc-primary-800: #6d5218;
 
-  /* ─── Neutral Scale (Warm Slate) ───
-     6.5.6 (A1/A2): 50/100 下拉使面层级可辨 (画布↔卡片 1.04→1.20:1); 300 加深使容器描边 2.87:1 */
+  /* ─── Neutral Scale (Cool Slate) ───
+     v7.29 (DS2 M1): 冷中性基座 — 去掉米黄味, 中性面统一为低饱和冷灰 (画布↔卡片 ≥1.18:1)。
+     品牌色只保留在强调色位, 不再染中性面。 */
   --qc-neutral-0: #ffffff;
-  --qc-neutral-50: #eceae4;
-  --qc-neutral-100: #eae8e1;
-  --qc-neutral-200: #efe9df;
-  --qc-neutral-300: #a09883;
-  --qc-neutral-400: #978e7e;
-  --qc-neutral-500: #8f8679;
-  --qc-neutral-600: #6b6358;
-  --qc-neutral-900: #1f1d1a;
+  --qc-neutral-50: #eef1f5;
+  --qc-neutral-100: #e9edf2;
+  --qc-neutral-200: #dfe4ea;
+  --qc-neutral-300: #9aa4b2;
+  --qc-neutral-400: #8e98a6;
+  --qc-neutral-500: #858f9d;
+  --qc-neutral-600: #5d6673;
+  --qc-neutral-900: #151a21;
 
   /* V6.10 (C·治理): 原 --qc-state-* / --qc-success|warning|error|info 两套并行定义已删除,
      统一为下方 --state-* 系列 (text / tint / solid / on-solid 四个变体, 唯一语义槽位)。 */
@@ -94,9 +95,9 @@
   /* V5.7.2 (UX-T1): 亮色 muted/nav-label 对比度达标 — #8f8679(3.59:1)→#7a7568(4.59:1) / #6b6358(5.91:1) */
   --qc-muted: var(--qc-neutral-100);
   /* V5.31: 原 #7a7568 在 --qc-muted(#f7f4ee) 底上仅 4.18:1 (表格头/标签大量命中) → 4.73:1 */
-  --qc-muted-foreground: #6e6a5f;
+  --qc-muted-foreground: #5f6875;
   /* V5.30 (P0-1): 页面底色改中性后卡片需可见分界线 — 200(#efe9df, 1.08:1) → 300(#ded5c6) */
-  --qc-border: #b7b2a2;   /* 7.13: 装饰线 2.1:1, 弱于控件边界 3:1 */
+  --qc-border: #b4bcc7;   /* v7.29: 冷中性容器描边 (对白卡 >=2.0:1) */
   --qc-ring: var(--qc-primary-400);
 
   /* V5.31 (语义色分层): 文字色 / 实底色 与「填充色」分离 —— 原 --primary-color(hsl 75,42%) 同时充当
@@ -118,9 +119,9 @@
   --qc-signal-hold-bg: #fff4d6;
   --qc-signal-hold-border: #b8922a;
   --qc-signal-hold-text: #6d5218;
-  --qc-signal-flat-bg: #eae8e1;
-  --qc-signal-flat-border: #b7b2a2;
-  --qc-signal-flat-text: #5b564c;
+  --qc-signal-flat-bg: #e9edf2;
+  --qc-signal-flat-border: #b4bcc7;
+  --qc-signal-flat-text: #4d5665;
 
   /* ─── Navigation Specific Tokens ─── */
   --qc-nav-bg: var(--qc-neutral-0);
@@ -134,7 +135,7 @@
   --qc-nav-item-active: var(--qc-primary-800);
   --qc-nav-item-active-bg: var(--qc-primary-100);
   --qc-nav-item-active-border: var(--qc-primary-500);
-  --qc-nav-group-label: #6b6358;
+  --qc-nav-group-label: #5d6673;
   --qc-nav-badge-bg: var(--qc-primary-100);
   --qc-nav-badge-text: var(--qc-primary-800);
   /* V6.0: 抽屉/浮层遮罩 (浅色) */
@@ -167,6 +168,50 @@
   --qc-radius-large: 12px;
   --qc-radius-xl: 16px;
   --qc-radius-full: 9999px;
+  /* v7.29 (DS2 M1): 圆角单轨命名 — 旧名保留为别名, 新代码只引用短名 */
+  --qc-radius-sm: var(--qc-radius-small);
+  --qc-radius-md: var(--qc-radius-medium);
+  --qc-radius-lg: var(--qc-radius-large);
+
+  /* ─── v7.29 (DS2 M1): 排版角色层 (L3) ───
+     页面只引用角色令牌, 禁止自组合字号/字重。 */
+  --qc-role-page-title-size: var(--qc-font-size-xl);
+  --qc-role-page-title-weight: var(--qc-font-weight-semibold);
+  --qc-role-section-title-size: var(--qc-font-size-lg);
+  --qc-role-section-title-weight: var(--qc-font-weight-semibold);
+  --qc-role-card-title-size: var(--qc-font-size-md);
+  --qc-role-card-title-weight: var(--qc-font-weight-medium);
+  --qc-role-metric-size: 26px;
+  --qc-role-metric-weight: var(--qc-font-weight-semibold);
+  --qc-role-body-size: var(--qc-font-size-base);
+  --qc-role-body-weight: var(--qc-font-weight-normal);
+  --qc-role-table-head-size: var(--qc-font-size-xs);
+  --qc-role-table-head-weight: var(--qc-font-weight-medium);
+  --qc-role-caption-size: var(--qc-font-size-xs);
+  --qc-role-caption-weight: var(--qc-font-weight-normal);
+  --qc-role-code-size: var(--qc-font-size-xs);
+  --qc-role-code-weight: var(--qc-font-weight-normal);
+
+  /* ─── v7.29 (DS2 M1): 三档密度令牌 ───
+     页面声明密度 (html[data-density] 或 .qc-density-*), 组件只读令牌。
+     默认档 = 标准 (无人为 attribute 时即为标准)。 */
+  --qc-card-pad: var(--qc-space-4);
+  --qc-card-gap: var(--qc-space-3);
+  --qc-row-height: 40px;
+  --qc-section-gap: var(--qc-space-5);
+  --qc-page-pad: var(--qc-space-4);
+
+  /* ─── v7.29 (DS2 M1): 层级三通道 — 阴影三档 + 深色内高光 ─── */
+  --qc-elev-resting: 0 1px 2px rgba(18, 24, 33, 0.06), 0 1px 3px rgba(18, 24, 33, 0.04);
+  --qc-elev-raised: 0 4px 12px rgba(18, 24, 33, 0.10);
+  --qc-elev-overlay: 0 12px 32px rgba(18, 24, 33, 0.18);
+  --qc-elev-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* ─── v7.29 (DS2 M1): 动效令牌 (120/200/320) ─── */
+  --qc-motion-fast: var(--duration-fast);
+  --qc-motion-base: var(--duration-base);
+  --qc-motion-slow: var(--duration-slow);
+  --qc-motion-ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* ─── Shadows (floating layers only, static cards use border) ─── */
   --qc-shadow-sm: 0 2px 8px rgba(31, 29, 26, 0.10);
@@ -278,8 +323,8 @@
   --border-strong: #d9dee8;
   /* V4.8.2 (D4): ECharts 网格线/轴线令牌 (dark 由 themes.css 覆盖) */
   /* V5.12.0 (FR-5.12.4.2): 图表轴/网格随暖中性族 (原 #cbd5e1/#e2e8f0 为冷灰) */
-  --chart-split: #e7e1d6;   /* 图表网格线(弱) */
-  --chart-axis:  #b9b2a6;   /* 图表轴线(中) */
+  --chart-split: #e4e8ee;   /* 图表网格线(弱) */
+  --chart-axis:  #aab3c0;   /* 图表轴线(中) */
   /* V5.5 (T-5.0.54): 图表画布背景令牌 (dark 由 themes.css 覆盖) */
   --chart-bg:     #ffffff;
   --text-on-chip:  #1f2937;
@@ -287,12 +332,12 @@
   --border-color: #d9dee8;
   --surface: #ffffff;
   --bg-code: #f6f8fa;
-  --bg-tertiary: #f2efe7;   /* V5.31: 原 #f1f5f9 为冷灰, 与暖中性族 (#f7f4ee/#fcfaf7) 混用 */
+  --bg-tertiary: #edf0f4;   /* v7.29: 冷中性第三层底 */
   /* V5.30 (P0-2): 原硬编码为 Tailwind blue-600 — AI 悬浮球渐变尾色/2 处边框
      在金色主题下渲染出蓝色异物; 改为随色相联动的品牌深档 */
   --primary-color-dark: var(--qc-primary-800);
   --text-disabled: #9ca3af;
-  --radius-2: 10px;
+  --radius-2: var(--qc-radius-md);
   --shadow-top: 0 -4px 20px rgba(0,0,0,0.1);
 
   /* V5.12.0: --lh-tight 已无引用故删除; --lh-normal/relaxed 仍在使用, 保留 */
@@ -340,7 +385,7 @@
 
   /* ─── 6.5.1 (FR-656.1): 暗色表面三档层级 — canvas < card < raised, 相邻可辨 ─── */
   /* 亮色基底 (暗色档在 themes.css [data-theme=dark-pro] 覆盖) */
-  --qc-surface-canvas: var(--qc-background, #f7f4ee);
+  --qc-surface-canvas: var(--qc-background, #eef1f5);
   --qc-surface-card: var(--qc-card, #ffffff);
   --qc-surface-raised: var(--surface-raised, #ffffff);
 
@@ -399,15 +444,15 @@
   /* ═══ V6.10 (配色专项·A): 表面角色令牌 (Layer 2, 静态兜底) ═══
      运行期由 themes.js 按色相/模式覆盖; 此处仅保证首屏与无 JS 时的可用值。
      契约: 明暗同名, 组件只允许引用角色名, 不允许再出现模式专属的硬编码面色。 */
-  --surface-canvas: hsl(45, 10%, 91%);
+  --surface-canvas: hsl(220, 8%, 91%);
   --surface-card: #ffffff;
   --surface-raised: #ffffff;
-  --surface-sunken: hsl(45, 10%, 90%);
+  --surface-sunken: hsl(220, 8%, 90%);
   --surface-input: #ffffff;
-  --surface-hover: hsl(45, 10%, 94%);
+  --surface-hover: hsl(220, 8%, 94%);
   /* V6.10 (配色专项·B): 控件边界 (输入/选择器可见边框) —— 运行期按色相求解 >=3:1 (WCAG 1.4.11),
      静态兜底为近似值; 与装饰性分隔线 (--qc-border/--border-*) 分离, 后者保持轻量。 */
-  --border-control: hsl(45, 16%, 56%);
+  --border-control: hsl(220, 12%, 56%);
 
   /* ═══ V6.10 (配色专项·A/B): 语义槽位 (4 状态 + 2 市场) ═══
      取代 --qc-state-* / --success-text 系 / --badge-* 三套并行定义:
@@ -586,20 +631,21 @@
   /* ─── Component Tokens (V6.0: 导航布局尺寸按新规范别名) ─── */
   --sidebar-width:          var(--qc-sidebar-width);
   --sidebar-collapsed-width: var(--qc-sidebar-collapsed-width);
-  --card-radius:             12px;
+  --card-radius:             var(--qc-radius-lg);
 }
 
 /* ═══ V6.10 (配色专项·A): 暗色兜底 (运行期 themes.js 会按色相覆盖) ═══
    与上方 :root 同名同结构 —— 明暗对称是硬契约, 缺键即视为缺陷 (由 tests/test_color_tokens.py 断言)。 */
 [data-theme="dark-pro"] {
-  --surface-canvas: hsl(45, 20%, 6%);
-  --surface-card: hsl(45, 18%, 15%);
-  --surface-raised: hsl(45, 18%, 22%);
-  --surface-sunken: hsl(45, 20%, 5%);
-  --surface-input: hsl(45, 18%, 9%);
-  --surface-hover: hsl(45, 18%, 19%);
-  --border-strong: hsl(45, 18%, 42%);
-  --border-control: hsl(45, 18%, 42%);
+  /* v7.29 (DS2 M1): 石墨系冷调面层 — 保留可辨彩度, 不做纯灰 */
+  --surface-canvas: hsl(220, 14%, 7%);
+  --surface-card: hsl(220, 12%, 14%);
+  --surface-raised: hsl(220, 12%, 21%);
+  --surface-sunken: hsl(220, 14%, 6%);
+  --surface-input: hsl(220, 12%, 10%);
+  --surface-hover: hsl(220, 12%, 18%);
+  --border-strong: hsl(220, 10%, 42%);
+  --border-control: hsl(220, 10%, 42%);
   --scrollbar-thumb: rgba(138, 146, 176, 0.5);
   --bg-page-rgb: 18, 17, 12;
   --qc-overlay: rgba(0, 0, 0, 0.6);
@@ -644,10 +690,45 @@
 html[data-density="compact"] {
   --qc-ctrl-h: 32px; --qc-ctrl-h-sm: 24px; --qc-ctrl-h-lg: 40px;
   --qc-icon-btn-size: 32px; --qc-hit-min: 24px;
+  /* v7.29 (DS2 M1): 紧凑档 — 数据页/表格页默认 */
+  --qc-card-pad: var(--qc-space-3);
+  --qc-card-gap: var(--qc-space-2);
+  --qc-row-height: 34px;
+  --qc-section-gap: var(--qc-space-4);
+  --qc-page-pad: var(--qc-space-3);
 }
 html[data-density="spacious"] {
   --qc-ctrl-h: 36px; --qc-ctrl-h-sm: 32px; --qc-ctrl-h-lg: 44px;
   --qc-icon-btn-size: 36px; --qc-hit-min: 36px;
+  /* v7.29 (DS2 M1): 舒展档 — 引导/空态/设置 */
+  --qc-card-pad: var(--qc-space-5);
+  --qc-card-gap: var(--qc-space-4);
+  --qc-row-height: 48px;
+  --qc-section-gap: var(--qc-space-6);
+  --qc-page-pad: var(--qc-space-6);
+}
+/* v7.29 (DS2 M1): 页面级密度声明 — 组件只读令牌, 页面只加一个类名。
+   数据页默认紧凑, 仪表盘默认标准, 引导/空态舒展。 */
+.qc-density-compact {
+  --qc-card-pad: var(--qc-space-3);
+  --qc-card-gap: var(--qc-space-2);
+  --qc-row-height: 34px;
+  --qc-section-gap: var(--qc-space-4);
+  --qc-page-pad: var(--qc-space-3);
+}
+.qc-density-standard {
+  --qc-card-pad: var(--qc-space-4);
+  --qc-card-gap: var(--qc-space-3);
+  --qc-row-height: 40px;
+  --qc-section-gap: var(--qc-space-5);
+  --qc-page-pad: var(--qc-space-4);
+}
+.qc-density-comfortable {
+  --qc-card-pad: var(--qc-space-5);
+  --qc-card-gap: var(--qc-space-4);
+  --qc-row-height: 48px;
+  --qc-section-gap: var(--qc-space-6);
+  --qc-page-pad: var(--qc-space-6);
 }
 @media (pointer: coarse) {
   /* 注意: 必须用 :root (0,1,0) — 用 html (0,0,1) 会被上方 :root 的 32px 压回去 */

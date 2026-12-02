@@ -345,49 +345,52 @@
         /* ===== 策略总览新样式 ===== */
         .dashboard-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
-            margin-bottom: 20px;
+            /* v7.29 (DS2 M2): 内容驱动列宽 — 不再用 1fr 把短文本拉伸到整行 */
+            grid-template-columns: repeat(auto-fit, minmax(150px, 220px));
+            justify-content: start;
+            gap: var(--qc-card-gap);
+            margin-bottom: var(--qc-section-gap);
         }
         .stat-card {
             background: var(--bg-card);
             /* V6.5 (PRD-6.5): 去除毛玻璃 — 背景实底 */
-            border-radius: var(--qc-radius-xl);
-            padding: 20px;
+            border-radius: var(--qc-radius-lg);
+            padding: var(--qc-card-pad);
             display: flex;
             align-items: center;
-            gap: 16px;
-            box-shadow: var(--qc-shadow-lg);
-            transition: all 0.2s ease;
+            gap: var(--qc-card-gap);
+            box-shadow: var(--qc-elev-resting);
+            transition: box-shadow var(--qc-motion-base) var(--qc-motion-ease);
         }
         .stat-card:hover {
-            transform: translateY(-2px);
-            box-shadow: var(--qc-shadow-lg);
+            box-shadow: var(--qc-elev-raised);
         }
         .stat-icon {
-            width: 52px;
-            height: 52px;
-            border-radius: var(--qc-radius-xl);
+            width: 34px;
+            height: 34px;
+            border-radius: var(--qc-radius-md);
             background: var(--brand-soft-bg);   /* V6.11: 深底白字 -> 浅底彩字 (同类深底统一收敛) */
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: var(--qc-font-size-xl);
+            font-size: var(--qc-font-size-md);
             flex-shrink: 0;
         }
         .stat-content {
             flex: 1;
+            min-width: 0;
         }
         .stat-value {
-            font-size: var(--font-2xl);
-            font-weight: var(--font-bold);
+            font-size: var(--qc-role-metric-size);
+            font-weight: var(--qc-role-metric-weight);
             color: var(--text-primary);
-            line-height: 1.2;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
         }
         .stat-label {
-            font-size: var(--qc-font-size-base);
+            font-size: var(--qc-role-caption-size);
             color: var(--text-secondary);
-            margin-top: 4px;
+            margin-top: 2px;
         }
 
         /* 数据概览 */

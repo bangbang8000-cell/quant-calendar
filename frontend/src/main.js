@@ -90,6 +90,14 @@ import DataStaleBannerV6 from './components/DataStaleBanner.vue'
 import PageStaleBarV6 from './components/PageStaleBar.vue'
 // V6.5 (PRD-6.5 F5): AppIcon 全局注册 — JS 模板(弹窗/页面组件)可直接用 <qc-icon>
 import AppIconV6 from './components/common/AppIcon.vue'
+// v7.29 (DS2 M2): 设计系统 2.0 组件契约 — 页面只引用契约组件, 不自造指标卡/表格/图表外壳
+import PageShellV7 from './components/common/PageShell.vue'
+import StatCardV7 from './components/common/StatCard.vue'
+import DataTableV7 from './components/common/DataTable.vue'
+import ChartCardV7 from './components/common/ChartCard.vue'
+import FilterBarV7 from './components/common/FilterBar.vue'
+import TaskProgressV7 from './components/common/TaskProgress.vue'
+import DialogShellV7 from './components/common/DialogShell.vue'
 AppIconV6.name = 'qc-icon'
 if (!window.__quantComponents) window.__quantComponents = {}
 window.__quantComponents.Sidebar = SidebarV6
@@ -102,6 +110,13 @@ window.__quantComponents.TopTabs = TopTabsV6
 window.__quantComponents.DataStaleBanner = DataStaleBannerV6
 window.__quantComponents.PageStaleBar = PageStaleBarV6
 window.__quantComponents.AppIcon = AppIconV6
+window.__quantComponents.PageShell = PageShellV7
+window.__quantComponents.StatCard = StatCardV7
+window.__quantComponents.DataTable = DataTableV7
+window.__quantComponents.ChartCard = ChartCardV7
+window.__quantComponents.FilterBar = FilterBarV7
+window.__quantComponents.TaskProgress = TaskProgressV7
+window.__quantComponents.DialogShell = DialogShellV7
 import '../js/components/global-header.js'
 import '../js/components/calendar-page.js'
 // 6.3.0 (T-6.3.0.7): 策略页模板分治 — 片段与装配须先于注册文件 (注册对象创建时即取 template 值)

@@ -224,7 +224,13 @@
 /* D1: 既有 .card 收敛到 DS-6.0 克制视觉 — 边框优先 + 轻阴影 (与 .qc-card 同源, 4 大高频页即得统一) */
 .card {
   border: 1px solid var(--qc-border);
-  box-shadow: var(--qc-shadow-sm);
+  box-shadow: var(--qc-elev-resting);
+}
+/* v7.29 (DS2 M1): 层级三通道 — 深色用内高光 + 明度差, 不靠描边单独承担 */
+[data-theme="dark-pro"] .card,
+[data-theme="dark-pro"] .qc-card,
+[data-theme="dark-pro"] .stat-card {
+  box-shadow: var(--qc-elev-inset), var(--qc-elev-resting);
 }
 
 /* KPI 数据卡 */
@@ -602,23 +608,24 @@
 .dashboard-grid .stat-card {
   background: var(--qc-card);
   border: 1px solid var(--qc-border);
-  border-radius: var(--qc-radius-large);
-  padding: var(--qc-space-4);
-  box-shadow: var(--qc-shadow-sm);
-  transition: box-shadow var(--duration-base), border-color var(--duration-base);
+  border-radius: var(--qc-radius-lg);
+  padding: var(--qc-card-pad);
+  gap: var(--qc-card-gap);
+  box-shadow: var(--qc-elev-resting);
+  transition: box-shadow var(--qc-motion-base) var(--qc-motion-ease);
 }
-.dashboard-grid .stat-card:hover { box-shadow: var(--qc-shadow-md); border-color: var(--qc-neutral-300); }
+.dashboard-grid .stat-card:hover { box-shadow: var(--qc-elev-raised); border-color: var(--qc-neutral-300); }
 .dashboard-grid .stat-value {
-  font-size: var(--qc-font-size-2xl); /* 6.2.1 (F2): 32px KPI 档 */
-  font-weight: var(--qc-font-weight-bold);
+  font-size: var(--qc-role-metric-size);
+  font-weight: var(--qc-role-metric-weight);
   color: var(--qc-foreground);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 .dashboard-grid .stat-label {
-  font-size: var(--qc-font-size-sm);
+  font-size: var(--qc-role-caption-size);
   color: var(--qc-muted-foreground);
-  margin-top: var(--qc-space-1);
+  margin-top: 2px;
 }
 .dashboard-grid .stat-trend { font-size: var(--qc-font-size-sm); font-weight: var(--qc-font-weight-medium); font-variant-numeric: tabular-nums; }
 /* 保留各状态左边界语义色 (components.css 后加载会覆盖 border 简写, 需重挂) */
@@ -1658,3 +1665,262 @@
     --qc-drawer-top: 64px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   v7.29 (DS2 M2): 组件契约层 — PageShell / StatCard / DataTable /
+   ChartCard / FilterBar / TaskProgress / DialogShell
+   规则: 只读令牌, 不写死颜色/间距; 页面只加类名, 不自造样式。
+   ═══════════════════════════════════════════════════════════════════ */
+.qc-page-shell {
+  padding: var(--qc-page-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--qc-section-gap);
+}
+.qc-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--qc-card-gap);
+  flex-wrap: wrap;
+}
+.qc-page-title {
+  margin: 0;
+  font-size: var(--qc-role-page-title-size);
+  font-weight: var(--qc-role-page-title-weight);
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+.qc-page-subtitle {
+  margin: var(--qc-space-1) 0 0;
+  font-size: var(--qc-role-body-size);
+  font-weight: var(--qc-role-body-weight);
+  color: var(--text-tertiary);
+}
+.qc-page-actions { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; }
+.qc-page-body {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--qc-card-gap);
+}
+.qc-page-body > * { grid-column: span 12; min-width: 0; }
+
+/* ── StatCard ── */
+.qc-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--qc-card-gap);
+  padding: var(--qc-card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-lg);
+  box-shadow: var(--qc-elev-resting);
+  transition: box-shadow var(--qc-motion-base) var(--qc-motion-ease);
+  min-width: 0;
+}
+.qc-stat:hover { box-shadow: var(--qc-elev-raised); }
+.qc-stat__icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--qc-radius-md);
+  background: var(--brand-soft-bg);
+  color: var(--brand-soft-text);
+}
+.qc-stat__content { min-width: 0; display: flex; flex-direction: column; gap: 0; }
+.qc-stat__label {
+  font-size: var(--qc-role-caption-size);
+  font-weight: var(--qc-role-caption-weight);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qc-stat__value {
+  font-size: var(--qc-role-metric-size);
+  font-weight: var(--qc-role-metric-weight);
+  color: var(--text-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.qc-stat__delta { font-size: var(--qc-role-caption-size); font-variant-numeric: tabular-nums; }
+.qc-stat__delta.is-up { color: var(--market-up-text); }
+.qc-stat__delta.is-down { color: var(--market-down-text); }
+.qc-stat__delta.is-flat { color: var(--text-tertiary); }
+.qc-stat__code { font-size: var(--qc-role-code-size); font-weight: var(--qc-role-code-weight); font-family: var(--qc-font-mono); }
+/* 紧凑指标卡: 无图标、单行(值 + 标签同排), 两行内容高度 <= 96px */
+.qc-stat.is-compact { padding: var(--qc-space-2) var(--qc-space-3); gap: var(--qc-space-2); }
+.qc-stat.is-compact .qc-stat__value { font-size: var(--qc-font-size-lg); }
+.qc-stat.is-compact .qc-stat__content { flex-direction: row; align-items: baseline; gap: var(--qc-space-2); }
+.qc-stat.is-hero .qc-stat__value { font-size: var(--qc-font-size-2xl); }
+
+/* ── DataTable (el-table 契约外壳) ── */
+.qc-table-wrap {
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--qc-elev-resting);
+  overflow: hidden;
+}
+.qc-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qc-space-2);
+  padding: var(--qc-space-2) var(--qc-card-pad);
+  border-bottom: 1px solid var(--border-light);
+}
+.qc-table-head {
+  display: flex;
+  align-items: center;
+  gap: var(--qc-space-2);
+  flex-wrap: wrap;
+}
+.qc-table__title {
+  font-size: var(--qc-role-card-title-size);
+  font-weight: var(--qc-role-card-title-weight);
+  color: var(--text-primary);
+}
+.qc-table-wrap .el-table th.el-table__cell {
+  font-size: var(--qc-role-table-head-size);
+  font-weight: var(--qc-role-table-head-weight);
+  color: var(--qc-muted-foreground);
+  height: calc(var(--qc-row-height) - 4px);
+}
+.qc-table-wrap .el-table td.el-table__cell { height: var(--qc-row-height); padding: 0; }
+.qc-table-wrap .el-table .cell { line-height: 1.4; }
+.qc-table-pager { display: flex; justify-content: flex-end; padding: var(--qc-space-2) var(--qc-card-pad); }
+
+/* ── ChartCard ── */
+.qc-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qc-space-2);
+  padding: var(--qc-card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-lg);
+  box-shadow: var(--qc-elev-resting);
+  min-width: 0;
+}
+.qc-chart-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--qc-space-2); }
+.qc-chart-card__title {
+  font-size: var(--qc-role-section-title-size);
+  font-weight: var(--qc-role-section-title-weight);
+  color: var(--text-primary);
+}
+.qc-chart-card__unit { font-size: var(--qc-role-caption-size); color: var(--text-tertiary); }
+.qc-chart-card__body {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 120px;
+}
+.qc-chart-card__actions { display: inline-flex; gap: var(--qc-space-1); }
+
+/* ── FilterBar ── */
+.qc-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--qc-space-3);
+  flex-wrap: wrap;
+  padding: var(--qc-space-2) var(--qc-card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-md);
+}
+.qc-filter-field { display: flex; flex-direction: column; gap: var(--qc-space-1); min-width: 120px; }
+.qc-filter-field > label { font-size: var(--qc-role-table-head-size); color: var(--text-tertiary); }
+.qc-filter-actions { display: flex; align-items: center; gap: var(--qc-space-2); margin-left: auto; }
+.qc-filter-clear { border-radius: var(--qc-radius-sm); }
+
+/* ── TaskProgress ── */
+.qc-task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qc-space-1);
+  padding: var(--qc-space-2) var(--qc-card-pad);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-md);
+  background: var(--surface-card);
+}
+.qc-task__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qc-space-2);
+  font-size: var(--qc-role-caption-size);
+  color: var(--text-secondary);
+}
+.qc-task__bar {
+  height: 6px;
+  border-radius: var(--qc-radius-sm);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.qc-task__fill {
+  height: 100%;
+  background: var(--bar-fill);
+  border-radius: var(--qc-radius-sm);
+  transition: width var(--qc-motion-slow) var(--qc-motion-ease);
+}
+.qc-task__actions { display: flex; gap: var(--qc-space-1); }
+.qc-task.is-failed { border-color: var(--state-danger-solid); }
+
+/* ── DialogShell ── */
+.qc-dialog-shell { display: flex; flex-direction: column; gap: var(--qc-space-3); }
+.qc-dialog-shell.is-sm { width: var(--qc-dialog-width-sm); }
+.qc-dialog-shell.is-md { width: var(--qc-dialog-width-md); }
+.qc-dialog-shell.is-lg { width: var(--qc-dialog-width-lg); }
+.qc-dialog-shell.is-xl { width: var(--qc-dialog-width-xl); }
+.qc-dialog-shell__foot { display: flex; justify-content: flex-end; gap: var(--qc-space-2); }
+.qc-dialog-overlay { background: var(--qc-overlay); }
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-stat, .qc-task__fill { transition: none; }
+}
+
+/* v7.29 (DS2 M1): 浮层投影与交互动效统一走令牌 */
+.el-dialog, .el-drawer, .el-popover { box-shadow: var(--qc-elev-overlay); }
+.qc-page-actions .el-button { transition: background-color var(--qc-motion-fast) var(--qc-motion-ease), border-color var(--qc-motion-fast) var(--qc-motion-ease); }
+
+/* v7.29 (DS2 M3): 指标卡行 — 内容驱动列宽, 不拉伸短文本 */
+.qc-stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 220px));
+  justify-content: start;
+  gap: var(--qc-card-gap);
+  margin-bottom: var(--qc-section-gap);
+}
+.qc-stat.is-tone-success .qc-stat__value { color: var(--state-success-text); }
+.qc-stat.is-tone-warning .qc-stat__value { color: var(--state-warning-text); }
+.qc-stat.is-tone-danger .qc-stat__value { color: var(--state-danger-text); }
+.qc-stat.is-tone-info .qc-stat__value { color: var(--state-info-text); }
+.qc-stat.is-tone-brand .qc-stat__value { color: var(--primary-text); }
+.qc-filter-bar .qc-filter-clear {
+  height: var(--qc-ctrl-h-sm);
+  padding: 0 var(--qc-space-2);
+  border: 1px solid var(--qc-border);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* v7.29 (DS2 M3): 版本前缀类去前缀后的通用别名 (研究页) */
+.qc-note { margin-top: var(--qc-space-1); font-size: var(--qc-role-caption-size); line-height: 1.5; color: var(--text-tertiary); }
+.qc-badge {
+  display: inline-block;
+  padding: 0 var(--qc-space-1);
+  font-size: var(--qc-role-caption-size);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+.qc-badge.is-up { background: var(--state-danger-tint); border-color: var(--state-danger-solid); color: var(--text-primary); }
+.qc-badge.is-down { background: var(--state-success-tint); border-color: var(--state-success-solid); color: var(--text-primary); }
+.qc-badge.is-warn { background: var(--state-warning-tint); border-color: var(--state-warning-solid); color: var(--text-primary); }
+.qc-mt12 { margin-top: var(--qc-space-3); }

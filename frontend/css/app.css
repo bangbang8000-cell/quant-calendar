@@ -61,17 +61,18 @@
   --qc-primary-700: #8f6f1f;
   --qc-primary-800: #6d5218;
 
-  /* ─── Neutral Scale (Warm Slate) ───
-     6.5.6 (A1/A2): 50/100 下拉使面层级可辨 (画布↔卡片 1.04→1.20:1); 300 加深使容器描边 2.87:1 */
+  /* ─── Neutral Scale (Cool Slate) ───
+     v7.29 (DS2 M1): 冷中性基座 — 去掉米黄味, 中性面统一为低饱和冷灰 (画布↔卡片 ≥1.18:1)。
+     品牌色只保留在强调色位, 不再染中性面。 */
   --qc-neutral-0: #ffffff;
-  --qc-neutral-50: #eceae4;
-  --qc-neutral-100: #eae8e1;
-  --qc-neutral-200: #efe9df;
-  --qc-neutral-300: #a09883;
-  --qc-neutral-400: #978e7e;
-  --qc-neutral-500: #8f8679;
-  --qc-neutral-600: #6b6358;
-  --qc-neutral-900: #1f1d1a;
+  --qc-neutral-50: #eef1f5;
+  --qc-neutral-100: #e9edf2;
+  --qc-neutral-200: #dfe4ea;
+  --qc-neutral-300: #9aa4b2;
+  --qc-neutral-400: #8e98a6;
+  --qc-neutral-500: #858f9d;
+  --qc-neutral-600: #5d6673;
+  --qc-neutral-900: #151a21;
 
   /* V6.10 (C·治理): 原 --qc-state-* / --qc-success|warning|error|info 两套并行定义已删除,
      统一为下方 --state-* 系列 (text / tint / solid / on-solid 四个变体, 唯一语义槽位)。 */
@@ -100,9 +101,9 @@
   /* V5.7.2 (UX-T1): 亮色 muted/nav-label 对比度达标 — #8f8679(3.59:1)→#7a7568(4.59:1) / #6b6358(5.91:1) */
   --qc-muted: var(--qc-neutral-100);
   /* V5.31: 原 #7a7568 在 --qc-muted(#f7f4ee) 底上仅 4.18:1 (表格头/标签大量命中) → 4.73:1 */
-  --qc-muted-foreground: #6e6a5f;
+  --qc-muted-foreground: #5f6875;
   /* V5.30 (P0-1): 页面底色改中性后卡片需可见分界线 — 200(#efe9df, 1.08:1) → 300(#ded5c6) */
-  --qc-border: #b7b2a2;   /* 7.13: 装饰线 2.1:1, 弱于控件边界 3:1 */
+  --qc-border: #b4bcc7;   /* v7.29: 冷中性容器描边 (对白卡 >=2.0:1) */
   --qc-ring: var(--qc-primary-400);
 
   /* V5.31 (语义色分层): 文字色 / 实底色 与「填充色」分离 —— 原 --primary-color(hsl 75,42%) 同时充当
@@ -124,9 +125,9 @@
   --qc-signal-hold-bg: #fff4d6;
   --qc-signal-hold-border: #b8922a;
   --qc-signal-hold-text: #6d5218;
-  --qc-signal-flat-bg: #eae8e1;
-  --qc-signal-flat-border: #b7b2a2;
-  --qc-signal-flat-text: #5b564c;
+  --qc-signal-flat-bg: #e9edf2;
+  --qc-signal-flat-border: #b4bcc7;
+  --qc-signal-flat-text: #4d5665;
 
   /* ─── Navigation Specific Tokens ─── */
   --qc-nav-bg: var(--qc-neutral-0);
@@ -140,7 +141,7 @@
   --qc-nav-item-active: var(--qc-primary-800);
   --qc-nav-item-active-bg: var(--qc-primary-100);
   --qc-nav-item-active-border: var(--qc-primary-500);
-  --qc-nav-group-label: #6b6358;
+  --qc-nav-group-label: #5d6673;
   --qc-nav-badge-bg: var(--qc-primary-100);
   --qc-nav-badge-text: var(--qc-primary-800);
   /* V6.0: 抽屉/浮层遮罩 (浅色) */
@@ -173,6 +174,50 @@
   --qc-radius-large: 12px;
   --qc-radius-xl: 16px;
   --qc-radius-full: 9999px;
+  /* v7.29 (DS2 M1): 圆角单轨命名 — 旧名保留为别名, 新代码只引用短名 */
+  --qc-radius-sm: var(--qc-radius-small);
+  --qc-radius-md: var(--qc-radius-medium);
+  --qc-radius-lg: var(--qc-radius-large);
+
+  /* ─── v7.29 (DS2 M1): 排版角色层 (L3) ───
+     页面只引用角色令牌, 禁止自组合字号/字重。 */
+  --qc-role-page-title-size: var(--qc-font-size-xl);
+  --qc-role-page-title-weight: var(--qc-font-weight-semibold);
+  --qc-role-section-title-size: var(--qc-font-size-lg);
+  --qc-role-section-title-weight: var(--qc-font-weight-semibold);
+  --qc-role-card-title-size: var(--qc-font-size-md);
+  --qc-role-card-title-weight: var(--qc-font-weight-medium);
+  --qc-role-metric-size: 26px;
+  --qc-role-metric-weight: var(--qc-font-weight-semibold);
+  --qc-role-body-size: var(--qc-font-size-base);
+  --qc-role-body-weight: var(--qc-font-weight-normal);
+  --qc-role-table-head-size: var(--qc-font-size-xs);
+  --qc-role-table-head-weight: var(--qc-font-weight-medium);
+  --qc-role-caption-size: var(--qc-font-size-xs);
+  --qc-role-caption-weight: var(--qc-font-weight-normal);
+  --qc-role-code-size: var(--qc-font-size-xs);
+  --qc-role-code-weight: var(--qc-font-weight-normal);
+
+  /* ─── v7.29 (DS2 M1): 三档密度令牌 ───
+     页面声明密度 (html[data-density] 或 .qc-density-*), 组件只读令牌。
+     默认档 = 标准 (无人为 attribute 时即为标准)。 */
+  --qc-card-pad: var(--qc-space-4);
+  --qc-card-gap: var(--qc-space-3);
+  --qc-row-height: 40px;
+  --qc-section-gap: var(--qc-space-5);
+  --qc-page-pad: var(--qc-space-4);
+
+  /* ─── v7.29 (DS2 M1): 层级三通道 — 阴影三档 + 深色内高光 ─── */
+  --qc-elev-resting: 0 1px 2px rgba(18, 24, 33, 0.06), 0 1px 3px rgba(18, 24, 33, 0.04);
+  --qc-elev-raised: 0 4px 12px rgba(18, 24, 33, 0.10);
+  --qc-elev-overlay: 0 12px 32px rgba(18, 24, 33, 0.18);
+  --qc-elev-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* ─── v7.29 (DS2 M1): 动效令牌 (120/200/320) ─── */
+  --qc-motion-fast: var(--duration-fast);
+  --qc-motion-base: var(--duration-base);
+  --qc-motion-slow: var(--duration-slow);
+  --qc-motion-ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* ─── Shadows (floating layers only, static cards use border) ─── */
   --qc-shadow-sm: 0 2px 8px rgba(31, 29, 26, 0.10);
@@ -284,8 +329,8 @@
   --border-strong: #d9dee8;
   /* V4.8.2 (D4): ECharts 网格线/轴线令牌 (dark 由 themes.css 覆盖) */
   /* V5.12.0 (FR-5.12.4.2): 图表轴/网格随暖中性族 (原 #cbd5e1/#e2e8f0 为冷灰) */
-  --chart-split: #e7e1d6;   /* 图表网格线(弱) */
-  --chart-axis:  #b9b2a6;   /* 图表轴线(中) */
+  --chart-split: #e4e8ee;   /* 图表网格线(弱) */
+  --chart-axis:  #aab3c0;   /* 图表轴线(中) */
   /* V5.5 (T-5.0.54): 图表画布背景令牌 (dark 由 themes.css 覆盖) */
   --chart-bg:     #ffffff;
   --text-on-chip:  #1f2937;
@@ -293,12 +338,12 @@
   --border-color: #d9dee8;
   --surface: #ffffff;
   --bg-code: #f6f8fa;
-  --bg-tertiary: #f2efe7;   /* V5.31: 原 #f1f5f9 为冷灰, 与暖中性族 (#f7f4ee/#fcfaf7) 混用 */
+  --bg-tertiary: #edf0f4;   /* v7.29: 冷中性第三层底 */
   /* V5.30 (P0-2): 原硬编码为 Tailwind blue-600 — AI 悬浮球渐变尾色/2 处边框
      在金色主题下渲染出蓝色异物; 改为随色相联动的品牌深档 */
   --primary-color-dark: var(--qc-primary-800);
   --text-disabled: #9ca3af;
-  --radius-2: 10px;
+  --radius-2: var(--qc-radius-md);
   --shadow-top: 0 -4px 20px rgba(0,0,0,0.1);
 
   /* V5.12.0: --lh-tight 已无引用故删除; --lh-normal/relaxed 仍在使用, 保留 */
@@ -346,7 +391,7 @@
 
   /* ─── 6.5.1 (FR-656.1): 暗色表面三档层级 — canvas < card < raised, 相邻可辨 ─── */
   /* 亮色基底 (暗色档在 themes.css [data-theme=dark-pro] 覆盖) */
-  --qc-surface-canvas: var(--qc-background, #f7f4ee);
+  --qc-surface-canvas: var(--qc-background, #eef1f5);
   --qc-surface-card: var(--qc-card, #ffffff);
   --qc-surface-raised: var(--surface-raised, #ffffff);
 
@@ -405,15 +450,15 @@
   /* ═══ V6.10 (配色专项·A): 表面角色令牌 (Layer 2, 静态兜底) ═══
      运行期由 themes.js 按色相/模式覆盖; 此处仅保证首屏与无 JS 时的可用值。
      契约: 明暗同名, 组件只允许引用角色名, 不允许再出现模式专属的硬编码面色。 */
-  --surface-canvas: hsl(45, 10%, 91%);
+  --surface-canvas: hsl(220, 8%, 91%);
   --surface-card: #ffffff;
   --surface-raised: #ffffff;
-  --surface-sunken: hsl(45, 10%, 90%);
+  --surface-sunken: hsl(220, 8%, 90%);
   --surface-input: #ffffff;
-  --surface-hover: hsl(45, 10%, 94%);
+  --surface-hover: hsl(220, 8%, 94%);
   /* V6.10 (配色专项·B): 控件边界 (输入/选择器可见边框) —— 运行期按色相求解 >=3:1 (WCAG 1.4.11),
      静态兜底为近似值; 与装饰性分隔线 (--qc-border/--border-*) 分离, 后者保持轻量。 */
-  --border-control: hsl(45, 16%, 56%);
+  --border-control: hsl(220, 12%, 56%);
 
   /* ═══ V6.10 (配色专项·A/B): 语义槽位 (4 状态 + 2 市场) ═══
      取代 --qc-state-* / --success-text 系 / --badge-* 三套并行定义:
@@ -592,20 +637,21 @@
   /* ─── Component Tokens (V6.0: 导航布局尺寸按新规范别名) ─── */
   --sidebar-width:          var(--qc-sidebar-width);
   --sidebar-collapsed-width: var(--qc-sidebar-collapsed-width);
-  --card-radius:             12px;
+  --card-radius:             var(--qc-radius-lg);
 }
 
 /* ═══ V6.10 (配色专项·A): 暗色兜底 (运行期 themes.js 会按色相覆盖) ═══
    与上方 :root 同名同结构 —— 明暗对称是硬契约, 缺键即视为缺陷 (由 tests/test_color_tokens.py 断言)。 */
 [data-theme="dark-pro"] {
-  --surface-canvas: hsl(45, 20%, 6%);
-  --surface-card: hsl(45, 18%, 15%);
-  --surface-raised: hsl(45, 18%, 22%);
-  --surface-sunken: hsl(45, 20%, 5%);
-  --surface-input: hsl(45, 18%, 9%);
-  --surface-hover: hsl(45, 18%, 19%);
-  --border-strong: hsl(45, 18%, 42%);
-  --border-control: hsl(45, 18%, 42%);
+  /* v7.29 (DS2 M1): 石墨系冷调面层 — 保留可辨彩度, 不做纯灰 */
+  --surface-canvas: hsl(220, 14%, 7%);
+  --surface-card: hsl(220, 12%, 14%);
+  --surface-raised: hsl(220, 12%, 21%);
+  --surface-sunken: hsl(220, 14%, 6%);
+  --surface-input: hsl(220, 12%, 10%);
+  --surface-hover: hsl(220, 12%, 18%);
+  --border-strong: hsl(220, 10%, 42%);
+  --border-control: hsl(220, 10%, 42%);
   --scrollbar-thumb: rgba(138, 146, 176, 0.5);
   --bg-page-rgb: 18, 17, 12;
   --qc-overlay: rgba(0, 0, 0, 0.6);
@@ -650,10 +696,45 @@
 html[data-density="compact"] {
   --qc-ctrl-h: 32px; --qc-ctrl-h-sm: 24px; --qc-ctrl-h-lg: 40px;
   --qc-icon-btn-size: 32px; --qc-hit-min: 24px;
+  /* v7.29 (DS2 M1): 紧凑档 — 数据页/表格页默认 */
+  --qc-card-pad: var(--qc-space-3);
+  --qc-card-gap: var(--qc-space-2);
+  --qc-row-height: 34px;
+  --qc-section-gap: var(--qc-space-4);
+  --qc-page-pad: var(--qc-space-3);
 }
 html[data-density="spacious"] {
   --qc-ctrl-h: 36px; --qc-ctrl-h-sm: 32px; --qc-ctrl-h-lg: 44px;
   --qc-icon-btn-size: 36px; --qc-hit-min: 36px;
+  /* v7.29 (DS2 M1): 舒展档 — 引导/空态/设置 */
+  --qc-card-pad: var(--qc-space-5);
+  --qc-card-gap: var(--qc-space-4);
+  --qc-row-height: 48px;
+  --qc-section-gap: var(--qc-space-6);
+  --qc-page-pad: var(--qc-space-6);
+}
+/* v7.29 (DS2 M1): 页面级密度声明 — 组件只读令牌, 页面只加一个类名。
+   数据页默认紧凑, 仪表盘默认标准, 引导/空态舒展。 */
+.qc-density-compact {
+  --qc-card-pad: var(--qc-space-3);
+  --qc-card-gap: var(--qc-space-2);
+  --qc-row-height: 34px;
+  --qc-section-gap: var(--qc-space-4);
+  --qc-page-pad: var(--qc-space-3);
+}
+.qc-density-standard {
+  --qc-card-pad: var(--qc-space-4);
+  --qc-card-gap: var(--qc-space-3);
+  --qc-row-height: 40px;
+  --qc-section-gap: var(--qc-space-5);
+  --qc-page-pad: var(--qc-space-4);
+}
+.qc-density-comfortable {
+  --qc-card-pad: var(--qc-space-5);
+  --qc-card-gap: var(--qc-space-4);
+  --qc-row-height: 48px;
+  --qc-section-gap: var(--qc-space-6);
+  --qc-page-pad: var(--qc-space-6);
 }
 @media (pointer: coarse) {
   /* 注意: 必须用 :root (0,1,0) — 用 html (0,0,1) 会被上方 :root 的 32px 压回去 */
@@ -951,14 +1032,14 @@ html[data-density="spacious"] {
             /* V5.29: 详情头卡浅色面板 (运行期由 themes.js 按色相覆盖); 静态兜底仅满足令牌完整性门禁 */
             --gradient-panel: linear-gradient(135deg, #dccb85 0%, #c3a83f 100%);
             --panel-fg: #2b2109;
-            --card-border: #dcd4c4;   /* V5.30: 去金色描边, 改暖中性 */
-            --text-primary: #1c1814; --text-secondary: #6b5e4a; --text-tertiary: #6d685a;
+            --card-border: #d5dae1;   /* v7.29: 冷中性描边 */
+            --text-primary: #171b21; --text-secondary: #5c6470; --text-tertiary: #626a76;
             --text-link: #7b600f;
-            --bg-page: #eae9e6; --bg-card: #fff;
-            --bg-card-header: #f6f6f3;
-            --bg-input: #fff; --bg-hover: #f1f0ee;
-            --bg-selected: rgba(184,146,42,0.08); --bg-stripe: #eae9e6;
-            --border-light: #e6e5e0; --border-base: #d0cdc3; --border-heavy: #c0bcaf;
+            --bg-page: #eef1f5; --bg-card: #fff;
+            --bg-card-header: #f4f6f9;
+            --bg-input: #fff; --bg-hover: #eef1f5;
+            --bg-selected: rgba(184,146,42,0.08); --bg-stripe: #eef1f5;
+            --border-light: #e4e8ee; --border-base: #ccd2db; --border-heavy: #bcc4cf;
             --gradient-brand: linear-gradient(135deg, hsl(45, 76%, 28.2%) 0%, hsl(45, 85%, 22.2%) 100%);
             --badge-gold-bg: #f6f6f3; --color-gold: #b8922a;
             --gold-light: #e8d5b7; --gold-bg: #eae9e6;
@@ -1423,10 +1504,11 @@ html[data-density="spacious"] {
         .card {
             background: var(--bg-card);
             /* V6.5 (PRD-6.5): 去除毛玻璃 — 背景实底, 无需 backdrop-filter */
-            border-radius: var(--qc-radius-xl);
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: var(--qc-shadow-md);  /* V4.6 (FR-4.6.5): 轻阴影, 专业感 */
+            border-radius: var(--qc-radius-lg);
+            /* v7.29 (DS2 M1): 内边距/间距/阴影改读密度与层级令牌 */
+            padding: var(--qc-card-pad);
+            margin-bottom: var(--qc-section-gap);
+            box-shadow: var(--qc-elev-resting);
         }
         .card-title {
             font-size: var(--font-role-card-title);  /* 6.5.8 (C3/C4): 18px 角色层 */
@@ -2055,49 +2137,52 @@ html[data-density="spacious"] {
         /* ===== 策略总览新样式 ===== */
         .dashboard-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
-            margin-bottom: 20px;
+            /* v7.29 (DS2 M2): 内容驱动列宽 — 不再用 1fr 把短文本拉伸到整行 */
+            grid-template-columns: repeat(auto-fit, minmax(150px, 220px));
+            justify-content: start;
+            gap: var(--qc-card-gap);
+            margin-bottom: var(--qc-section-gap);
         }
         .stat-card {
             background: var(--bg-card);
             /* V6.5 (PRD-6.5): 去除毛玻璃 — 背景实底 */
-            border-radius: var(--qc-radius-xl);
-            padding: 20px;
+            border-radius: var(--qc-radius-lg);
+            padding: var(--qc-card-pad);
             display: flex;
             align-items: center;
-            gap: 16px;
-            box-shadow: var(--qc-shadow-lg);
-            transition: all 0.2s ease;
+            gap: var(--qc-card-gap);
+            box-shadow: var(--qc-elev-resting);
+            transition: box-shadow var(--qc-motion-base) var(--qc-motion-ease);
         }
         .stat-card:hover {
-            transform: translateY(-2px);
-            box-shadow: var(--qc-shadow-lg);
+            box-shadow: var(--qc-elev-raised);
         }
         .stat-icon {
-            width: 52px;
-            height: 52px;
-            border-radius: var(--qc-radius-xl);
+            width: 34px;
+            height: 34px;
+            border-radius: var(--qc-radius-md);
             background: var(--brand-soft-bg);   /* V6.11: 深底白字 -> 浅底彩字 (同类深底统一收敛) */
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: var(--qc-font-size-xl);
+            font-size: var(--qc-font-size-md);
             flex-shrink: 0;
         }
         .stat-content {
             flex: 1;
+            min-width: 0;
         }
         .stat-value {
-            font-size: var(--font-2xl);
-            font-weight: var(--font-bold);
+            font-size: var(--qc-role-metric-size);
+            font-weight: var(--qc-role-metric-weight);
             color: var(--text-primary);
-            line-height: 1.2;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
         }
         .stat-label {
-            font-size: var(--qc-font-size-base);
+            font-size: var(--qc-role-caption-size);
             color: var(--text-secondary);
-            margin-top: 4px;
+            margin-top: 2px;
         }
 
         /* 数据概览 */
@@ -5813,13 +5898,13 @@ text {
 .a11y-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* V5.6 T-5.0.64: 信息密度 compact — 收紧卡片间距/字号 (data-density 由 preferences.applyDensity 设置) */
-[data-density="compact"] .card { padding: 12px 16px; }
+[data-density="compact"] .card { padding: var(--qc-card-pad); }
 [data-density="compact"] .card-title { margin-bottom: 8px; }
 [data-density="compact"] .today-highlight-item { gap: 8px; font-size: var(--qc-font-size-xs); }
 [data-density="compact"] .stat-label { font-size: var(--qc-font-size-xs); }
 [data-density="compact"] .onboarding-card { padding: 16px 20px; }
 /* V5.3.0 (T-5.3.2.4): 信息密度 spacious — 放宽卡片间距 (宽松档) */
-[data-density="spacious"] .card { padding: 24px 28px; }
+[data-density="spacious"] .card { padding: var(--qc-card-pad); }
 [data-density="spacious"] .card-title { margin-bottom: 16px; }
 [data-density="spacious"] .stat-label { font-size: var(--qc-font-size-base); }
 [data-density="spacious"] .today-highlight-item { gap: 16px; font-size: var(--qc-font-size-base); }
@@ -5967,26 +6052,30 @@ text {
 
 /* ─── Stat Card ─── */
 .stat-card {
-  text-align: center;
-  padding: var(--qc-space-5) var(--qc-space-4);
+  /* v7.29 (DS2 M1): 信息型布局 — 左对齐、密度内边距, 不再居中留白 */
+  text-align: left;
+  padding: var(--qc-card-pad);
 }
 .stat-card .stat-icon {
-  margin: 0 auto var(--qc-space-3) auto;
+  margin: 0;
+  flex-shrink: 0;
 }
 .stat-card .stat-value {
-  font-size: var(--font-2xl);
-  font-weight: var(--font-bold);
+  font-size: var(--qc-role-metric-size);
+  font-weight: var(--qc-role-metric-weight);
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
 .stat-card .stat-label {
-  font-size: var(--qc-font-size-xs);
+  font-size: var(--qc-role-caption-size);
   color: var(--text-tertiary);
-  margin-top: var(--qc-space-1);
+  margin-top: 2px;
 }
 .stat-card .stat-sub {
-  font-size: var(--qc-font-size-xs);
+  font-size: var(--qc-role-caption-size);
   color: var(--text-tertiary);
-  margin-top: var(--qc-space-1);
+  margin-top: 2px;
 }
 
 /* ─── Table Container ─── */
@@ -7880,7 +7969,13 @@ body.qc-split-resizing * {
 /* D1: 既有 .card 收敛到 DS-6.0 克制视觉 — 边框优先 + 轻阴影 (与 .qc-card 同源, 4 大高频页即得统一) */
 .card {
   border: 1px solid var(--qc-border);
-  box-shadow: var(--qc-shadow-sm);
+  box-shadow: var(--qc-elev-resting);
+}
+/* v7.29 (DS2 M1): 层级三通道 — 深色用内高光 + 明度差, 不靠描边单独承担 */
+[data-theme="dark-pro"] .card,
+[data-theme="dark-pro"] .qc-card,
+[data-theme="dark-pro"] .stat-card {
+  box-shadow: var(--qc-elev-inset), var(--qc-elev-resting);
 }
 
 /* KPI 数据卡 */
@@ -8258,23 +8353,24 @@ body.qc-split-resizing * {
 .dashboard-grid .stat-card {
   background: var(--qc-card);
   border: 1px solid var(--qc-border);
-  border-radius: var(--qc-radius-large);
-  padding: var(--qc-space-4);
-  box-shadow: var(--qc-shadow-sm);
-  transition: box-shadow var(--duration-base), border-color var(--duration-base);
+  border-radius: var(--qc-radius-lg);
+  padding: var(--qc-card-pad);
+  gap: var(--qc-card-gap);
+  box-shadow: var(--qc-elev-resting);
+  transition: box-shadow var(--qc-motion-base) var(--qc-motion-ease);
 }
-.dashboard-grid .stat-card:hover { box-shadow: var(--qc-shadow-md); border-color: var(--qc-neutral-300); }
+.dashboard-grid .stat-card:hover { box-shadow: var(--qc-elev-raised); border-color: var(--qc-neutral-300); }
 .dashboard-grid .stat-value {
-  font-size: var(--qc-font-size-2xl); /* 6.2.1 (F2): 32px KPI 档 */
-  font-weight: var(--qc-font-weight-bold);
+  font-size: var(--qc-role-metric-size);
+  font-weight: var(--qc-role-metric-weight);
   color: var(--qc-foreground);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 .dashboard-grid .stat-label {
-  font-size: var(--qc-font-size-sm);
+  font-size: var(--qc-role-caption-size);
   color: var(--qc-muted-foreground);
-  margin-top: var(--qc-space-1);
+  margin-top: 2px;
 }
 .dashboard-grid .stat-trend { font-size: var(--qc-font-size-sm); font-weight: var(--qc-font-weight-medium); font-variant-numeric: tabular-nums; }
 /* 保留各状态左边界语义色 (components.css 后加载会覆盖 border 简写, 需重挂) */
@@ -9314,6 +9410,265 @@ body.qc-split-resizing * {
     --qc-drawer-top: 64px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   v7.29 (DS2 M2): 组件契约层 — PageShell / StatCard / DataTable /
+   ChartCard / FilterBar / TaskProgress / DialogShell
+   规则: 只读令牌, 不写死颜色/间距; 页面只加类名, 不自造样式。
+   ═══════════════════════════════════════════════════════════════════ */
+.qc-page-shell {
+  padding: var(--qc-page-pad);
+  display: flex;
+  flex-direction: column;
+  gap: var(--qc-section-gap);
+}
+.qc-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--qc-card-gap);
+  flex-wrap: wrap;
+}
+.qc-page-title {
+  margin: 0;
+  font-size: var(--qc-role-page-title-size);
+  font-weight: var(--qc-role-page-title-weight);
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+.qc-page-subtitle {
+  margin: var(--qc-space-1) 0 0;
+  font-size: var(--qc-role-body-size);
+  font-weight: var(--qc-role-body-weight);
+  color: var(--text-tertiary);
+}
+.qc-page-actions { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; }
+.qc-page-body {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--qc-card-gap);
+}
+.qc-page-body > * { grid-column: span 12; min-width: 0; }
+
+/* ── StatCard ── */
+.qc-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--qc-card-gap);
+  padding: var(--qc-card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-lg);
+  box-shadow: var(--qc-elev-resting);
+  transition: box-shadow var(--qc-motion-base) var(--qc-motion-ease);
+  min-width: 0;
+}
+.qc-stat:hover { box-shadow: var(--qc-elev-raised); }
+.qc-stat__icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--qc-radius-md);
+  background: var(--brand-soft-bg);
+  color: var(--brand-soft-text);
+}
+.qc-stat__content { min-width: 0; display: flex; flex-direction: column; gap: 0; }
+.qc-stat__label {
+  font-size: var(--qc-role-caption-size);
+  font-weight: var(--qc-role-caption-weight);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qc-stat__value {
+  font-size: var(--qc-role-metric-size);
+  font-weight: var(--qc-role-metric-weight);
+  color: var(--text-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.qc-stat__delta { font-size: var(--qc-role-caption-size); font-variant-numeric: tabular-nums; }
+.qc-stat__delta.is-up { color: var(--market-up-text); }
+.qc-stat__delta.is-down { color: var(--market-down-text); }
+.qc-stat__delta.is-flat { color: var(--text-tertiary); }
+.qc-stat__code { font-size: var(--qc-role-code-size); font-weight: var(--qc-role-code-weight); font-family: var(--qc-font-mono); }
+/* 紧凑指标卡: 无图标、单行(值 + 标签同排), 两行内容高度 <= 96px */
+.qc-stat.is-compact { padding: var(--qc-space-2) var(--qc-space-3); gap: var(--qc-space-2); }
+.qc-stat.is-compact .qc-stat__value { font-size: var(--qc-font-size-lg); }
+.qc-stat.is-compact .qc-stat__content { flex-direction: row; align-items: baseline; gap: var(--qc-space-2); }
+.qc-stat.is-hero .qc-stat__value { font-size: var(--qc-font-size-2xl); }
+
+/* ── DataTable (el-table 契约外壳) ── */
+.qc-table-wrap {
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--qc-elev-resting);
+  overflow: hidden;
+}
+.qc-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qc-space-2);
+  padding: var(--qc-space-2) var(--qc-card-pad);
+  border-bottom: 1px solid var(--border-light);
+}
+.qc-table-head {
+  display: flex;
+  align-items: center;
+  gap: var(--qc-space-2);
+  flex-wrap: wrap;
+}
+.qc-table__title {
+  font-size: var(--qc-role-card-title-size);
+  font-weight: var(--qc-role-card-title-weight);
+  color: var(--text-primary);
+}
+.qc-table-wrap .el-table th.el-table__cell {
+  font-size: var(--qc-role-table-head-size);
+  font-weight: var(--qc-role-table-head-weight);
+  color: var(--qc-muted-foreground);
+  height: calc(var(--qc-row-height) - 4px);
+}
+.qc-table-wrap .el-table td.el-table__cell { height: var(--qc-row-height); padding: 0; }
+.qc-table-wrap .el-table .cell { line-height: 1.4; }
+.qc-table-pager { display: flex; justify-content: flex-end; padding: var(--qc-space-2) var(--qc-card-pad); }
+
+/* ── ChartCard ── */
+.qc-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qc-space-2);
+  padding: var(--qc-card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-lg);
+  box-shadow: var(--qc-elev-resting);
+  min-width: 0;
+}
+.qc-chart-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--qc-space-2); }
+.qc-chart-card__title {
+  font-size: var(--qc-role-section-title-size);
+  font-weight: var(--qc-role-section-title-weight);
+  color: var(--text-primary);
+}
+.qc-chart-card__unit { font-size: var(--qc-role-caption-size); color: var(--text-tertiary); }
+.qc-chart-card__body {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 120px;
+}
+.qc-chart-card__actions { display: inline-flex; gap: var(--qc-space-1); }
+
+/* ── FilterBar ── */
+.qc-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--qc-space-3);
+  flex-wrap: wrap;
+  padding: var(--qc-space-2) var(--qc-card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-md);
+}
+.qc-filter-field { display: flex; flex-direction: column; gap: var(--qc-space-1); min-width: 120px; }
+.qc-filter-field > label { font-size: var(--qc-role-table-head-size); color: var(--text-tertiary); }
+.qc-filter-actions { display: flex; align-items: center; gap: var(--qc-space-2); margin-left: auto; }
+.qc-filter-clear { border-radius: var(--qc-radius-sm); }
+
+/* ── TaskProgress ── */
+.qc-task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qc-space-1);
+  padding: var(--qc-space-2) var(--qc-card-pad);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-md);
+  background: var(--surface-card);
+}
+.qc-task__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qc-space-2);
+  font-size: var(--qc-role-caption-size);
+  color: var(--text-secondary);
+}
+.qc-task__bar {
+  height: 6px;
+  border-radius: var(--qc-radius-sm);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.qc-task__fill {
+  height: 100%;
+  background: var(--bar-fill);
+  border-radius: var(--qc-radius-sm);
+  transition: width var(--qc-motion-slow) var(--qc-motion-ease);
+}
+.qc-task__actions { display: flex; gap: var(--qc-space-1); }
+.qc-task.is-failed { border-color: var(--state-danger-solid); }
+
+/* ── DialogShell ── */
+.qc-dialog-shell { display: flex; flex-direction: column; gap: var(--qc-space-3); }
+.qc-dialog-shell.is-sm { width: var(--qc-dialog-width-sm); }
+.qc-dialog-shell.is-md { width: var(--qc-dialog-width-md); }
+.qc-dialog-shell.is-lg { width: var(--qc-dialog-width-lg); }
+.qc-dialog-shell.is-xl { width: var(--qc-dialog-width-xl); }
+.qc-dialog-shell__foot { display: flex; justify-content: flex-end; gap: var(--qc-space-2); }
+.qc-dialog-overlay { background: var(--qc-overlay); }
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-stat, .qc-task__fill { transition: none; }
+}
+
+/* v7.29 (DS2 M1): 浮层投影与交互动效统一走令牌 */
+.el-dialog, .el-drawer, .el-popover { box-shadow: var(--qc-elev-overlay); }
+.qc-page-actions .el-button { transition: background-color var(--qc-motion-fast) var(--qc-motion-ease), border-color var(--qc-motion-fast) var(--qc-motion-ease); }
+
+/* v7.29 (DS2 M3): 指标卡行 — 内容驱动列宽, 不拉伸短文本 */
+.qc-stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 220px));
+  justify-content: start;
+  gap: var(--qc-card-gap);
+  margin-bottom: var(--qc-section-gap);
+}
+.qc-stat.is-tone-success .qc-stat__value { color: var(--state-success-text); }
+.qc-stat.is-tone-warning .qc-stat__value { color: var(--state-warning-text); }
+.qc-stat.is-tone-danger .qc-stat__value { color: var(--state-danger-text); }
+.qc-stat.is-tone-info .qc-stat__value { color: var(--state-info-text); }
+.qc-stat.is-tone-brand .qc-stat__value { color: var(--primary-text); }
+.qc-filter-bar .qc-filter-clear {
+  height: var(--qc-ctrl-h-sm);
+  padding: 0 var(--qc-space-2);
+  border: 1px solid var(--qc-border);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* v7.29 (DS2 M3): 版本前缀类去前缀后的通用别名 (研究页) */
+.qc-note { margin-top: var(--qc-space-1); font-size: var(--qc-role-caption-size); line-height: 1.5; color: var(--text-tertiary); }
+.qc-badge {
+  display: inline-block;
+  padding: 0 var(--qc-space-1);
+  font-size: var(--qc-role-caption-size);
+  border: 1px solid var(--qc-border);
+  border-radius: var(--qc-radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+.qc-badge.is-up { background: var(--state-danger-tint); border-color: var(--state-danger-solid); color: var(--text-primary); }
+.qc-badge.is-down { background: var(--state-success-tint); border-color: var(--state-success-solid); color: var(--text-primary); }
+.qc-badge.is-warn { background: var(--state-warning-tint); border-color: var(--state-warning-solid); color: var(--text-primary); }
+.qc-mt12 { margin-top: var(--qc-space-3); }
 
 /* ===== nav.css ===== */
 /* ===== nav.css V6.0 ===== */

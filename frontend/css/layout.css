@@ -44,26 +44,30 @@
 
 /* ─── Stat Card ─── */
 .stat-card {
-  text-align: center;
-  padding: var(--qc-space-5) var(--qc-space-4);
+  /* v7.29 (DS2 M1): 信息型布局 — 左对齐、密度内边距, 不再居中留白 */
+  text-align: left;
+  padding: var(--qc-card-pad);
 }
 .stat-card .stat-icon {
-  margin: 0 auto var(--qc-space-3) auto;
+  margin: 0;
+  flex-shrink: 0;
 }
 .stat-card .stat-value {
-  font-size: var(--font-2xl);
-  font-weight: var(--font-bold);
+  font-size: var(--qc-role-metric-size);
+  font-weight: var(--qc-role-metric-weight);
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
 .stat-card .stat-label {
-  font-size: var(--qc-font-size-xs);
+  font-size: var(--qc-role-caption-size);
   color: var(--text-tertiary);
-  margin-top: var(--qc-space-1);
+  margin-top: 2px;
 }
 .stat-card .stat-sub {
-  font-size: var(--qc-font-size-xs);
+  font-size: var(--qc-role-caption-size);
   color: var(--text-tertiary);
-  margin-top: var(--qc-space-1);
+  margin-top: 2px;
 }
 
 /* ─── Table Container ─── */

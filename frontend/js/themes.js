@@ -94,67 +94,68 @@
   // 语义色底 (--badge-success/info/warning-bg) 不参与联动 —— 它们承载语义, 与色相无关。
   function _neutralRamp(hue, mode) {
     var out = {};
+    // v7.29 (DS2 M1): 冷中性基座 — 中性面按品牌色相取极低饱和 (≤6%),
+    // 视觉上呈中性灰而非米黄/彩灰; 品牌色只出现在强调位。
     if (mode === 'light') {
       // 6.5.6 (A1): 画布/凹陷面下拉, 使相邻表面亮度比 >= 1.18 (原 1.04:1 面层级不可辨)
-      out['--qc-neutral-50']  = hsl(hue, 10, 91);
-      out['--qc-neutral-100'] = hsl(hue, 10, 90);
-      out['--qc-neutral-200'] = hsl(hue, 14, 90);
-      out['--qc-neutral-300'] = hsl(hue, 12, 83);
-      out['--qc-neutral-400'] = hsl(hue, 10, 68);
-      out['--qc-neutral-500'] = hsl(hue, 10, 53);
-      out['--qc-neutral-600'] = hsl(hue, 10, 40);
-      out['--qc-neutral-700'] = hsl(hue, 10, 30);
-      out['--qc-neutral-800'] = hsl(hue, 10, 20);
-      out['--qc-neutral-900'] = hsl(hue, 10, 12);
-      out['--qc-background'] = hsl(hue, 10, 91);
-      out['--qc-muted'] = hsl(hue, 10, 90);
+      out['--qc-neutral-50']  = hsl(hue, 5, 91);
+      out['--qc-neutral-100'] = hsl(hue, 5, 90);
+      out['--qc-neutral-200'] = hsl(hue, 6, 90);
+      out['--qc-neutral-300'] = hsl(hue, 6, 83);
+      out['--qc-neutral-400'] = hsl(hue, 5, 68);
+      out['--qc-neutral-500'] = hsl(hue, 5, 53);
+      out['--qc-neutral-600'] = hsl(hue, 5, 40);
+      out['--qc-neutral-700'] = hsl(hue, 4, 30);
+      out['--qc-neutral-800'] = hsl(hue, 4, 20);
+      out['--qc-neutral-900'] = hsl(hue, 4, 12);
+      out['--qc-background'] = hsl(hue, 5, 91);
+      out['--qc-muted'] = hsl(hue, 5, 90);
       // 6.5.6 (A2): 容器描边按色相求解至 >=2.85:1 (对卡片白); 取满足目标的最深(最轻)明度
-      out['--qc-border'] = _borderL(hue, 13, _gradFgWhite, 2.12, 'max');
-      out['--chart-axis'] = hsl(hue, 12, 55);
-      out['--chart-split'] = hsl(hue, 10, 88);
-      out['--qc-foreground'] = hsl(hue, 10, 12);
-      out['--qc-muted-foreground'] = hsl(hue, 9, 37);
-      out['--qc-nav-item-default'] = hsl(hue, 9, 38);
-      out['--qc-nav-item-hover'] = hsl(hue, 10, 12);
-      out['--qc-nav-group-label'] = hsl(hue, 9, 40);
+      out['--qc-border'] = _borderL(hue, 8, _gradFgWhite, 2.12, 'max');
+      out['--chart-axis'] = hsl(hue, 8, 55);
+      out['--chart-split'] = hsl(hue, 6, 88);
+      out['--qc-foreground'] = hsl(hue, 5, 12);
+      out['--qc-muted-foreground'] = hsl(hue, 5, 37);
+      out['--qc-nav-item-default'] = hsl(hue, 5, 38);
+      out['--qc-nav-item-hover'] = hsl(hue, 5, 12);
+      out['--qc-nav-group-label'] = hsl(hue, 5, 40);
       out['--qc-nav-bg'] = '#ffffff';
-      out['--bg-page'] = hsl(hue, 10, 91);
-      out['--bg-stripe'] = hsl(hue, 10, 91);
-      out['--bg-card-header'] = hsl(hue, 14, 96);
-      out['--card-gradient-header'] = 'linear-gradient(135deg, ' + hsl(hue, 14, 96) + ' 0%, #ffffff 100%)';
-      out['--bg-hover'] = hsl(hue, 10, 94);
-      out['--bg-tertiary'] = hsl(hue, 10, 93);
-      out['--badge-gold-bg'] = hsl(hue, 14, 96);
-      out['--gold-bg'] = hsl(hue, 10, 91);
-      out['--border-light'] = hsl(hue, 12, 89);
-      out['--border-base'] = hsl(hue, 12, 79);
-      out['--border-color'] = hsl(hue, 10, 88);
-      out['--text-primary'] = hsl(hue, 12, 12);
-      out['--text-secondary'] = hsl(hue, 12, 31);
-      out['--text-tertiary'] = hsl(hue, 10, 39);
-      out['--text-disabled'] = hsl(hue, 9, _gradL(hue, 9, _rgbTuple(hue, 16, 91), 25, 70, true, 3.2));
+      out['--bg-page'] = hsl(hue, 5, 91);
+      out['--bg-stripe'] = hsl(hue, 5, 91);
+      out['--bg-card-header'] = hsl(hue, 6, 96);
+      out['--card-gradient-header'] = 'linear-gradient(135deg, ' + hsl(hue, 6, 96) + ' 0%, #ffffff 100%)';
+      out['--bg-hover'] = hsl(hue, 6, 94);
+      out['--bg-tertiary'] = hsl(hue, 6, 93);
+      out['--badge-gold-bg'] = hsl(hue, 6, 96);
+      out['--gold-bg'] = hsl(hue, 5, 91);
+      out['--border-light'] = hsl(hue, 6, 89);
+      out['--border-base'] = hsl(hue, 8, 79);
+      out['--border-color'] = hsl(hue, 6, 88);
+      out['--text-primary'] = hsl(hue, 5, 12);
+      out['--text-secondary'] = hsl(hue, 6, 31);
+      out['--text-tertiary'] = hsl(hue, 6, 39);
+      out['--text-disabled'] = hsl(hue, 5, _gradL(hue, 5, _rgbTuple(hue, 8, 91), 25, 70, true, 3.2));
       // 与暗色分支保持键集一致 (applyTheme 只覆盖不清理, 缺键会导致跨模式残留)
       out['--qc-card'] = '#ffffff';
       out['--qc-popover'] = '#ffffff';
-      out['--qc-nav-border'] = hsl(hue, 10, 72);
-      out['--qc-nav-item-hover-bg'] = hsl(hue, 10, 95);
-      out['--qc-overlay'] = 'rgba(31, 29, 26, 0.5)';
+      out['--qc-nav-border'] = hsl(hue, 6, 72);
+      out['--qc-nav-item-hover-bg'] = hsl(hue, 5, 95);
+      out['--qc-overlay'] = 'rgba(18, 24, 33, 0.5)';
       out['--bg-card'] = '#ffffff';
       out['--surface'] = '#ffffff';
-      out['--border-heavy'] = hsl(hue, 12, 72);
+      out['--border-heavy'] = hsl(hue, 8, 72);
       // V6.10 (配色专项·A): 表面角色令牌 — 明暗同名契约, 消除「CSS 硬编码面 vs 运行期生成面」双面族
-      out['--surface-canvas'] = hsl(hue, 10, 91);
+      out['--surface-canvas'] = hsl(hue, 5, 91);
       out['--surface-card'] = '#ffffff';
       out['--surface-raised'] = '#ffffff';
-      out['--surface-sunken'] = hsl(hue, 10, 90);
+      out['--surface-sunken'] = hsl(hue, 5, 90);
       out['--surface-input'] = '#ffffff';
-      out['--surface-hover'] = hsl(hue, 10, 94);
-      out['--border-strong'] = hsl(hue, 12, 72);
-      out['--scrollbar-thumb'] = 'rgba(' + hslToRgb(hue, 10, 72) + ', 0.5)';
-      out['--bg-page-rgb'] = hslToRgb(hue, 10, 91);
+      out['--surface-hover'] = hsl(hue, 6, 94);
+      out['--border-strong'] = hsl(hue, 8, 72);
+      out['--scrollbar-thumb'] = 'rgba(' + hslToRgb(hue, 8, 72) + ', 0.5)';
+      out['--bg-page-rgb'] = hslToRgb(hue, 5, 91);
     } else {
-      // 暗色: 色相联动「极低饱和暖中性」基调 (6.5.6 Gate0-D1a: 取代原固定海军蓝 #0b1220/#101a2e;
-      //   原方案在运行期从未生效, 实测 hue45 产出暖黑 #161512)
+      // 暗色: 石墨系染色面层 — 低明度 + 可辨彩度 (不做纯灰)
       out['--qc-background'] = hsl(hue, 20, 6);
       out['--qc-card'] = hsl(hue, 18, 15);
       out['--qc-popover'] = hsl(hue, 18, 15);
@@ -177,8 +178,7 @@
       out['--border-heavy'] = hsl(hue, 18, 38);
       out['--border-color'] = hsl(hue, 18, 22);
       out['--surface'] = hsl(hue, 18, 15);
-      // V6.10 (配色专项·A): 表面角色令牌 — 统一到色相联动暖中性族, 替代海军蓝硬编码面
-      //   (#0b1220/#101a2e/#16233b/#0d1526/#3a4a6a 等运行时未被覆盖的残留面)
+      // V6.10 (配色专项·A): 表面角色令牌 — 统一到色相联动染色面层
       out['--surface-canvas'] = hsl(hue, 20, 6);
       out['--surface-card'] = hsl(hue, 18, 15);
       out['--surface-raised'] = hsl(hue, 18, 22);
@@ -187,19 +187,17 @@
       out['--surface-hover'] = hsl(hue, 18, 19);
       out['--border-strong'] = hsl(hue, 18, 42);
       // 6.5.6 (A3): 曾回落到 themes.css 海军蓝硬编码的 4 个令牌, 改为运行期提供
-      //   --card-border(#1a2a44 1.16:1) / --bg-code(#0f172a 1.07:1) / --text-disabled(#64748b 冷灰)
       out['--card-border'] = out['--qc-border'];
       out['--bg-code'] = hsl(hue, 20, 5);
-      out['--text-disabled'] = hsl(hue, 9, 58);
-      out['--qc-muted-foreground'] = hsl(hue, 8, 66);
-      // 6.5.6 (A3): 暗色文字原为 CSS 冷蓝灰 (#e6f1ff/#a0aec8/#8b9bb5), 压在暖底上发蓝;
-      //   改为色相联动暖中性并保持三级明度序 (primary > secondary > tertiary)
-      out['--qc-foreground'] = hsl(hue, 8, 93);
-      out['--text-primary'] = hsl(hue, 8, 93);
-      out['--text-secondary'] = hsl(hue, 8, 76);
-      out['--text-tertiary'] = hsl(hue, 8, 66);
-      out['--scrollbar-thumb'] = 'rgba(' + hslToRgb(hue, 18, 52) + ', 0.5)';
-      out['--bg-page-rgb'] = hslToRgb(hue, 20, 6);
+      out['--text-disabled'] = hsl(hue, 6, 58);
+      out['--qc-muted-foreground'] = hsl(hue, 6, 66);
+      // 6.5.6 (A3): 暗色文字保持三级明度序 (primary > secondary > tertiary)
+      out['--qc-foreground'] = hsl(hue, 5, 93);
+      out['--text-primary'] = hsl(hue, 5, 93);
+      out['--text-secondary'] = hsl(hue, 6, 76);
+      out['--text-tertiary'] = hsl(hue, 6, 66);
+      out['--scrollbar-thumb'] = 'rgba(' + hslToRgb(hue, 10, 52) + ', 0.5)';
+      out['--bg-page-rgb'] = hslToRgb(hue, 12, 7);
       out['--qc-overlay'] = 'rgba(0, 0, 0, 0.6)';
     }
     return out;

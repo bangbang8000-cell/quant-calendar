@@ -233,14 +233,14 @@
             /* V5.29: 详情头卡浅色面板 (运行期由 themes.js 按色相覆盖); 静态兜底仅满足令牌完整性门禁 */
             --gradient-panel: linear-gradient(135deg, #dccb85 0%, #c3a83f 100%);
             --panel-fg: #2b2109;
-            --card-border: #dcd4c4;   /* V5.30: 去金色描边, 改暖中性 */
-            --text-primary: #1c1814; --text-secondary: #6b5e4a; --text-tertiary: #6d685a;
+            --card-border: #d5dae1;   /* v7.29: 冷中性描边 */
+            --text-primary: #171b21; --text-secondary: #5c6470; --text-tertiary: #626a76;
             --text-link: #7b600f;
-            --bg-page: #eae9e6; --bg-card: #fff;
-            --bg-card-header: #f6f6f3;
-            --bg-input: #fff; --bg-hover: #f1f0ee;
-            --bg-selected: rgba(184,146,42,0.08); --bg-stripe: #eae9e6;
-            --border-light: #e6e5e0; --border-base: #d0cdc3; --border-heavy: #c0bcaf;
+            --bg-page: #eef1f5; --bg-card: #fff;
+            --bg-card-header: #f4f6f9;
+            --bg-input: #fff; --bg-hover: #eef1f5;
+            --bg-selected: rgba(184,146,42,0.08); --bg-stripe: #eef1f5;
+            --border-light: #e4e8ee; --border-base: #ccd2db; --border-heavy: #bcc4cf;
             --gradient-brand: linear-gradient(135deg, hsl(45, 76%, 28.2%) 0%, hsl(45, 85%, 22.2%) 100%);
             --badge-gold-bg: #f6f6f3; --color-gold: #b8922a;
             --gold-light: #e8d5b7; --gold-bg: #eae9e6;
@@ -705,10 +705,11 @@
         .card {
             background: var(--bg-card);
             /* V6.5 (PRD-6.5): 去除毛玻璃 — 背景实底, 无需 backdrop-filter */
-            border-radius: var(--qc-radius-xl);
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: var(--qc-shadow-md);  /* V4.6 (FR-4.6.5): 轻阴影, 专业感 */
+            border-radius: var(--qc-radius-lg);
+            /* v7.29 (DS2 M1): 内边距/间距/阴影改读密度与层级令牌 */
+            padding: var(--qc-card-pad);
+            margin-bottom: var(--qc-section-gap);
+            box-shadow: var(--qc-elev-resting);
         }
         .card-title {
             font-size: var(--font-role-card-title);  /* 6.5.8 (C3/C4): 18px 角色层 */
