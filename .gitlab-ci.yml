@@ -126,6 +126,13 @@ gate:calendar-container:
   script:
     - bash scripts/gitlab/gate-calendar-container.sh
 
+# v7.29 (DS2 M4): 设计系统 2.0 门禁 — 预算 / 组件契约 / 文档同步
+gate:ui-system:
+  stage: gate
+  needs: [bootstrap]
+  script:
+    - bash scripts/ci/gate-ui-system.sh
+
 gate:version:
   stage: gate
   needs: [bootstrap]

@@ -39,6 +39,18 @@ jobs:
       - name: "版本纪律门禁 (tag v* ↔ APP_VERSION 一致, FR-4.5.5) + 版本治理 (T-6.1.0.1)"
         run: bash scripts/ci/gate-version.sh "${GITHUB_REF_NAME:-}"
 
+  # v7.29 (DS2 M4): 设计系统 2.0 门禁 —— 预算 / 组件契约 / 文档同步
+  ui-system-gate:
+    runs-on: ubuntu-latest
+    needs: layer1-lint-contract
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: "设计系统门禁 — scripts/ci/gate-ui-system.sh"
+        run: bash scripts/ci/gate-ui-system.sh
+
   # 代码安全 (v7.23): SAST / 密钥泄露阻塞，依赖 CVE 首版仅报告。
   # 放在单测之前：静态问题几十秒即可定位，不必等 8 分钟全量 pytest。
   security:

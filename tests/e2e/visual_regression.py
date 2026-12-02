@@ -552,6 +552,39 @@ SCENARIOS = [
         'expect': {'page': 'system', 'tab': 'config', 'title': '系统配置 - '},
         'ready': '.card',
     },
+    # v7.29 (DS2 M0/T-1-5): 视觉回归扩面 — 6 页 × 明暗中的暗色侧
+    {
+        'key': 'calendar_dark', 'label': '量化日历(日视图·暗色)',
+        'prepare': lambda p: _open_page(p, 'calendar', 'calendar'),
+        'expect': {'page': 'calendar', 'tab': 'calendar', 'title': '日历视图 - ', 'theme': 'dark-pro'},
+        'ready': '[data-cal-root]',
+    },
+    {
+        'key': 'research_dark', 'label': '策略研究(研究概览·暗色)',
+        'prepare': lambda p: _open_page(p, 'research', 'research-overview'),
+        'expect': {'page': 'research', 'tab': 'research-overview', 'title': '研究总览 - ', 'theme': 'dark-pro'},
+        'ready': '.card',
+        'optional': True,
+        'skip_reason': '一级菜单「策略研究」被分组可见性配置隐藏',
+    },
+    {
+        'key': 'ai_overview_dark', 'label': '智能评估(概览·暗色)',
+        'prepare': lambda p: _open_page(p, 'ai', 'overview'),
+        'expect': {'page': 'ai', 'tab': 'overview', 'title': '概览 - ', 'theme': 'dark-pro'},
+        'ready': '.card',
+    },
+    {
+        'key': 'ops_status_dark', 'label': '系统状态(暗色)',
+        'prepare': lambda p: _open_page(p, 'ops', 'status'),
+        'expect': {'page': 'ops', 'tab': 'status', 'title': '系统状态 - ', 'theme': 'dark-pro'},
+        'ready': '.card',
+    },
+    {
+        'key': 'system_config_dark', 'label': '系统配置(暗色)',
+        'prepare': lambda p: _open_page(p, 'system', 'config'),
+        'expect': {'page': 'system', 'tab': 'config', 'title': '系统配置 - ', 'theme': 'dark-pro'},
+        'ready': '.card',
+    },
 ]
 
 

@@ -1,0 +1,25 @@
+{
+  "_comment": "v7.29 设计系统 2.0 门禁预算 — 只减不增。新增文件需先在此登记 0 上限。",
+  "important": {
+    "total": 275,
+    "byFile": {
+      "css/themes-components.css": 124,
+      "css/themes.css": 47,
+      "css/themes-features.css": 43,
+      "css/layout.css": 27,
+      "css/components.css": 18,
+      "css/themes-market.css": 5,
+      "css/animations.css": 4,
+      "css/header.css": 3,
+      "css/themes-pages.css": 2,
+      "css/nav.css": 1,
+      "css/tokens.css": 1
+    }
+  },
+  "classes": {
+    "versionPrefixed": 54
+  },
+  "spacing": {
+    "barePxInSpacing": 1191
+  }
+}
