@@ -96,15 +96,26 @@ class TestBacktestHistory:
         assert not jf.exists()  # 不再写 json
 
     def test_legacy_json_fallback(self, tmp_path, monkeypatch):
-        """FR-6: experiments 为空时回退读旧 json, 条目带 legacy 标记"""
+        """FR-6: experiments 为空时回退读旧 json, 条目带 legacy 标记
+
+        7.27.0-fix: 原用硬编码 ts(2026-11-01/02) + days=30 —— 时间炸弹:
+        get_backtest_history 的 cutoff = 今天零点 - days, 一旦跨过 2026-12-02,
+        11-01 那条就落到窗口外 → len(hist) 由 2 变 1, 用例在**没有任何代码改动**下变红
+        (2026-12-02 晚实测复现, 未改动的 ops 基线同样红)。改为相对今天生成 ts。
+        """
         import json as _json
+        from datetime import datetime, timedelta
+
         import backtest as bt_mod
         import backtest_history_store as bhs_mod
         self._fake_store(monkeypatch)  # 空 store
+        now = datetime.now()
+        ts1 = (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
+        ts2 = (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
         jf = tmp_path / "bt_hist.json"
         jf.write_text(_json.dumps([
-            {"sid": "old1", "ts": "2026-11-01 10:00:00", "summary": {"win_rate": 40.0}, "params": {}},
-            {"sid": "old2", "ts": "2026-11-02 10:00:00", "summary": {"win_rate": 45.0}, "params": {}},
+            {"sid": "old1", "ts": ts1, "summary": {"win_rate": 40.0}, "params": {}},
+            {"sid": "old2", "ts": ts2, "summary": {"win_rate": 45.0}, "params": {}},
         ]), encoding="utf-8")
         monkeypatch.setattr(bhs_mod, "BACKTEST_HISTORY_FILE", str(jf))
         hist = bt_mod.get_backtest_history(days=30)
