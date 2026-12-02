@@ -2185,6 +2185,22 @@ html[data-density="spacious"] {
             color: var(--text-secondary);
             margin-top: 2px;
         }
+        /* v7.29.2: 文本型指标（时长/日期/状态）— 图标不承担装饰，数值降档并单行，
+           避免 168px 指标卡里「2026-12-02」「等待调度」被 26px 字号挤成两行。 */
+        .stat-card.qc-stat-textual .stat-icon { display: none; }
+        .stat-card.qc-stat-textual .stat-value {
+            font-size: var(--qc-font-size-lg);
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+        .stat-card.qc-stat-compact .stat-value { font-size: var(--qc-font-size-xl); }
+        .stat-sub {
+            margin-top: var(--qc-space-1);
+            font-size: var(--qc-font-size-xs);
+            color: var(--text-tertiary);
+            line-height: 1.3;
+            white-space: nowrap;
+        }
 
         /* 数据概览 */
         .overview-grid {
@@ -7064,6 +7080,10 @@ body.qc-split-resizing * {
    v7.17: h1 已并入面包屑节点, 故只隐藏「上级路径」, 不能整块 display:none (否则标题一起消失)。 */
 [data-navmode="tree"] .qc-page-head .qc-breadcrumb-item:not(.is-leaf),
 [data-navmode="tree"] .qc-page-head .qc-breadcrumb-sep { display: none; }
+/* v7.29.2: 顶部二级菜单/中栏二级已承担位置指示 —— 不再重复渲染页面头面包屑，
+   避免每页白占 37px 垂直空间（tree 形态仍保留页头标题）。 */
+[data-navmode="subnav"] .qc-page-head,
+[data-navmode="toptab"] .qc-page-head { display: none; }
 .qc-breadcrumb {
   display: flex;
   align-items: baseline;
@@ -9361,6 +9381,15 @@ body.qc-split-resizing * {
   background: var(--qc-warning-100); color: var(--color-warning);
 }
 .cal-gap-bar .cal-view-note { margin: 0; flex: 1; color: var(--text-secondary); }
+/* v7.29.2: 沿用持仓/数据缺口收敛为标题行角标，明细进顶栏通知面板 */
+.cal-title-chip {
+  font-size: var(--qc-font-size-xs);
+  font-weight: var(--font-normal);
+  line-height: 1.3;
+}
+.cal-title-chip--clickable { cursor: pointer; }
+.cal-title-chip--clickable:hover { filter: brightness(0.97); }
+.cal-title-chip--clickable:focus-visible { outline: 2px solid var(--qc-ring); outline-offset: 1px; }
 .cal-provenance-bar {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   font-size: var(--qc-font-size-xs); color: var(--text-tertiary); margin: 0 0 8px;
@@ -10687,13 +10716,34 @@ body.qc-split-resizing * {
 }
 .qc-header-center.is-collapsed .qc-header-search-kbd,
 .qc-header-center.is-collapsed .qc-header-search .el-input__suffix { display: none; }
-.qc-header-center.is-collapsed .qc-header-search .el-input__inner { opacity: 0; }
 .qc-header-center.is-collapsed .qc-header-search .el-input__wrapper {
   padding: 0;
   justify-content: center;
+  position: relative;
   cursor: pointer;
 }
-.qc-header-center.is-collapsed .qc-header-search .el-input__prefix { margin: 0 auto; }
+/* v7.29.2: 收起态 input 必须归零宽度 —— 否则 flex:1 的输入框把前缀图标挤到左缘，
+   放大镜不在 40px 圆钮正中。前缀改为绝对居中，杜绝 Element Plus 内边距导致的 1–4px 偏移。 */
+.qc-header-center.is-collapsed .qc-header-search .el-input__inner {
+  opacity: 0;
+  width: 0;
+  min-width: 0;
+  flex: 0 0 0;
+  padding: 0;
+}
+.qc-header-center.is-collapsed .qc-header-search .el-input__prefix {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Element Plus 给前缀最后一个子项固定 margin-right:8px —— 收起态必须清零，否则放大镜左偏 4px */
+.qc-header-center.is-collapsed .qc-header-search .el-input__prefix-inner > :last-child,.qc-header-center.is-collapsed .qc-header-search-icon { margin: 0; }
 .qc-header-search .el-input { width: 100%; }
 .qc-header-search .el-input__wrapper {
   background: var(--qc-muted);
@@ -10788,6 +10838,20 @@ body.qc-split-resizing * {
 }
 .qc-bell-item-time { margin-left: var(--qc-space-2); }
 .qc-bell-item.is-fail .qc-bell-item-title { color: var(--state-danger-text); }
+/* v7.29.2: 页面提醒（工作区提示条迁入） */
+.qc-bell-page-notices {
+  padding-bottom: var(--qc-space-1);
+  margin-bottom: var(--qc-space-1);
+  border-bottom: 1px solid var(--qc-border);
+}
+.qc-bell-section-label {
+  padding: var(--qc-space-1) var(--qc-space-3);
+  font-size: var(--qc-font-size-xs);
+  font-weight: var(--qc-font-weight-semibold);
+  color: var(--qc-muted-foreground);
+}
+.qc-bell-item.is-warn .qc-bell-item-title { color: var(--state-warning-text); }
+.qc-bell-page-notices .qc-bell-item-meta { white-space: normal; line-height: 1.4; }
 .qc-bell-footer {
   display: block;
   width: 100%;

@@ -147,3 +147,27 @@ def test_unified_space_rules():
                 "docs/design/space-all-before.json",
                 "docs/design/space-all-after.json"):
         assert os.path.exists(os.path.join(BASE, rel)), "缺少空间治理证据 %s" % rel
+
+
+def test_workspace_notice_and_header_polish():
+    """v7.29.2: 工作区提示条迁通知 / 顶部二级时隐藏页头 / 搜索图标居中 / 执行看板文本指标不换行。"""
+    header_css = _read(os.path.join(BASE, "frontend", "css", "header.css"))
+    layout_css = _read(os.path.join(BASE, "frontend", "css", "layout.css"))
+    market_css = _read(os.path.join(BASE, "frontend", "css", "themes-market.css"))
+    cal = _read(os.path.join(BASE, "frontend", "js", "components", "calendar-page.js"))
+    header = _read(os.path.join(BASE, "frontend", "src", "components", "Header.vue"))
+    exec_view = _read(os.path.join(BASE, "frontend", "js", "components", "strategies", "view-part2.js"))
+    # 搜索收起态：图标绝对居中 + 清零 EP 的 margin-right
+    assert "el-input__prefix-inner > :last-child" in header_css
+    assert ".qc-header-search-icon { margin: 0; }" in header_css
+    # 顶部二级（subnav/toptab）形态不再重复渲染页头面包屑
+    assert '[data-navmode="subnav"] .qc-page-head' in layout_css
+    assert '[data-navmode="toptab"] .qc-page-head' in layout_css
+    # 日历提示条迁移：模板不再渲染整行 cal-gap-bar，提示发布到通知
+    assert 'class="cal-gap-bar"' not in cal, "数据缺口应改为标题角标 + 通知，不再占整行"
+    assert "pageNotices.value" in cal and "cal-title-chip" in cal
+    # 通知面板承载页面提醒
+    assert "qc-bell-page-notices" in header and "pageNotices" in header
+    # 执行看板文本型指标（时长/日期/状态）走 qc-stat-textual，数值字号降档
+    assert "qc-stat-textual" in exec_view and "qc-stat-compact" in exec_view
+    assert ".stat-card.qc-stat-textual .stat-value" in market_css

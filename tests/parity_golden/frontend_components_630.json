@@ -516,8 +516,6 @@
       "cal-count-badge",
       "cal-data-footer",
       "cal-footer-warn",
-      "cal-gap-bar",
-      "cal-inherited-bar",
       "cal-note-box",
       "cal-pool-card",
       "cal-pool-counts",
@@ -529,7 +527,8 @@
       "cal-provenance-bar",
       "cal-strategy-chip",
       "cal-strategy-chips",
-      "cal-view-note",
+      "cal-title-chip",
+      "cal-title-chip--clickable",
       "card",
       "card-title",
       "color-tertiary",
@@ -543,6 +542,7 @@
       "in",
       "inline-tag",
       "is-info",
+      "is-warning",
       "more",
       "mt-4",
       "out",
@@ -566,6 +566,7 @@
       "text-xs-ml2",
       "text-xs-tag-primary",
       "text-xs-tag-tertiary",
+      "visually-hidden",
       "w-100",
       "watch-star",
       "watchlistCodes.has(stock.code)"
@@ -624,7 +625,6 @@
       "common.unitStock"
     ],
     "icons": [
-      "alert-triangle",
       "badge-check",
       "bot",
       "chevron-down",
@@ -678,8 +678,8 @@
       "viewLabel",
       "visibleStrategyChips"
     ],
-    "template_len": 24848,
-    "template_sha": "96c15bbd88b620aa"
+    "template_len": 25239,
+    "template_sha": "3596b8ee1a79e088"
   },
   "ChangePasswordDialog": {
     "classes": [],
@@ -3084,6 +3084,8 @@
       "qc-bt-quick",
       "qc-disclaimer",
       "qc-page-tools",
+      "qc-stat-compact",
+      "qc-stat-textual",
       "qc711-note",
       "r.success",
       "r.visible",
@@ -3098,6 +3100,7 @@
       "stat-icon",
       "stat-label",
       "stat-label-40",
+      "stat-sub",
       "stat-track-10",
       "stat-trend",
       "stat-value",
@@ -3129,7 +3132,6 @@
       "text-sm-primary-link",
       "text-sm-secondary",
       "text-sm-tertiary",
-      "text-sm-tertiary-ml4",
       "text-sm-tertiary-mt8",
       "text-sm-tertiary-normal",
       "text-tertiary",
@@ -3301,8 +3303,8 @@
       "todayText",
       "tradingStatus"
     ],
-    "template_len": 66015,
-    "template_sha": "8f22a75aaf157199"
+    "template_len": 66130,
+    "template_sha": "ff7d75eeb32cefa1"
   },
   "StrategyBoard": {
     "classes": [

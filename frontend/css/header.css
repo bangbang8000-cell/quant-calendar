@@ -308,13 +308,34 @@
 }
 .qc-header-center.is-collapsed .qc-header-search-kbd,
 .qc-header-center.is-collapsed .qc-header-search .el-input__suffix { display: none; }
-.qc-header-center.is-collapsed .qc-header-search .el-input__inner { opacity: 0; }
 .qc-header-center.is-collapsed .qc-header-search .el-input__wrapper {
   padding: 0;
   justify-content: center;
+  position: relative;
   cursor: pointer;
 }
-.qc-header-center.is-collapsed .qc-header-search .el-input__prefix { margin: 0 auto; }
+/* v7.29.2: 收起态 input 必须归零宽度 —— 否则 flex:1 的输入框把前缀图标挤到左缘，
+   放大镜不在 40px 圆钮正中。前缀改为绝对居中，杜绝 Element Plus 内边距导致的 1–4px 偏移。 */
+.qc-header-center.is-collapsed .qc-header-search .el-input__inner {
+  opacity: 0;
+  width: 0;
+  min-width: 0;
+  flex: 0 0 0;
+  padding: 0;
+}
+.qc-header-center.is-collapsed .qc-header-search .el-input__prefix {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Element Plus 给前缀最后一个子项固定 margin-right:8px —— 收起态必须清零，否则放大镜左偏 4px */
+.qc-header-center.is-collapsed .qc-header-search .el-input__prefix-inner > :last-child,.qc-header-center.is-collapsed .qc-header-search-icon { margin: 0; }
 .qc-header-search .el-input { width: 100%; }
 .qc-header-search .el-input__wrapper {
   background: var(--qc-muted);
@@ -409,6 +430,20 @@
 }
 .qc-bell-item-time { margin-left: var(--qc-space-2); }
 .qc-bell-item.is-fail .qc-bell-item-title { color: var(--state-danger-text); }
+/* v7.29.2: 页面提醒（工作区提示条迁入） */
+.qc-bell-page-notices {
+  padding-bottom: var(--qc-space-1);
+  margin-bottom: var(--qc-space-1);
+  border-bottom: 1px solid var(--qc-border);
+}
+.qc-bell-section-label {
+  padding: var(--qc-space-1) var(--qc-space-3);
+  font-size: var(--qc-font-size-xs);
+  font-weight: var(--qc-font-weight-semibold);
+  color: var(--qc-muted-foreground);
+}
+.qc-bell-item.is-warn .qc-bell-item-title { color: var(--state-warning-text); }
+.qc-bell-page-notices .qc-bell-item-meta { white-space: normal; line-height: 1.4; }
 .qc-bell-footer {
   display: block;
   width: 100%;
@@ -730,3 +765,4 @@
   background: var(--qc-warning-700);
   flex: 0 0 auto;
 }
+

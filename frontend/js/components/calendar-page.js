@@ -61,22 +61,28 @@
                                 <qc-icon name="gem" :size="16" /> {{ t('calendar.poolTitle') }}
                                 <!-- v7.27 (FR-6): 补生成角标 -->
                                 <span v-if="viewInherited && viewInherited.backfilled" class="qc-chip is-info">{{ t('calendar.backfilled') }}</span>
-                                <!-- V5.25: 对比基准/沿用持仓提示(来自 /api/view note) 并入标题行 — 原先独占一行, 信息密度低 -->
-                                <span v-if="viewNote" class="cal-view-note" role="status">{{ viewNote }}</span>
+                                <!-- 对比基准/沿用说明：视觉上收进通知面板，保留读屏播报 -->
+                                <span v-if="viewNote" class="visually-hidden" role="status">{{ viewNote }}</span>
+                                <!-- v7.29.2: 沿用持仓/数据缺口改为标题行紧凑角标，明细统一进顶栏通知中心，
+                                     不再让两条整行提示条常驻占用工作区高度。 -->
+                                <span v-if="viewInherited && viewInherited.inherited" class="qc-chip is-warning cal-title-chip"
+                                      :title="t('calendar.inheritedHint', { date: viewInherited.from })">沿用 {{ viewInherited.from }} 持仓</span>
+                                <span v-if="dataGapList.length" class="qc-chip is-warning cal-title-chip cal-title-chip--clickable"
+                                      role="button" tabindex="0"
+                                      :title="'数据缺口 ' + dataGapList.length + ' 段：' + gapText"
+                                      @click="jumpToGap(dataGapList[0])"
+                                      @keydown.enter.prevent="jumpToGap(dataGapList[0])"
+                                      @keydown.space.prevent="jumpToGap(dataGapList[0])">缺口 {{ dataGapList.length }} 段</span>
+                                <el-button v-if="viewInherited && viewInherited.inherited" size="small" text type="primary"
+                                           :loading="calGenerating" @click="generateTodayHoldings">{{ t('calendar.generateToday') }}</el-button>
                             </div>
 
                             <!-- v7.27 (FR-6): 继承/缺失日明确提示「待生成」并提供一键补生成(不再只在空池时显示) -->
-                            <div v-if="viewInherited && viewInherited.inherited" class="cal-inherited-bar" role="status">
-                                <span class="cal-view-note">{{ t('calendar.inheritedHint', { date: viewInherited.from }) }}</span>
-                                <el-button size="small" type="primary" :loading="calGenerating" @click="generateTodayHoldings">{{ t('calendar.generateToday') }}</el-button>
-                            </div>
+                            <!-- v7.29.2: 沿用持仓/数据缺口信息已迁至标题角标与顶栏通知中心 -->
+
 
                             <!-- v7.28 (FR-7.28-B3/B8): 交易日缺口提示 — 缺口日不再显示"新入池 0" -->
-                            <div v-if="dataGapList.length" class="cal-gap-bar" role="status">
-                                <qc-icon name="alert-triangle" :size="14" />
-                                <span class="cal-view-note">数据缺口 {{ dataGapList.length }} 段：{{ gapText }}</span>
-                                <el-button size="small" text type="primary" @click="jumpToGap(dataGapList[0])">定位到最近缺口</el-button>
-                            </div>
+
 
                             <!-- V5.16.1: 四大池标签横跨双栏顶部公用空间 (全部/新入池/当前持仓/已出池) —
                                  移出中栏列表, 置于中栏+右栏详情之上 -->
@@ -299,7 +305,7 @@
       // v3.11 (FR-3.11.5): 日历页手势翻日期（水平滑动切上一/下一交易日）
       // 仅移动端；纵向滚动/点击忽略；消费手势后 stopPropagation 避免触发上层 main-content 的翻页
       // v3.17.8 (FR-3.17.8): 叠加下拉刷新 — 页面顶部下拉超过阈值触发 refreshCalendarData
-      const { ref, computed } = Vue;
+      const { ref, computed, watch } = Vue;
       const calTouchX = ref(0);
       const calTouchY = ref(0);
       const pullRefreshing = ref(false);
@@ -442,6 +448,38 @@
         if (state.currentView) state.currentView.value = 'day';
         if (state.selectedDate) state.selectedDate.value = gap.from;
       }
+      // v7.29.2: 工作区提示条收敛 —— 沿用持仓/数据缺口/视图说明统一发布到顶栏通知面板
+      function _noticeText() {
+        return (state.viewNote && state.viewNote.value) || '';
+      }
+      watch(function () {
+        return [_viewMeta(), dataGapList.value, _noticeText()];
+      }, function () {
+        if (!state.pageNotices || !state.pageNotices.value) return;
+        var meta = _viewMeta() || {};
+        var items = [];
+        if (meta.inherited) {
+          items.push({
+            id: 'calendar-inherited', level: 'warning',
+            title: '当日持仓尚未生成',
+            desc: '当前沿用 ' + (meta.from || '上一交易日') + ' 持仓；20:00 定时运行后自动更新',
+          });
+        }
+        if (meta.backfilled) {
+          items.push({ id: 'calendar-backfilled', level: 'info', title: '已自动补生成持仓', desc: '' });
+        }
+        var gaps = dataGapList.value;
+        if (gaps.length) {
+          items.push({
+            id: 'calendar-gap', level: 'warning',
+            title: '数据缺口 ' + gaps.length + ' 段',
+            desc: gapText.value + '，可点击股票池标题行「缺口」角标定位',
+          });
+        } else if (!meta.inherited && _noticeText()) {
+          items.push({ id: 'calendar-note', level: 'info', title: '视图说明', desc: _noticeText() });
+        }
+        state.pageNotices.value = items;
+      }, { immediate: true });
       const provenanceInfo = computed(function () {
         const meta = _viewMeta();
         const prov = meta.provenance || {};

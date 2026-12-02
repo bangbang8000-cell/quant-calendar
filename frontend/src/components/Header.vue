@@ -127,6 +127,8 @@ export default {
       if (openBellMenu.value) loadNotifications()
     }
     function closeBell() { openBellMenu.value = false }
+    // v7.29.2: 页面级提醒（沿用持仓/数据缺口等）并入通知面板，避免常驻占用工作区
+    const pageNotices = computed(() => (state.pageNotices && state.pageNotices.value) || [])
     function goNotificationCenter() {
       openBellMenu.value = false
       if (state.activateTab) state.activateTab('system', 'notification')
@@ -197,6 +199,7 @@ export default {
       toggleThemeQuick, toggleSidebar, openUserMenu, closeUserMenu, menuItem, handleLogout,
       // V6.9.3 (F4): 通知铃铛面板
       openBellMenu, notifItems, notifLoading, notifError, toggleBell, closeBell, goNotificationCenter,
+      pageNotices,
       // V6.9.3 (F6): 主题面板
       openThemeMenu, themeHues, themeHue, themeMode, hueColor, hueName,
       toggleThemeMenu, closeThemeMenu, pickThemeMode, pickThemeHue,
@@ -300,6 +303,14 @@ export default {
           <div class="qc-bell-header">通知</div>
           <!-- 6.5.5: 数据陈旧横幅 + 实时报价降级细条 (日期/天数来自 /api/reliability/freshness) -->
           <qc-data-stale-banner></qc-data-stale-banner>
+          <!-- v7.29.2: 页面提醒（如日历沿用持仓/数据缺口）— 只进通知，不占工作区 -->
+          <div v-if="pageNotices.length" class="qc-bell-page-notices">
+            <div class="qc-bell-section-label">页面提醒</div>
+            <div v-for="n in pageNotices" :key="n.id" class="qc-bell-item" :class="{ 'is-warn': n.level === 'warning' }">
+              <div class="qc-bell-item-title">{{ n.title }}</div>
+              <div v-if="n.desc" class="qc-bell-item-meta">{{ n.desc }}</div>
+            </div>
+          </div>
           <div v-if="notifLoading" class="qc-bell-state">加载中...</div>
           <div v-else-if="notifError" class="qc-bell-state">加载失败</div>
           <div v-else-if="!notifItems.length" class="qc-bell-state">暂无通知</div>

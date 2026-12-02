@@ -30,7 +30,7 @@ window.__quantModules.strategiesPage.part1 = `
                                  :class="sg.kind === 'opportunity' ? 'sig-opp' : 'sig-risk'"
                                  @click="sg.action">
                                 <span class="today-signal-dot"></span>
-                                <span class="today-signal-text">{{ sg.source }}·{{ sg.text }}</span>
+                                <span class="today-signal-text" :title="sg.tip || ''">{{ sg.source }} / {{ sg.text }}</span>
                             </div>
                         </div>
                         <div class="today-grid">

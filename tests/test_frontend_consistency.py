@@ -100,8 +100,9 @@ def test_qcstate_key_count_stable():
     # v7.29 FR-策略异步 +9: backtestSelected/backtestBatchRows/backtestPortfolio/
     #   backtestProgress/backtestMessage/backtestJobId/cancelBacktest/pickBacktestStrategy/
     #   refreshBacktestRange（多选批量回测、子进程进度与取消、结束=昨天自动区间）。
-    assert len(set(keys)) == 577, (
-        "qcState 唯一键数异常: %d (期望 577; 新增键须在上方注释登记理由)" % len(set(keys))
+    # v7.29.2 +1: pageNotices（工作区提示条收敛到顶栏通知面板）。
+    assert len(set(keys)) == 578, (
+        "qcState 唯一键数异常: %d (期望 578; 新增键须在上方注释登记理由)" % len(set(keys))
     )
 
 
@@ -911,6 +912,9 @@ def test_migrated_utility_classes_defined():
         #   复合/伪类选择器中, 而本门禁的正则只认「独立 .cls, 或 .cls{」→ 恒判未定义。
         #   样式确实存在 (components.css:783 / layout.css:666), 属审计正则漏检, 登记基线。
         "stock-pool-wide",
+        # v7.29.2 执行看板指标修饰类: 只以 `.stat-card.qc-stat-textual .x` 复合选择器出现,
+        #   本门禁正则只认「独立 .cls, / .cls{」→ 判未定义, 样式实际存在 (themes-market.css)。
+        "qc-stat-textual", "qc-stat-compact",
     }
     undef = {c for c in refs if c not in defined}
     new_undef = undef - baseline_undef

@@ -107,8 +107,8 @@
         const timing = merrill.value.timing || {};
         const bullStages = ['复苏', '成长', '过热'];
         const bearStages = ['滞胀', '衰退'];
-        if (bullStages.some(s => mName.includes(s))) signals.push({ kind: 'opportunity', source: '美林', text: mName + ' 顺势', action: () => { state.currentSubPage.value = 'merrill'; } });
-        if (bearStages.some(s => mName.includes(s))) signals.push({ kind: 'risk', source: '美林', text: mName + ' 防守', action: () => { state.currentSubPage.value = 'merrill'; } });
+        if (bullStages.some(s => mName.includes(s))) signals.push({ kind: 'opportunity', source: '美林', text: mName + ' · 顺势', tip: '美林时钟：' + mName + '，趋势策略占优，顺势配置', action: () => { state.currentSubPage.value = 'merrill'; } });
+        if (bearStages.some(s => mName.includes(s))) signals.push({ kind: 'risk', source: '美林', text: mName + ' · 防守', tip: '美林时钟：' + mName + '，控制仓位、防守为主', action: () => { state.currentSubPage.value = 'merrill'; } });
         if (timing.progress_percent && timing.progress_percent > 100) signals.push({ kind: 'risk', source: '美林', text: '阶段超期', action: () => { state.currentSubPage.value = 'merrill'; } });
         const pc = dashboard.value.pool_changes || {};
         const net = (pc.new_count || 0) - (pc.out_count || 0);

@@ -339,28 +339,29 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                         <div class="card mt-4">
                             <div class="card-title"><qc-icon name="calendar" :size="14" /> {{ t('exec.resultTitle') }}</div>
                             <div class="dashboard-grid">
-                                <div class="stat-card warning">
+                                <div class="stat-card warning qc-stat-textual">
                                     <div class="stat-icon warning"><qc-icon name="calendar-days" :size="18" /></div>
                                     <div class="stat-content">
                                         <div class="stat-value">{{ execCountdownText }}</div>
-                                        <div class="stat-label">{{ t('exec.countdown') }}<span v-if="execNextRunText" class="text-sm-tertiary-ml4">下次自动更新 {{ execNextRunText }}</span></div>
+                                        <div class="stat-label">{{ t('exec.countdown') }}</div>
+                                        <div class="stat-sub" v-if="execNextRunText">下次自动更新 {{ execNextRunText }}</div>
                                     </div>
                                 </div>
-                                <div class="stat-card success">
+                                <div class="stat-card success qc-stat-textual">
                                     <div class="stat-icon success"><qc-icon :name="execStatusIcon" :size="18" /></div>
                                     <div class="stat-content">
                                         <div class="stat-value">{{ execPhaseText }}</div>
                                         <div class="stat-label">{{ t('exec.statusTitle') }}</div>
                                     </div>
                                 </div>
-                                <div class="stat-card info">
+                                <div class="stat-card info qc-stat-textual">
                                     <div class="stat-icon info"><qc-icon name="package" :size="18" /></div>
                                     <div class="stat-content">
                                         <div class="stat-value">{{ execLastDate }}</div>
                                         <div class="stat-label">{{ t('exec.lastRun') }}</div>
                                     </div>
                                 </div>
-                                <div class="stat-card gold">
+                                <div class="stat-card gold qc-stat-compact">
                                     <div class="stat-icon gold"><qc-icon name="eye" :size="18" /></div>
                                     <div class="stat-content">
                                         <div class="stat-value" :class="execVisibleClass">{{ execVisibleText }}</div>
@@ -456,3 +457,4 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                     </div>
                     </div>
     `;
+

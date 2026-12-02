@@ -21,6 +21,8 @@
       // 6.3.1 (T-6.3.1.3): 共识/视图取数失败标志 (loadConsensusData 主备接口均失败时置 true)
       const consensusError = ref(false);
       const viewNote = ref('');  // V4.9.4: 日视图对比基准/沿用持仓提示(来自 /api/view note 字段)
+      // v7.29.2: 页面级提醒（沿用持仓/数据缺口等）统一进顶栏通知，不再常驻占工作区
+      const pageNotices = ref([]);
       // v7.27 (FR-6): 当日视图来源标记 — { inherited, from, backfilled }
       // 继承/缺失日不显示裸 0「新入池」, 改为「待生成」并提供一键补生成。
       const viewInherited = ref(null);
@@ -240,7 +242,7 @@
 
       return {
         loading, loadingView, viewCache, dates, selectedDate, lastLoadTime, consensus, viewNote, consensusError,
-        viewInherited,
+        viewInherited, pageNotices,
         calEmptyStatus, calGenerating, generateTodayHoldings,
         loadDates, refreshCalendarData, exportCSV, loadConsensusData, loadDashboardCached,
       };

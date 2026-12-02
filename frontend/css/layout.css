@@ -1055,6 +1055,10 @@ body.qc-split-resizing * {
    v7.17: h1 已并入面包屑节点, 故只隐藏「上级路径」, 不能整块 display:none (否则标题一起消失)。 */
 [data-navmode="tree"] .qc-page-head .qc-breadcrumb-item:not(.is-leaf),
 [data-navmode="tree"] .qc-page-head .qc-breadcrumb-sep { display: none; }
+/* v7.29.2: 顶部二级菜单/中栏二级已承担位置指示 —— 不再重复渲染页面头面包屑，
+   避免每页白占 37px 垂直空间（tree 形态仍保留页头标题）。 */
+[data-navmode="subnav"] .qc-page-head,
+[data-navmode="toptab"] .qc-page-head { display: none; }
 .qc-breadcrumb {
   display: flex;
   align-items: baseline;
