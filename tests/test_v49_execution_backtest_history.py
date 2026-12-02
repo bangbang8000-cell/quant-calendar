@@ -98,13 +98,18 @@ class TestBacktestHistory:
     def test_legacy_json_fallback(self, tmp_path, monkeypatch):
         """FR-6: experiments 为空时回退读旧 json, 条目带 legacy 标记"""
         import json as _json
+        from datetime import datetime, timedelta
         import backtest as bt_mod
         import backtest_history_store as bhs_mod
         self._fake_store(monkeypatch)  # 空 store
+        # v7.29: 用相对日期, 避免 30 天窗口随真实日期推移把固定日期样本过滤掉 (时间炸弹)
+        now = datetime.now()
+        ts_old = (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
+        ts_new = (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
         jf = tmp_path / "bt_hist.json"
         jf.write_text(_json.dumps([
-            {"sid": "old1", "ts": "2026-11-01 10:00:00", "summary": {"win_rate": 40.0}, "params": {}},
-            {"sid": "old2", "ts": "2026-11-02 10:00:00", "summary": {"win_rate": 45.0}, "params": {}},
+            {"sid": "old1", "ts": ts_old, "summary": {"win_rate": 40.0}, "params": {}},
+            {"sid": "old2", "ts": ts_new, "summary": {"win_rate": 45.0}, "params": {}},
         ]), encoding="utf-8")
         monkeypatch.setattr(bhs_mod, "BACKTEST_HISTORY_FILE", str(jf))
         hist = bt_mod.get_backtest_history(days=30)
