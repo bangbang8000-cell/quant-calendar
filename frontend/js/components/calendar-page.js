@@ -189,12 +189,13 @@
                                   :manual-busy-code="manualBusy"
                                   @manual="toggleManualSelection"
                                 >
-                                  <!-- v3.7.11: AI入池信号解读（整行占位, V6.9.3 经 footer 插槽渲染） -->
-                                  <template #footer="{ item }">
-                                    <!-- v7.28 (FR-7.28-D3): 进出池原因 -->
-                                    <span v-if="item.reason === 'new'" class="qc-chip is-info">新入选</span>
-                                    <span v-else-if="item.reason === 'dropped'" class="qc-chip">已跌出</span>
-                                    <span v-if="poolSignals[item.code]"><qc-icon name="bot" :size="14" /> {{ poolSignals[item.code] }}</span>
+                                  <!-- v7.30.2: 进出池状态统一由行内徽标表达(新入池/已出池), 不再重复渲染页脚；
+                                       AI 入池信号收为名称后缀图标 + tooltip, 避免整行占位撑破固定行高 -->
+                                  <template #name-suffix="{ item }">
+                                    <span v-if="poolSignals[item.code]" class="cal-ai-signal"
+                                      :title="poolSignals[item.code]" :aria-label="poolSignals[item.code]">
+                                      <qc-icon name="bot" :size="14" />
+                                    </span>
                                   </template>
                                 </qc-stock-list>
                             </div>

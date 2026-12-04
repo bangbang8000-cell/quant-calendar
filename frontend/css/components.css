@@ -695,8 +695,8 @@
   font-family: var(--qc-font-mono);
   font-weight: var(--qc-font-weight-semibold);
   color: var(--qc-foreground);
-  /* v7.17 (FR-105 / D-07): 允许状态徽标换到第二行, 而不是把信息列挤到只剩几十像素 */
-  flex-wrap: wrap;
+  /* v7.30.2: 状态徽标移至名称行 — 代码行固定单行, 不再换行撑破行高 */
+  white-space: nowrap;
   min-width: 0;
 }
 .qc-stock-code-num { white-space: nowrap; }
@@ -891,7 +891,7 @@
   outline: 2px solid var(--qc-ring);
   outline-offset: 2px;
 }
-/* V6.2 (PRD-6.2 F5): 股票状态徽标 (新增/调出) */
+/* V6.2 (PRD-6.2 F5): 股票状态徽标 (新入池/已出池) */
 .qc-stock-code-num { font-family: var(--qc-font-mono); }
 .qc-stock-status {
   font-size: var(--qc-font-size-xs);
@@ -901,6 +901,21 @@
 }
 .qc-stock-status.is-new { background: var(--state-success-soft-bg); color: var(--state-success-soft-text); }
 .qc-stock-status.is-out { background: var(--qc-muted); color: var(--qc-muted-foreground); }
+/* v7.30.2: 名称行内徽标 — 不压缩名称省略号, 10px/紧凑内边距保证 90px 信息列可容纳 */
+.qc-stock-name .qc-stock-status {
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 1.3;
+  padding: 0 3px;
+}
+/* v7.30.2: 日历 AI 入池信号 — 名称后缀图标, 完整文案走 tooltip */
+.cal-ai-signal {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-tertiary);
+  cursor: help;
+  flex: 0 0 auto;
+}
 /* V6.2: 股票行内信号说明整行占位 (日历股票池) */
 .qc-stock-row .cal-subtitle-ellipsis { grid-column: 1 / -1; margin-top: 2px; }
 /* 密度联动 (V6.1 F9) */
