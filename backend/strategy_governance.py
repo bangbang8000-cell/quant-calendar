@@ -251,7 +251,7 @@ def _engine_version() -> str:
         from backend_info import APP_VERSION as _v
         return str(_v)
     except Exception:  # noqa: BLE001
-        return "7.30.0"
+        return "7.30.1"
 
 
 def _write_single_row(holdings, sid: str, out_dir: str, target: str,

@@ -13,22 +13,29 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 
+def _store(parser, sid, key, codes, path, mtime):
+    parser.holdings_data.setdefault(sid, {})[key] = codes
+    parser.own_dates.add(key)
+    parser.engine_dates.add(key)
+    parser.engine_files.setdefault(key, {})[sid] = {
+        "file": os.path.basename(path), "mtime": mtime}
+
+
 def merge_file(parser, sid, path, dir_date=None):
-    """只取目录日期这一行（旧格式其余历史行不再整段覆盖）。"""
+    """只取目录日期这一行；旧格式目录回退到目录日前最新一行（信号日→生效日）。"""
     want = (dir_date or '')[:10]
     try:
         mtime = datetime.fromtimestamp(os.path.getmtime(path)).strftime('%Y-%m-%d %H:%M:%S')
         with open(path, 'r', encoding='utf-8-sig') as f:
             reader = csv.reader(f)
             headers = next(reader)[1:]
+            latest = None  # (date, codes) 旧格式：目录内最后一行为该目录的信号日产物
             for row in reader:
                 if not row or not row[0]:
                     continue
                 date = row[0].strip()
                 if len(date) == 8 and date.isdigit():
                     date = date[:4] + '-' + date[4:6] + '-' + date[6:8]
-                if want and date != want:
-                    continue
                 codes = set()
                 for idx, value in enumerate(row[1:]):
                     if idx >= len(headers):
@@ -39,13 +46,15 @@ def merge_file(parser, sid, path, dir_date=None):
                         v = 0.0  # 脏值 'N/A'/'1,000' 不抛错
                     if v > 0:
                         codes.add(headers[idx].strip())
-                # 目标日行(含空集)即该目录有效产物
-                parser.holdings_data.setdefault(sid, {})[date] = codes
-                parser.own_dates.add(date)
-                parser.engine_dates.add(date)
-                parser.engine_files.setdefault(date, {})[sid] = {
-                    "file": os.path.basename(path), "mtime": mtime}
-                return
+                if not want or date == want:
+                    # 目标日行(含空集)即该目录有效产物
+                    _store(parser, sid, date, codes, path, mtime)
+                    return
+                if date < want and (latest is None or date > latest[0]):
+                    latest = (date, codes)
+            if want and latest:
+                # v7.30.1: 7.28 及更早目录只有信号日行，目录日期即生效日
+                _store(parser, sid, want, latest[1], path, mtime)
     except Exception as e:  # noqa: BLE001
         logger.warning('引擎持仓 overlay 读取失败 %s: %s', path, e)
 

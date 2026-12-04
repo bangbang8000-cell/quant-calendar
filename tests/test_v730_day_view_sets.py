@@ -73,6 +73,19 @@ def test_inherited_fallback_not_counted():
     assert v["sets"]["in_pool"] == 2
 
 
+def test_frozen_wins_when_legacy_own_missing():
+    cs.write_sets(cs.build_sets("2026-12-04", {"A", "B", "C"}, {"B", "D"},
+                                prev_date="2026-12-03"))
+    # 旧格式目录未标记 own（解析器修复前/无目录场景），仍应以冻结集合为准
+    a = _agg(["2026-12-03", "2026-12-04"], {"2026-12-03"},
+             {"2026-12-03": _rows("B", "D"), "2026-12-04": _rows("B", "D")})
+    v = a.get_day_view("2026-12-04")
+    assert v["status"] == "fresh"
+    assert v["frozen"] is True
+    assert v["has_own_data"] is False
+    assert v["sets"] == {"all": 4, "in_pool": 3, "new": 2, "current": 1, "out": 1}
+
+
 def test_frozen_sets_survive_rerun():
     cs.write_sets(cs.build_sets("2026-12-04", {"A", "B", "C"}, {"B", "D"},
                                 prev_date="2026-12-03"))

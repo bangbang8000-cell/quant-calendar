@@ -283,7 +283,14 @@ class ViewsAggregator:
         curr_codes = self._codes_at(date)
         prev_codes = self._prev_codes_for(date, prev_date)
         backfilled = self.is_backfilled(date)
-        if not own:
+        frozen_status = None
+        if frozen:
+            frozen_status = (frozen.get('status') or
+                             ('empty' if (frozen.get('counts') or {}).get('in_pool') == 0 else 'fresh'))
+        if frozen_status in ('fresh', 'empty', 'backfilled'):
+            # v7.30.1: 冻结集合优先 — 旧格式目录可能未标记 own，仍以冻结集合为准
+            status = 'backfilled' if backfilled and frozen_status == 'fresh' else frozen_status
+        elif not own:
             if inherited:
                 status = 'inherited_fallback'
             else:
@@ -292,9 +299,6 @@ class ViewsAggregator:
         else:
             if backfilled:
                 status = 'backfilled'
-            elif frozen:
-                status = (frozen.get('status') or
-                          ('empty' if (frozen.get('counts') or {}).get('in_pool') == 0 else 'fresh'))
             elif not curr_codes:
                 status = 'empty'
             else:
