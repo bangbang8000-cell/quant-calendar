@@ -503,6 +503,7 @@
       "===",
       "?",
       "bt-form-hint",
+      "cal-ai-signal",
       "cal-card-head",
       "cal-card-item",
       "cal-card-limit-title",
@@ -679,8 +680,8 @@
       "viewLabel",
       "visibleStrategyChips"
     ],
-    "template_len": 26287,
-    "template_sha": "1fa195dd0e23669b"
+    "template_len": 26265,
+    "template_sha": "ed3b7767028e6f9c"
   },
   "ChangePasswordDialog": {
     "classes": [],

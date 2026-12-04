@@ -189,9 +189,9 @@
                                   :manual-busy-code="manualBusy"
                                   @manual="toggleManualSelection"
                                 >
-                                  <!-- v7.30.2: 进出池状态统一由行内徽标表达(新入池/已出池), 不再重复渲染页脚；
-                                       AI 入池信号收为名称后缀图标 + tooltip, 避免整行占位撑破固定行高 -->
-                                  <template #name-suffix="{ item }">
+                                  <!-- v7.30.2: 进出池状态统一由行内徽标表达(新入池/已出池), 不再重复渲染原因标签；
+                                       AI 入池信号保留为页脚内容图标 + tooltip(v7.18 门禁允许), 不再额外占位 -->
+                                  <template #footer="{ item }">
                                     <span v-if="poolSignals[item.code]" class="cal-ai-signal"
                                       :title="poolSignals[item.code]" :aria-label="poolSignals[item.code]">
                                       <qc-icon name="bot" :size="14" />
