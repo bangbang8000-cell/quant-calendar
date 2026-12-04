@@ -283,26 +283,16 @@ class ViewsAggregator:
         curr_codes = self._codes_at(date)
         prev_codes = self._prev_codes_for(date, prev_date)
         backfilled = self.is_backfilled(date)
-        frozen_status = None
-        if frozen:
-            frozen_status = (frozen.get('status') or
-                             ('empty' if (frozen.get('counts') or {}).get('in_pool') == 0 else 'fresh'))
-        if frozen_status in ('fresh', 'empty', 'backfilled'):
+        fs = (frozen or {}).get('status') or (
+            'empty' if ((frozen or {}).get('counts') or {}).get('in_pool') == 0 else 'fresh')
+        if frozen and fs in ('fresh', 'empty', 'backfilled'):
             # v7.30.1: 冻结集合优先 — 旧格式目录可能未标记 own，仍以冻结集合为准
-            status = 'backfilled' if backfilled and frozen_status == 'fresh' else frozen_status
+            status = 'backfilled' if backfilled and fs == 'fresh' else fs
         elif not own:
-            if inherited:
-                status = 'inherited_fallback'
-            else:
-                # 非交易日由 /api/view/status 结合交易日历单独标注；聚合层不重复查日历
-                status = 'missing'
+            # 非交易日由 /api/view/status 结合交易日历单独标注；聚合层不重复查日历
+            status = 'inherited_fallback' if inherited else 'missing'
         else:
-            if backfilled:
-                status = 'backfilled'
-            elif not curr_codes:
-                status = 'empty'
-            else:
-                status = 'fresh'
+            status = 'backfilled' if backfilled else ('empty' if not curr_codes else 'fresh')
 
         # 冻结集合优先（fresh/empty/backfilled）
         if frozen and status in ('fresh', 'empty', 'backfilled'):
