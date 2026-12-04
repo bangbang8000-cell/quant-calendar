@@ -15,13 +15,20 @@ _HISTORY_MAX = 5000
 
 
 def count_holdings_rows(date):
-    """v7.16 FR-2: 统计某交易日真实持仓行数 (日视图 total), 异常返回 0。
+    """v7.16 FR-2 / v7.30 FR-8: 统计某交易日目标日自身在池数。
 
-    抽自 _core.strategy_loop: 原实现把"执行的策略数"len(executed) 当持仓行数记入
-    freshness, 非交易日/无产出时记 0 仍标 ok。此处统一口径并复用。
+    优先读冻结集合 counts.in_pool; 回退日视图 in_pool_count/total。异常返回 0。
     """
     try:
-        return int((_m.views_aggregator.get_day_view(date) or {}).get('total') or 0)
+        import calendar_sets as _cs
+        frozen = _cs.read_sets(date)
+        if frozen:
+            return int((frozen.get('counts') or {}).get('in_pool') or 0)
+    except Exception as e:  # noqa: BLE001 — 集合不可读时回退日视图
+        logger.warning("冻结集合不可读, 回退日视图计数: %s", e)
+    try:
+        view = _m.views_aggregator.get_day_view(date) or {}
+        return int(view.get('in_pool_count', view.get('total')) or 0)
     except Exception:
         return 0
 
@@ -44,9 +51,18 @@ def strategy_catchup_due(schedule_time: str, now=None) -> bool:
         today = cst_today()
         if not _sc.is_trade_date_str(today) or now.strftime('%H:%M') < schedule_time:
             return False
+        try:
+            import calendar_sets as _cs
+            if _cs.read_sets(_sc.next_trade_date_str(today)):
+                return False  # v7.30: 已有冻结集合(含空结果) → 不算缺失
+        except Exception as e:  # noqa: BLE001
+            logger.warning("补齐判定读取冻结集合失败: %s", e)
         return count_holdings_rows(_sc.next_trade_date_str(today)) <= 0
     except Exception:  # noqa: BLE001
         return False
+
+
+CORE_SIDS = {"multi_factor", "sector_rotation", "capital_flow", "index_enhance"}
 
 
 def run_strategy_once(progress_cb=None, mode="nightly", signal_date=None, target_date=None):
@@ -91,9 +107,9 @@ def run_strategy_once(progress_cb=None, mode="nightly", signal_date=None, target
             if progress_cb:
                 progress_cb(sid, "done")
         except Exception as e:
-            # v7.27 (FR-4): 变体策略空矩阵属正常研究结果 → warning, 不把整批标记失败
-            if _is_variant_sid(gov, sid) and "持仓矩阵为空" in str(e):
-                logger.warning("变体策略 %s 无信号(空矩阵), 跳过: %s", sid, e)
+            # v7.27 (FR-4) / v7.30 (FR-8): 空矩阵属正常研究结果 → warning, 不把整批标记失败
+            if "持仓矩阵为空" in str(e) and sid not in CORE_SIDS:
+                logger.warning("非核心策略 %s 无信号(空矩阵), 跳过: %s", sid, e)
                 continue
             logger.error("策略 %s 定期运行失败: %s", sid, e)
             errors.append({"sid": sid, "error": str(e)[:120]})
@@ -151,18 +167,16 @@ def ensure_holdings_for(target_date, progress_cb=None):
             "ok": bool(ok)}
 
 def verify_day_ingest(date, agg=None):
-    """V4.9.2 (F1.2): 校验某日期持仓是否已进入日视图 (聚合器整体新鲜度金丝雀).
+    """V4.9.2 (F1.2) / v7.30 (FR-8): 校验目标日持仓已进入日视图。
 
-    四个视图(日/周/月/年)共享 _m.views_aggregator.daily_data; 日视图 total>0
-    即代表聚合器包含该日期 → 四视图一致. 返回 (ok, detail).
+    严格口径: 交易日必须校验**目标日自身产物**（不能再拿"最近可用日"包装成功）；
+    仅非交易日允许回退到最近交易日校验。空结果(status=empty)视为有效产物。
     """
     from views_aggregator import views_aggregator as _default_agg
     agg = agg or _default_agg
     dates = list(getattr(agg, "all_dates", None) or [])
     if not dates:
         return False, "聚合器无可用日期"
-    # V4.9.3: 自动回退到 <= date 的最近可用日期(周末/节假日运行 → 校验最近交易日),
-    # 修复 8/29、8/30 等周末运行被误判失败的缺陷.
     probe = date
     try:
         import datetime as _dt
@@ -170,17 +184,28 @@ def verify_day_ingest(date, agg=None):
         _first = _dt.datetime.strptime(dates[0], "%Y-%m-%d").date()
     except Exception as _e:
         return False, f"{date} 日期格式无效: {str(_e)[:40]}"
+    # 早于聚合器最早日期 → 不可校验
+    if _d < _first:
+        return False, f"{date} 不在聚合器可用日期内(共{len(dates)}天, 最早 {dates[0]})"
+    # 交易日: 严格校验目标日
+    if is_trading_day(date) and date not in dates:
+        return False, f"{date} 日视图为空(目标日无自身产物; 最近可用 {dates[-1]})"
+    # 非交易日: 回退到最近可用日期
     while probe not in dates:
         _d -= _dt.timedelta(days=1)
         if _d < _first:
             return False, f"{date} 不在聚合器可用日期内(共{len(dates)}天, 最早 {dates[0]})"
         probe = _d.strftime("%Y-%m-%d")
     try:
-        total = int((agg.get_day_view(probe) or {}).get("total", 0))
+        day = agg.get_day_view(probe) or {}
+        total = int(day.get("in_pool_count", day.get("total")) or 0)
+        status = day.get("status")
     except Exception as e:
         return False, f"{probe} 日视图查询失败: {str(e)[:60]}"
+    if status == "empty" and probe == date:
+        return True, f"{probe} 日视图已生成(当日无入选, total=0)"
     if total <= 0:
-        return False, f"{probe} 日视图为空(total=0, 原始请求 {date})"
+        return False, f"{probe} 日视图为空(目标日无自身产物; 最近可用 {probe}, 原始请求 {date})"
     return True, f"{probe} 日视图已可见(total={total}, 原始请求 {date})"
 
 def scan_csv_files(dirs, recursive=False):

@@ -75,10 +75,19 @@ class SchedulerStrategyTasksMixin:
                         })
                     run_ok, executed, errors = await asyncio.to_thread(_m.run_strategy_once, _progress_cb)
                     _ok, _detail = self._refresh_after_strategy_run(effective)
+                    # v7.30 FR-4/FR-8: 生成后立即冻结目标日集合（历史日不改写）
+                    set_status = None
+                    try:
+                        import calendar_sets as _cs
+                        frozen = _cs.sync_day_sets(effective, prev_date=today, mode='nightly')
+                        set_status = (frozen or {}).get('status')
+                    except Exception as _ce:  # noqa: BLE001
+                        logger.warning("冻结集合写入失败 %s: %s", effective, _ce)
                     holdings_count = count_holdings_rows(effective)
-                    ok = run_ok and _ok and not errors and holdings_count > 0
+                    empty_ok = set_status == 'empty'
+                    ok = run_ok and _ok and not errors and (holdings_count > 0 or empty_ok)
                     detail = f"策略持仓已生成 {effective}(信号日 {today}); {_detail}; 执行策略数={len(executed or [])}, 持仓行数={holdings_count}; 策略:{','.join(executed or []) or '无'}"[:200]
-                    if holdings_count <= 0:
+                    if holdings_count <= 0 and not empty_ok:
                         detail += "; 持仓0行按失败处理(未标fresh)"
                         logger.error("[FR-2] %s 策略运行产出持仓0行, 按失败处理", today)
                         self._alert_bell("策略夜间任务 0 行",
@@ -136,6 +145,11 @@ class SchedulerStrategyTasksMixin:
                     logger.info("开盘前补齐: %s mode=%s, 无需生成", today, mode)
                     continue
                 _ok_refresh, _detail = self._refresh_after_strategy_run(today)
+                try:
+                    import calendar_sets as _cs
+                    _cs.sync_day_sets(today, prev_date=res.get("signal_date"), mode='backfill')
+                except Exception as _ce:  # noqa: BLE001
+                    logger.warning("补齐冻结集合写入失败 %s: %s", today, _ce)
                 rows = count_holdings_rows(today)
                 ok = bool(res.get("ok")) and _ok_refresh and rows > 0
                 detail = ("开盘前补齐 %s(信号日 %s); 执行策略数=%d, 持仓行数=%d; %s"

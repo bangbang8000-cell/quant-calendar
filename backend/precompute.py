@@ -27,8 +27,8 @@ PHASES = [
      'items': ['market_overview', 'calendar_day_view']},
     {'key': 'research', 'label': '研究类', 'at': '18:00',
      'items': ['consensus_topn', 'strategy_overview', 'timing_matrix']},
-    {'key': 'strategy', 'label': '策略类', 'at': '20:00',
-     'items': ['factor_ic', 'pattern_baseline']},
+    {'key': 'strategy', 'label': '策略类', 'at': '20:45',
+     'items': ['calendar_sets', 'factor_ic', 'pattern_baseline']},
 ]
 
 _lock = threading.Lock()
@@ -51,8 +51,24 @@ def _produce(item):
         from market_data import market_data
         return market_data.get_market_overview()
     if item == 'calendar_day_view':
+        from data_parser import parser
+        own = sorted(getattr(parser, 'own_dates', None) or [])
+        day = own[-1] if own else datetime.now().strftime('%Y-%m-%d')
         from views_aggregator import views_aggregator
-        return views_aggregator.get_day_view(datetime.now().strftime('%Y-%m-%d'))
+        return views_aggregator.get_day_view(day)
+    if item == 'calendar_sets':
+        # v7.30 FR-10: 每日冻结集合产物（需在 strategy_run 之后读取）
+        import calendar_sets as cs
+        import os as _os
+        try:
+            d = cs.sets_dir()
+            files = [f for f in _os.listdir(d) if f.endswith('.json') and '.rev' not in f]
+            if not files:
+                return None
+            latest = sorted(files)[-1][:-5]
+            return cs.read_sets(latest)
+        except Exception:  # noqa: BLE001
+            return None
     return None
 
 

@@ -49,7 +49,9 @@ def test_pending_items_reported(monkeypatch):
     res = precompute.run_phase("strategy", version="v")
     assert res["items"]["factor_ic"]["status"] == "pending"
     assert res["items"]["pattern_baseline"]["status"] == "ok"
-    assert res["ok"] == 1 and res["total"] == 2
+    # v7.30 FR-10: 新增 calendar_sets producer
+    assert res["items"]["calendar_sets"]["status"] == "ok"
+    assert res["ok"] == 2 and res["total"] == 3
 
 
 def test_item_error_isolated(monkeypatch):
