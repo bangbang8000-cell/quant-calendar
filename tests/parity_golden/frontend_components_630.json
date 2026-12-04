@@ -521,6 +521,7 @@
       "cal-pool-counts",
       "cal-pool-delta",
       "cal-pool-name",
+      "cal-pool-source",
       "cal-pool-strip",
       "cal-pool-total",
       "cal-prov-item",
@@ -678,8 +679,8 @@
       "viewLabel",
       "visibleStrategyChips"
     ],
-    "template_len": 25239,
-    "template_sha": "3596b8ee1a79e088"
+    "template_len": 26287,
+    "template_sha": "1fa195dd0e23669b"
   },
   "ChangePasswordDialog": {
     "classes": [],

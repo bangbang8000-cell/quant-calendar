@@ -9406,6 +9406,11 @@ body.qc-split-resizing * {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cal-pool-counts { display: flex; align-items: baseline; gap: 6px; }
+.cal-pool-source {
+  margin-left: 4px; padding: 0 4px; border-radius: var(--qc-radius-small);
+  font-size: var(--qc-font-size-xs); color: var(--text-tertiary);
+  background: var(--surface-hover);
+}
 .cal-pool-total { font-size: var(--qc-font-size-lg); font-weight: 600; color: var(--text-primary); }
 .cal-pool-delta { font-size: var(--qc-font-size-xs); }
 .cal-pool-delta.in { color: var(--color-danger); }
