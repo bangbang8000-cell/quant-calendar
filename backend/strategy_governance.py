@@ -121,12 +121,12 @@ def _is_variant(sid: str) -> bool:
     return bool(d and d.get("type") in BUILTIN_SIDS)
 
 
-def _generate_holdings(sid: str, portal=None, universe_mode: str = None):
+def _generate_holdings(sid: str, portal=None, universe_mode: str = None, as_of: str = None):
     """运行策略生成持仓矩阵 (复用 registry + generate_signals)
 
     variant 策略: 读取已存参数覆盖(strategy_defs.params)后调母本信号层。
     universe_mode: None=读纳管状态 | 'default'=策略自带池 | 'all'=全市场5530
-    全池模式(all): 并发取数(ThreadPoolExecutor)提速, 与 qresult 全市场覆盖等价。
+    as_of: v7.30 FR-1 — 数据面板截止信号日, 禁止内部取 now() 导致口径漂移。
     """
     from strategy_sdk.base import StrategyContext
     from strategy_sdk.registry import registry
@@ -163,7 +163,7 @@ def _generate_holdings(sid: str, portal=None, universe_mode: str = None):
     if not universe:
         raise ValueError("策略无可用股票池")
     st.universe = universe
-    as_of = datetime.now().strftime("%Y-%m-%d")
+    as_of = (as_of or datetime.now().strftime("%Y-%m-%d"))[:10]
     ctx = StrategyContext(portal=portal, params=params, as_of=as_of,
                           max_workers=max_workers)
     return st.generate_signals(ctx), universe
@@ -238,31 +238,115 @@ def effective_date_for(signal_date: str) -> str:
         return signal_date
 
 
+def _norm_date(value) -> str:
+    """日期归一化: 20260824 / 2026/08/24 / Timestamp → YYYY-MM-DD。"""
+    s = str(value).strip()[:10].replace('/', '-')
+    if len(s) == 8 and s.isdigit():
+        return "%s-%s-%s" % (s[:4], s[4:6], s[6:8])
+    return s
+
+
+def _engine_version() -> str:
+    try:
+        from backend_info import APP_VERSION as _v
+        return str(_v)
+    except Exception:  # noqa: BLE001
+        return "7.30.0"
+
+
+def _write_single_row(holdings, sid: str, out_dir: str, target: str,
+                      signal: str, universe=None):
+    """v7.30 FR-1: 只写目标日一行（矩阵末行重标为目标日）。
+
+    返回 (path, count, empty)。空矩阵/全 0 行时写 0 行文件并返回 empty=True。
+    """
+    rows, cols = _holdings_matrix_rows(holdings, universe or [])
+    data_rows = rows[1:] if rows else []
+    has_holding = any(any(str(v).strip() for v in r[1:]) for r in data_rows)
+    name = _display_name(sid)
+    path = os.path.join(out_dir, name + "持仓.csv")
+    tmp_path = path + ".tmp"
+    if not data_rows or not has_holding:
+        os.makedirs(out_dir, exist_ok=True)
+        with open(tmp_path, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f)
+            w.writerow([""] + list(cols))
+        os.replace(tmp_path, path)  # 原子替换: 读者要么看到旧完整文件, 要么看到新完整文件
+        return path, 0, True
+    last = data_rows[-1]
+    last_dt = _norm_date(last[0])
+    if last_dt < signal:
+        raise RuntimeError("数据仅到 %s, 未覆盖信号日 %s, 拒绝以陈旧数据冒充目标日 %s"
+                           % (last_dt, signal, target))
+    row = [target] + list(last[1:])
+    os.makedirs(out_dir, exist_ok=True)
+    with open(tmp_path, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow([""] + list(cols))
+        w.writerow(row)
+    os.replace(tmp_path, path)  # 原子替换: 读者要么看到旧完整文件, 要么看到新完整文件
+    return path, sum(1 for v in row[1:] if str(v).strip()), False
+
+
+def _update_manifest(out_dir: str, sid: str, info: dict, target: str,
+                     signal: str, mode: str) -> str:
+    """v7.30 FR-1: 每策略旁车清单 data/holdings/{D}/_manifest.json（原子合并写）。"""
+    path = os.path.join(out_dir, "_manifest.json")
+    data = {}
+    try:
+        if os.path.isfile(path):
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f) or {}
+    except Exception:  # noqa: BLE001
+        data = {}
+    strategies = data.get("strategies") or {}
+    strategies[sid] = info
+    data.update({
+        "target_date": target,
+        "signal_date": signal,
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "mode": mode,
+        "engine_version": _engine_version(),
+        "strategies": strategies,
+    })
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+    return path
+
+
 def run_once_for_target(sid: str, signal_date: str, target_date: str, backfill: bool = False) -> dict:
-    """v7.27 (FR-4): 显式指定信号日 / 生效日运行策略 — 夜间任务与开盘前补齐共用。
+    """v7.27 (FR-4) / v7.30 (FR-1): 显式指定信号日 / 生效日运行策略。
 
     signal_date: 策略计算使用的收盘数据日期 (T)
     target_date: 持仓实际生效/展示日期 (通常 = next_trade_day(T); 补齐时 = 今日)
     backfill:    是否为"开盘前补齐"(留痕, 供前端/调度可见)
+
+    v7.30: 只落目标日一行（矩阵末行重标），并写 _manifest.json；空结果合法。
     """
     from strategy_sdk.registry import StrategyNotFoundError
     if sid not in BUILTIN_SIDS and not _is_variant(sid):
         raise StrategyNotFoundError(sid)
-    signal = (signal_date or datetime.now().strftime("%Y-%m-%d"))[:10]
-    target = (target_date or effective_date_for(signal))[:10]
+    signal = _norm_date(signal_date or datetime.now().strftime("%Y-%m-%d"))
+    target = _norm_date(target_date or effective_date_for(signal))
     try:
-        holdings, universe = _generate_holdings(sid)
+        holdings, universe = _generate_holdings(sid, as_of=signal)
     except Exception as e:
         raise RuntimeError("策略运行失败: %s" % e)
     out_dir = os.path.join(HOLDINGS_ROOT, target)
-    path = _write_holdings_matrix(holdings, sid, out_dir, universe)
-    # v7.27 (FR-4): 补齐留痕 — 目标日目录内 .backfilled 标记; 夜间权威产物写同日时清除标记
+    path, count, empty = _write_single_row(holdings, sid, out_dir, target, signal, universe)
+    _update_manifest(out_dir, sid, {
+        "file": os.path.basename(path), "rows": 0 if empty else 1,
+        "count": count, "empty": bool(empty),
+    }, target, signal, "backfill" if backfill else "nightly")
+    # v7.27 (FR-4): 补齐留痕 — 仅在真正写出目标日行后写 .backfilled
     _marker = os.path.join(out_dir, ".backfilled")
     try:
-        if backfill:
+        if backfill and not empty:
             with open(_marker, "w", encoding="utf-8") as f:
                 f.write(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        elif os.path.isfile(_marker):
+        elif not backfill and os.path.isfile(_marker):
             os.remove(_marker)
     except Exception as _e:  # noqa: BLE001 — 标记失败不影响持仓产物
         logger.warning("补齐标记写入/清理失败(%s): %s", target, _e)
@@ -282,7 +366,7 @@ def run_once_for_target(sid: str, signal_date: str, target_date: str, backfill: 
             "enabled": True,
         })
     return {"sid": sid, "date": target, "signal_date": signal,
-            "holdings_file": path, "symbols": len(list(holdings.columns)),
+            "holdings_file": path, "symbols": count, "empty": bool(empty),
             "backfilled": bool(backfill)}
 
 
