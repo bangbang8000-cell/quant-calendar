@@ -680,8 +680,8 @@
       "viewLabel",
       "visibleStrategyChips"
     ],
-    "template_len": 26265,
-    "template_sha": "ed3b7767028e6f9c"
+    "template_len": 26266,
+    "template_sha": "4d73a0d55de32bfb"
   },
   "ChangePasswordDialog": {
     "classes": [],
