@@ -53,14 +53,15 @@ async def view_status(date: str):
     has_own = bool(view.get('has_own_data', views_aggregator.has_own_data(date)))
     inherited = bool(view.get('data_inherited'))
     inherited_from = view.get('inherited_from')
+    day_status = view.get('status')
     can_generate = False
     if not trading:
         status, reason = 'non_trading_day', '所选日期为非交易日'
+    elif day_status == 'empty' or (has_own and total <= 0):
+        status, reason = 'empty', '当日无入选（已生成）'
     elif has_own:
         status, reason = 'ok', ''
-        if total <= 0:
-            status, reason = 'failed', '当日持仓文件存在但内容为空'
-    elif inherited:
+    elif day_status == 'inherited_fallback' or inherited:
         status = 'inherited'
         reason = '当日持仓尚未生成，当前沿用 %s 持仓' % (inherited_from or '上一交易日')
         can_generate = True
@@ -79,12 +80,14 @@ async def view_status(date: str):
         'has_holdings': total > 0,
         'total': total,
         'status': status,
+        'status_label': day_status,
         'reason': reason,
         'can_generate': can_generate,
         'has_own_data': has_own,
         'data_inherited': inherited,
         'inherited_from': inherited_from,
         'backfilled': bool(view.get('backfilled')),
+        'sets': view.get('sets'),
     }
 
 
@@ -188,21 +191,15 @@ async def get_view_data(
         except Exception as exc:      # 合并失败不影响视图本身
             logger.warning("视图合并自定义勾选失败: %s", exc)
 
-        # v7.16 FR-3: 继承日不计算入池/出池 — 全部标 current(而非误报 new/0),
-        # 并由 data_inherited/inherited_from 显式告知前端"沿用上一交易日持仓"。
-        _inherited = bool(result.get("data_inherited"))
+        # v7.30 FR-5: 状态由服务端状态机统一给出；股票级 status 仅用于筛选/展示。
         result["inherited_from"] = result.get("inherited_from")
-        # 给所有股票添加状态字段
         if "stocks" in result:
             for s in result["stocks"]:
-                if _inherited and view_type == "day":
-                    s["status"] = "current"
-                else:
-                    s["status"] = views_aggregator.calculate_status(s["code"], date, view_type)
+                s["status"] = views_aggregator.calculate_status(s["code"], date, view_type)
             if status != "all":
                 result["stocks"] = [s for s in result["stocks"] if s["status"] == status]
                 result["filtered_count"] = len(result["stocks"])
-        result["data_inherited"] = _inherited
+        result["data_inherited"] = bool(result.get("data_inherited"))
 
         # CSV 导出
         if format == "csv":
