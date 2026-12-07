@@ -40,11 +40,13 @@ def _app_version() -> str:
 def test_app_version_defined():
     v = _app_version()
     assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v)
-    # 演进线: 6.1.N ~ 6.9.N 或 7.X.N (X=0..30, 对齐 PRD v7.X 规划约束)
+    # 演进线: 6.1.N ~ 6.9.N 或 7.X.N
+    # 2026-12-07 口径变更（大师定）: 7.X 为长期演进版本，X 上限由 30 放宽至 < 99；
+    # 同时明确排除 8.x —— 新版本不得用 8.0，只能在 7.X.Y 上累进。
     major_minor = tuple(int(x) for x in v.split(".")[:2])
     in_evolution = (major_minor[0] == 6 and 1 <= major_minor[1] <= 9) or \
-                   (major_minor[0] == 7 and 0 <= major_minor[1] <= 30)
-    assert in_evolution, f"演进线要求 APP_VERSION 为 6.1.N~6.9.N 或 7.0.N~7.30.N, 实际 {v}"
+                   (major_minor[0] == 7 and 0 <= major_minor[1] < 99)
+    assert in_evolution, f"演进线要求 APP_VERSION 为 6.1.N~6.9.N 或 7.0.N~7.98.N（8.x 不在线上）, 实际 {v}"
 
 
 def test_readme_first_row_matches_app_version():

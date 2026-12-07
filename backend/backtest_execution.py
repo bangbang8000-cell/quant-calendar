@@ -58,6 +58,8 @@ class ExecutionResult:
     metrics: dict = field(default_factory=dict)
     execution_mode: str = 'T+1_open'
     adjust_mode: str = 'qfq'
+    # v7.31 (FR-A5): PIT 停牌/ST 标记覆盖率（1.0=全有，0=全缺）
+    constraint_coverage: float = 0.0
 
 
 def board_of(code: str) -> str:
@@ -199,6 +201,15 @@ def run_execution(signal_weights: Dict[str, Dict[str, float]],
     cfg = config or ExecutionConfig()
     cm = cfg.cost_model()
     res = ExecutionResult()
+
+    # v7.31 (FR-A5): PIT 停牌/ST 约束覆盖率（缺失如实警示，不默认 False）
+    _total_bars = sum(len(s) for s in (bars or {}).values())
+    _unknown_bars = sum(1 for s in (bars or {}).values() for b in s.values()
+                        if b.get('constraint_source') == 'unknown')
+    res.constraint_coverage = (1.0 - _unknown_bars / _total_bars) if _total_bars else 0.0
+    if _unknown_bars:
+        res.warnings.append(
+            f'PIT 停牌/ST 标记缺失: {_unknown_bars}/{_total_bars} 条 bar 约束未知')
 
     if trading_dates is None:
         dates_set = set()
@@ -418,6 +429,11 @@ def load_qfq_bars(codes: List[str], start: str = None, end: str = None) -> Dict[
     if not rows:
         return {}
     code_set = set(str(c) for c in (codes or []))
+    # v7.31 (FR-A5): 探测数据源是否提供 PIT 停牌/ST 字段; 缺失不再硬编码 False
+    sample = rows[:50]
+    has_suspended = any(('suspended' in r or 'is_suspended' in r) for r in sample)
+    has_st = any(('is_st' in r or 'st' in r) for r in sample)
+    constraint_source = 'pit' if (has_suspended or has_st) else 'unknown'
     bars: Dict[str, Dict[str, dict]] = {}
     for row in rows:
         code = str(row.get('thscode') or row.get('ts_code') or '')
@@ -433,8 +449,11 @@ def load_qfq_bars(codes: List[str], start: str = None, end: str = None) -> Dict[
             'high': _num(row.get('high')),
             'low': _num(row.get('low')),
             'amount': _num(row.get('amount')) or _num(row.get('turnover')),
-            'suspended': False,
-            'is_st': False,
+            'suspended': bool(row.get('suspended') or row.get('is_suspended') or False),
+            'is_st': bool(row.get('is_st') or row.get('st') or False),
+            'limit_up': _num(row.get('limit_up')),
+            'limit_down': _num(row.get('limit_down')),
+            'constraint_source': constraint_source,
         }
     # 补前收与涨跌停价
     for code, series in bars.items():

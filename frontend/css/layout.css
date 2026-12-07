@@ -1059,6 +1059,11 @@ body.qc-split-resizing * {
    避免每页白占 37px 垂直空间（tree 形态仍保留页头标题）。 */
 [data-navmode="subnav"] .qc-page-head,
 [data-navmode="toptab"] .qc-page-head { display: none; }
+/* v7.31 (FR-B2): PageShell 的页头承载「页面主标题 + 副标题 + 动作区」，与二级导航的
+   位置指示语义不同，不能被上面的去重复规则连带隐藏 —— 否则页面没有标题。
+   作用域限定为 PageShell 直接子 header，不影响其他位置的 .qc-page-head。 */
+[data-navmode="subnav"] section.qc-page-shell > .qc-page-head,
+[data-navmode="toptab"] section.qc-page-shell > .qc-page-head { display: flex; }
 .qc-breadcrumb {
   display: flex;
   align-items: baseline;

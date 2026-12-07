@@ -20,6 +20,9 @@ class BacktestResult:
     strategy_id: str
     start_date: str
     end_date: str
+    # v7.31 (FR-A7): 请求区间与实际采用区间分离, 禁止静默回退
+    requested_start: str = ""
+    effective_start: str = ""
     total_days: int = 0
 
     # 收益率指标
@@ -31,10 +34,14 @@ class BacktestResult:
 
     # v7.24 FR-1: 结果口径契约
     engine_version: str = ""
+    caliber_version: str = ""
     cost_model_version: str = ""
     adjust_mode: str = "qfq"
     execution_mode: str = "T+1_open"
     warnings: List[str] = field(default_factory=list)
+    # v7.31 (FR-A5/A10): 约束与幸存者覆盖率（None=未知，不得当作 0 或 1）
+    constraint_coverage: float = 0.0
+    survivorship_coverage: Optional[float] = None
 
     # 风险指标
     max_drawdown: float = 0.0  # 最大回撤
@@ -181,15 +188,22 @@ def compute_period_metrics(daily_returns, annual_trading_days: int = 252,
     if require_min_sample and not samples_ok:
         annual = None
         annual_reason = '样本不足（<18个月）'
-    mean = total / n
+    # v7.31 (FR-A8): 均值口径修正 —— 用算术平均日收益, 不用"复利总收益 / 天数"
+    mean = sum(rets) / n
     std = (sum((r - mean) ** 2 for r in rets) / n) ** 0.5 if n > 1 else 0.0
     vol = std * (annual_trading_days ** 0.5)
-    sharpe = ((mean - risk_free_rate / annual_trading_days) / std * (annual_trading_days ** 0.5)) if (n > 1 and std > 0) else 0.0
+    rf_daily = risk_free_rate / annual_trading_days
+    sharpe = ((mean - rf_daily) / std * (annual_trading_days ** 0.5)) if (n > 1 and std > 0) else 0.0
+    # v7.31 (FR-A8): Sortino —— 下行标准差 (目标收益 = 无风险日收益)
+    downside = [min(r - rf_daily, 0.0) for r in rets]
+    dd_std = (sum(d * d for d in downside) / n) ** 0.5 if n > 0 else 0.0
+    sortino = ((mean - rf_daily) / dd_std * (annual_trading_days ** 0.5)) if (n > 1 and dd_std > 0) else 0.0
     win = sum(1 for r in rets if r > 0) / n * 100
     return {'total_return': round(total * 100, 2),
             'annual_return': None if annual is None else round(annual * 100, 2),
             'max_drawdown': round(max_dd * 100, 2), 'volatility': round(vol * 100, 2),
-            'sharpe_ratio': round(sharpe, 2), 'win_rate': round(win, 2),
+            'sharpe_ratio': round(sharpe, 2), 'sortino_ratio': round(sortino, 2),
+            'win_rate': round(win, 2),
             'total_days': n, 'sample_months': sample_months,
             'annual_return_reason': annual_reason,
             'annual_return_anomaly': annual_anomaly}
@@ -251,10 +265,14 @@ def overfitting_assessment(in_metrics, out_metrics, sensitivity) -> Dict:
     return {'overfit': bool(reasons), 'reason': '；'.join(reasons)}
 
 
-def attach_overfitting_analysis(result: 'BacktestResult', out_ratio: float = OUT_SAMPLE_RATIO) -> 'BacktestResult':
-    """在回测结果上计算样本内/外收益 + 参数敏感性 + 过拟合警示 (FR-3.18.8)
+def attach_overfitting_analysis(result: 'BacktestResult', out_ratio: float = OUT_SAMPLE_RATIO,
+                               evaluate=None) -> 'BacktestResult':
+    """在回测结果上计算样本内/外收益 + 参数敏感性 + 过拟合警示 (FR-3.18.8)。
 
-    参数敏感性以核心参数扰动对总收益的影响近似评估 (评估函数可注入重构后精确重算)。
+    v7.31 (FR-A1): 参数敏感性必须由 ``evaluate(pct) -> 指标值`` **真实重跑**得出。
+    - ``evaluate`` 缺省时不再线性缩放伪造, 而是标记 ``available=False`` 并给出原因;
+    - ``evaluate`` 返回 None 表示该扰动点数据不可用, 由 sensitivity_analysis 跳过,
+      不补 0、不参与极差。
     """
     ins, outs = split_insample_outsample(result.daily_returns, out_ratio)
     result.insample_total_return = compute_period_metrics(ins)['total_return']
@@ -262,11 +280,20 @@ def attach_overfitting_analysis(result: 'BacktestResult', out_ratio: float = OUT
     result.out_sample_ratio = out_ratio
     base_ret = float(result.total_return or 0.0)
 
-    def _eval(pct):
-        # 简化: 以核心参数扰动对总收益的影响比例近似敏感度
-        return round(base_ret * (1 + pct), 2)
+    if evaluate is None:
+        result.parameter_sensitivity = {
+            'base': base_ret, 'variants': {}, 'min': None, 'max': None,
+            'spread_ratio': None, 'available': False,
+            'legacy_linear_approximation': False,
+            'reason': '未注入参数重跑函数，敏感性不可计算（不再用线性缩放伪造）',
+        }
+    else:
+        result.parameter_sensitivity = sensitivity_analysis(base_ret, evaluate)
+        result.parameter_sensitivity['available'] = True
+        result.parameter_sensitivity['legacy_linear_approximation'] = False
+        if not result.parameter_sensitivity.get('variants'):
+            result.parameter_sensitivity['reason'] = '所有扰动点数据不可用'
 
-    result.parameter_sensitivity = sensitivity_analysis(base_ret, _eval)
     assess = overfitting_assessment(
         {'total_return': result.insample_total_return},
         {'total_return': result.outsample_total_return},
@@ -275,6 +302,36 @@ def attach_overfitting_analysis(result: 'BacktestResult', out_ratio: float = OUT
     result.overfit_warning = assess['overfit']
     result.overfit_reason = assess['reason']
     return result
+
+
+def _normalize_date(value) -> str:
+    """统一为 YYYYMMDD 字符串。"""
+    return str(value or '').replace('-', '').replace('/', '')[:8]
+
+
+def _resolve_start_date(requested, all_dates):
+    """v7.31 (FR-A7): 取 >= requested 的第一个交易日; 超出末端返回 None。
+
+    用 bisect 而非 ``index()``, 避免"日期不存在 → 抛错被吞 → 静默从最早日开始"。
+    """
+    import bisect
+    d = _normalize_date(requested)
+    if not d or not all_dates:
+        return None
+    normed = [_normalize_date(x) for x in all_dates]
+    i = bisect.bisect_left(normed, d)
+    return all_dates[i] if i < len(normed) else None
+
+
+def _resolve_end_date(requested, all_dates):
+    """v7.31 (FR-A7): 取 <= requested 的最后一个交易日; 早于起点返回 None。"""
+    import bisect
+    d = _normalize_date(requested)
+    if not d or not all_dates:
+        return None
+    normed = [_normalize_date(x) for x in all_dates]
+    i = bisect.bisect_right(normed, d) - 1
+    return all_dates[i] if i >= 0 else None
 
 
 class BacktestEngine:
@@ -324,24 +381,35 @@ class BacktestEngine:
                 result.message = "没有可用的持仓数据"
                 return result
 
-            # 确定回测日期范围
+            # v7.31 (FR-A7): bisect 解析 + 请求/实际日期回显; 禁止静默回退到最早日
+            requested_start = start_date
             if start_date:
-                while start_date not in all_dates and all_dates:
-                    # 如果指定日期不存在，找下一个交易日
-                    start_date = self._next_trading_day(start_date, all_dates)
-                    if not start_date:
-                        break
+                resolved_start = _resolve_start_date(start_date, all_dates)
+                if resolved_start is None:
+                    result.success = False
+                    result.message = f"起始日期 {start_date} 晚于可用数据末端 {all_dates[-1]}"
+                    return result
+                start_date = resolved_start
             else:
                 start_date = all_dates[0]
 
             if end_date:
-                while end_date not in all_dates and all_dates:
-                    end_date = self._prev_trading_day(end_date, all_dates)
-                    if not end_date:
-                        break
+                resolved_end = _resolve_end_date(end_date, all_dates)
+                if resolved_end is None:
+                    result.success = False
+                    result.message = f"结束日期 {end_date} 早于可用数据起点 {all_dates[0]}"
+                    return result
+                end_date = resolved_end
             else:
                 end_date = all_dates[-1]
 
+            if _normalize_date(start_date) > _normalize_date(end_date):
+                result.success = False
+                result.message = f"区间无效：起始 {start_date} 晚于结束 {end_date}"
+                return result
+
+            result.requested_start = requested_start or start_date
+            result.effective_start = start_date
             result.start_date = start_date
             result.end_date = end_date
 
@@ -399,9 +467,23 @@ class BacktestEngine:
                 result.message = "无前复权行情面板（DWH 不可用或数据缺失），已拒绝随机模拟"
                 return result
 
-            cfg = ExecutionConfig(initial_capital=float(initial_capital or 1.0),
-                                  commission_rate=commission_rate,
-                                  slippage=slippage)
+            # v7.31 (FR-A6): 外部 cost_model 优先, 结果落成本版本; 不再忽略形参
+            if cost_model is not None:
+                _cc = getattr(cost_model, 'config', None)
+                cfg = ExecutionConfig(
+                    initial_capital=float(initial_capital or 1.0),
+                    commission_rate=getattr(_cc, 'commission_rate', commission_rate),
+                    stamp_duty_rate=getattr(_cc, 'stamp_duty_rate', 0.0005),
+                    slippage=getattr(_cc, 'slippage', slippage),
+                    impact=getattr(_cc, 'impact', 0.0003),
+                    min_commission=getattr(_cc, 'min_commission', 5.0),
+                )
+                result.cost_model_version = getattr(cost_model, 'version', '') or 'cost_model_v2'
+            else:
+                cfg = ExecutionConfig(initial_capital=float(initial_capital or 1.0),
+                                      commission_rate=commission_rate,
+                                      slippage=slippage)
+                result.cost_model_version = 'default_v7.31'
             exec_res = run_execution(signal_weights, bars, cfg)
             if not exec_res.success:
                 result.success = False
@@ -426,26 +508,69 @@ class BacktestEngine:
             result.max_drawdown = abs(float(exec_res.metrics.get("max_drawdown") or 0.0))
             result.volatility = float(exec_res.metrics.get("volatility") or 0.0)
             result.sharpe_ratio = float(exec_res.metrics.get("sharpe_ratio") or 0.0)
+            result.sortino_ratio = float(exec_res.metrics.get("sortino_ratio") or 0.0)
             result.win_rate = float(exec_res.metrics.get("win_rate") or 0.0)
             # FR-12: 空序列/零基数除零保护（v7.24 起撮合层已保证 ≥2 个交易日）
             _n_days = len(result.daily_returns) or 0
             if _n_days <= 0:
                 logger.warning("回测无有效交易日, 绩效指标置零")
-            result.engine_version = "7.24.0"
+            result.engine_version = "7.31.0"
+            result.caliber_version = "7.31"
             result.adjust_mode = "qfq"
             result.execution_mode = "T+1_open"
             result.warnings = list(exec_res.warnings or [])
+            result.constraint_coverage = float(
+                getattr(exec_res, 'constraint_coverage', 0.0) or 0.0)
+            # v7.31 (FR-A10): 幸存者覆盖率如实入报告（未知则 None + 警示）
+            try:
+                from survivorship import coverage as _surv_cov
+                _universe = 0
+                try:
+                    from dwh.adapter import get_backend as _get_dwh
+                    _st = _get_dwh().status() or {}
+                    _universe = int(_st.get('symbols') or _st.get('stocks')
+                                    or _st.get('stock_count') or 0)
+                except Exception:
+                    _universe = 0
+                _sc = _surv_cov(_universe)
+                result.survivorship_coverage = _sc['coverage']
+                if _sc['coverage'] is not None and not _sc['governed']:
+                    result.warnings.append(_sc['note'])
+            except Exception:
+                pass
             _pos_counts = [len(e.get("positions") or {}) for e in exec_res.equity_curve]
             result.avg_positions_per_day = (
                 sum(_pos_counts) / len(_pos_counts)) if _pos_counts else 0.0
-            result.turnover_rate = (
-                result.total_trades / result.total_days / result.avg_positions_per_day * 100
-                if result.total_days and result.avg_positions_per_day else 0.0)
+            # v7.31 (FR-A8): 换手率统一为「期间累计成交额 / 平均净值」
+            _notional = sum(float(t.get('notional') or 0.0) for t in exec_res.trades)
+            _avg_equity = (sum(e['equity'] for e in exec_res.equity_curve) / len(exec_res.equity_curve)
+                           if exec_res.equity_curve else 0.0)
+            result.turnover_rate = round(_notional / _avg_equity * 100, 2) if _avg_equity > 0 else 0.0
+            # v7.31 (FR-A8): 盈亏比按日收益金额口径（盈利日金额 / 亏损日金额），不再恒 0
+            _pf = compute_profit_factor(result.daily_returns)
+            result.profit_loss_ratio = 0.0 if _pf == float('inf') else float(_pf)
             result.monthly_returns = self._calculate_monthly_returns(result.equity_curve)
 
-            # v3.18 (FR-3.18.8): 回测真实性 — 样本内/外 + 敏感性 + 过拟合警示
+            # v7.31 (FR-A1): 参数敏感性真实重跑（扰动成本与滑点后完整撮合）
             try:
-                attach_overfitting_analysis(result)
+                def _eval_exec(pct):
+                    c = ExecutionConfig(
+                        initial_capital=cfg.initial_capital,
+                        commission_rate=cfg.commission_rate * (1 + pct),
+                        stamp_duty_rate=cfg.stamp_duty_rate,
+                        slippage=cfg.slippage * (1 + pct),
+                        impact=cfg.impact,
+                        min_commission=cfg.min_commission,
+                        lot_size=cfg.lot_size,
+                        star_lot_size=cfg.star_lot_size,
+                        max_defer_days=cfg.max_defer_days,
+                        rebalance_tolerance=cfg.rebalance_tolerance,
+                        max_adv_ratio=cfg.max_adv_ratio,
+                    )
+                    r = run_execution(signal_weights, bars, c)
+                    return float(r.metrics.get('total_return')) if r.success else None
+
+                attach_overfitting_analysis(result, evaluate=_eval_exec)
             except Exception as e:
                 logger.warning(f"回测真实性分析失败 (忽略): {e}")
 
@@ -599,6 +724,8 @@ class BacktestEngine:
             'strategy_id': result.strategy_id,
             'start_date': result.start_date,
             'end_date': result.end_date,
+            'requested_start': getattr(result, 'requested_start', ''),
+            'effective_start': getattr(result, 'effective_start', ''),
             'total_days': result.total_days,
 
             # 收益指标
@@ -607,10 +734,13 @@ class BacktestEngine:
             'annual_return_reason': getattr(result, 'annual_return_reason', ''),
             'sample_months': getattr(result, 'sample_months', 0.0),
             'engine_version': getattr(result, 'engine_version', ''),
+            'caliber_version': getattr(result, 'caliber_version', ''),
             'cost_model_version': getattr(result, 'cost_model_version', ''),
             'adjust_mode': getattr(result, 'adjust_mode', 'qfq'),
             'execution_mode': getattr(result, 'execution_mode', 'T+1_open'),
             'warnings': list(getattr(result, 'warnings', []) or []),
+            'constraint_coverage': getattr(result, 'constraint_coverage', 0.0),
+            'survivorship_coverage': getattr(result, 'survivorship_coverage', None),
 
             # 风险指标
             'max_drawdown': round(result.max_drawdown, 2),

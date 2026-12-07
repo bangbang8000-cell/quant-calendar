@@ -115,7 +115,8 @@ def evaluate_ic_series(ics: List[Optional[float]]) -> Dict:
     n = len(valid)
     if n == 0:
         return {'count': 0, 'ic_mean': None, 'ic_std': None,
-                'icir': None, 'win_rate': None, 'grade': '样本不足'}
+                'icir': None, 'win_rate': None, 'grade': '样本不足',
+                'ic_t_stat_naive': None, 'ic_t_stat_nw': None, 'nw_lags': 0}
     mean = sum(valid) / n
     std = (sum((ic - mean) ** 2 for ic in valid) / n) ** 0.5 if n > 1 else 0.0
     icir = (mean / std) if (std and std > 0) else None
@@ -130,14 +131,51 @@ def evaluate_ic_series(ics: List[Optional[float]]) -> Dict:
         grade = '失效'
     else:
         grade = '不稳定'
+    # v7.31 (FR-A9): IC 量级常在 0.01~0.10, 2 位小数会抹掉有效信息 → 4 位
     return {
         'count': n,
-        'ic_mean': round(mean, 2),
-        'ic_std': round(std, 2),
-        'icir': round(icir, 2) if icir is not None else None,
-        'win_rate': round(win_rate, 2),
+        'ic_mean': round(mean, 4),
+        'ic_std': round(std, 4),
+        'icir': round(icir, 4) if icir is not None else None,
+        'win_rate': round(win_rate, 4),
         'grade': grade,
+        'ic_t_stat_naive': round(_ic_t_stat(valid, 0), 4) if _ic_t_stat(valid, 0) is not None else None,
+        'ic_t_stat_nw': (round(_ic_t_stat(valid, None), 4)
+                         if _ic_t_stat(valid, None) is not None else None),
+        'nw_lags': _nw_lags(n),
     }
+
+
+def _nw_lags(n: int) -> int:
+    """Newey-West 带宽（常用经验式 floor(4*(n/100)^(2/9))，至少 1）。"""
+    if n <= 1:
+        return 0
+    return max(1, int(round(4 * (n / 100.0) ** (2.0 / 9.0))))
+
+
+def _ic_t_stat(values: List[float], lags) -> Optional[float]:
+    """IC 序列 t 统计量；lags=None 用 Newey-West 异方差自相关一致估计。
+
+    v7.31 (FR-A9): 重叠持有期（n5/n10/n20）的 IC 序列天然自相关，
+    naive t 会高估显著性，故默认同时输出 NW 调整版。
+    """
+    n = len(values)
+    if n < 2:
+        return None
+    mean = sum(values) / n
+    demeaned = [v - mean for v in values]
+    gamma0 = sum(d * d for d in demeaned) / n
+    if lags is None:
+        lags = _nw_lags(n)
+    var = gamma0
+    for lag in range(1, min(int(lags), n - 1) + 1):
+        gamma = sum(demeaned[t] * demeaned[t - lag] for t in range(lag, n)) / n
+        weight = 1.0 - lag / (lags + 1.0)
+        var += 2.0 * weight * gamma
+    if var <= 0:
+        return 0.0
+    se = (var / n) ** 0.5
+    return mean / se if se > 0 else None
 
 
 # ==================== 报告组装 ====================
@@ -314,7 +352,9 @@ def ic_decay_summary(decay: Dict[str, List[Dict]]) -> Dict:
         icir = (mean / std) if (std and std > 0) else None
         rows.append({
             'window': wkey,
-            'ic_mean': round(mean, 2),
+            # v7.31 (A9 延伸): 衰减表同样保留 4 位 —— IC 量级常在 0.01~0.05，
+            # 2 位小数会把 0.012 与 0.019 显示成同一个 0.01，失去比较意义
+            'ic_mean': round(mean, 4),
             'icir': round(icir, 2) if icir is not None else None,
             'abs_ic': abs(mean),
         })
@@ -472,19 +512,44 @@ def multiple_testing_warning(n_factors: int, t_stats: List[float],
     if n_factors <= 0:
         n_factors = len(t_stats) or 1
     bonf_alpha = bonferroni_alpha(n_factors, alpha)
-    # 近似: t 统计量 1.96 对应 p≈0.05; 校正阈值按 sqrt 反比粗估
-    t_crit = 1.96 if bonf_alpha >= 0.05 else 1.96 * (0.05 / bonf_alpha) ** 0.5
+    # v7.31 (FR-A9): 用双尾正态分位数求临界值, 不再用 sqrt 反比粗估
+    from statistics import NormalDist
+    t_crit = NormalDist().inv_cdf(1.0 - bonf_alpha / 2.0)
     n_survive = sum(1 for t in t_stats if t is not None and abs(t) >= t_crit)
     flagged = n_factors > 5 and n_survive < len([t for t in t_stats if t is not None])
-    note = ('试验因子数 %d 偏多, 名义显著需按 Bonferroni 校正 (α=%.3f); '
-            '仅 %d 个因子在校正后仍显著' % (n_factors, bonf_alpha, n_survive)) if flagged else            ('试验因子数 %d, 多重检验风险低 (α=%.3f)' % (n_factors, bonf_alpha))
+    note = ('试验因子数 %d 偏多, 名义显著需按 Bonferroni 校正 (α=%.4f, |t|≥%.2f); '
+            '仅 %d 个因子在校正后仍显著' % (n_factors, bonf_alpha, t_crit, n_survive)) if flagged else            ('试验因子数 %d, 多重检验风险低 (α=%.4f)' % (n_factors, bonf_alpha))
     return {
         'n_factors': n_factors,
-        'bonferroni_alpha': round(bonf_alpha, 4),
+        'bonferroni_alpha': round(bonf_alpha, 6),
+        't_crit': round(t_crit, 4),
         'n_survive': n_survive,
         'flagged': flagged,
         'note': note,
     }
+
+
+def fdr_reject(p_values: List[float], alpha: float = 0.05) -> List[Dict]:
+    """Benjamini-Hochberg FDR: 返回每个 p 的阈值 alpha*rank/m 与是否拒绝。
+
+    v7.31 (FR-A9): 多重检验优先用 FDR(BH)，Bonferroni 作为更保守的对照。
+    """
+    m = len(p_values)
+    if m == 0:
+        return []
+    ordered = sorted(enumerate(p_values), key=lambda x: x[1])
+    kmax = 0
+    for rank, (_, p) in enumerate(ordered, start=1):
+        if p <= alpha * rank / m:
+            kmax = rank
+    out: List[Optional[Dict]] = [None] * m
+    for rank, (idx, p) in enumerate(ordered, start=1):
+        out[idx] = {
+            'p': round(float(p), 6),
+            'threshold': round(alpha * rank / m, 6),
+            'reject': rank <= kmax,
+        }
+    return out  # type: ignore[return-value]
 
 
 def multiple_testing_report(results: Dict[str, Dict], n_factors: int,
@@ -497,12 +562,11 @@ def multiple_testing_report(results: Dict[str, Dict], n_factors: int,
             t = ic_t_statistic([r.get('ic_mean')] if r.get('ic_mean') is not None else [])
         t_stats.append(t)
     warning = multiple_testing_warning(n_factors, t_stats, alpha)
+    t_crit = warning['t_crit']
     survive = []
-    bonf_alpha = warning['bonferroni_alpha']
-    t_crit = 1.96 if bonf_alpha >= 0.05 else 1.96 * (0.05 / bonf_alpha) ** 0.5
     for fkey, r in results.items():
         t = r.get('t_stat') or ic_t_statistic([r['ic_mean']] if r.get('ic_mean') is not None else [])
-        survive.append({'factor': fkey, 't_stat': round(t, 3) if t is not None else None,
+        survive.append({'factor': fkey, 't_stat': round(t, 4) if t is not None else None,
                         'survive': t is not None and abs(t) >= t_crit})
     warning['survive'] = survive
     return warning
@@ -552,7 +616,7 @@ def build_factor_detail(ic_panel: List[Dict],
             mean = sum(valid) / len(valid)
             var = sum((x - mean) ** 2 for x in valid) / (len(valid) - 1)
             t = (mean / ((var / len(valid)) ** 0.5)) if var > 0 else 0.0
-            ic_stats[wkey] = {'ic_mean': round(mean, 3), 't_stat': round(t, 3)}
+            ic_stats[wkey] = {'ic_mean': round(mean, 4), 't_stat': round(t, 4)}
         else:
             ic_stats[wkey] = {'ic_mean': None, 't_stat': None}
     mtest = multiple_testing_report(ic_stats, n_factors=n_factors_tested)
@@ -582,15 +646,29 @@ def build_factor_detail(ic_panel: List[Dict],
 
 
 def build_detail_panels(factor_df, returns_df, n_layers: int = 5,
-                        windows: tuple = ('n1', 'n5', 'n10', 'n20')):
-    """由 DataFrame (factor_df/returns_df, index=date, columns=symbol) 构造详情 panel。
+                        windows: tuple = ('n1', 'n5', 'n10', 'n20'), prices_df=None):
+    """由 DataFrame (index=date, columns=symbol) 构造详情 panel。
 
-    返回 {ic_panel, layer_panel, ic_series, decay_report}:
-      ic_panel: [{date, stocks:[{code, factor_value, future_return:{nX}}]}]
-      layer_panel: [{date, layers:[{layer, stocks:[code]}]}]  (换手率用)
-      decay_report: 由 returns_df 直接算的多窗口 IC 评价 (供展示)
+    v7.31 (FR-A3): 多窗口未来收益必须由 ``prices_df.shift(-N)/prices_df - 1`` 得出。
+    未提供 ``prices_df`` 时只保留 n1（单日收益），并在返回值标
+    ``multi_window_supported=False`` —— 不再用 ``单日收益 × N`` 近似。
+
+    返回 {ic_panel, layer_panel, decay_report, multi_window_supported, windows}
     """
     import pandas as pd
+
+    fwd_mats = {}
+    if prices_df is not None and not getattr(prices_df, 'empty', True):
+        for wkey in windows:
+            try:
+                w = int(wkey[1:])
+            except (ValueError, IndexError):
+                continue
+            fwd_mats[wkey] = prices_df.shift(-w) / prices_df - 1.0
+        multi_window_supported = len(fwd_mats) > 1
+    else:
+        fwd_mats['n1'] = returns_df
+        multi_window_supported = False
 
     dates = sorted(set(factor_df.index) & set(returns_df.index))
     ic_panel = []
@@ -598,13 +676,18 @@ def build_detail_panels(factor_df, returns_df, n_layers: int = 5,
     for d in dates:
         fv = factor_df.loc[d]
         rt = returns_df.loc[d]
+        fwd_rows = {}
+        for wkey, mat in fwd_mats.items():
+            if d in mat.index:
+                fwd_rows[wkey] = mat.loc[d]
         stocks = []
         for c in fv.index:
             if c in rt.index and pd.notna(fv[c]):
                 fr = {}
                 for wkey in windows:
-                    w = int(wkey[1:])
-                    fr[wkey] = float(rt[c] * w) if pd.notna(rt[c]) else None  # 近似多窗口
+                    row = fwd_rows.get(wkey)
+                    val = row.get(c) if row is not None else None
+                    fr[wkey] = float(val) if (val is not None and pd.notna(val)) else None
                 stocks.append({'code': c, 'factor_value': float(fv[c]), 'future_return': fr})
         ic_panel.append({'date': d, 'stocks': stocks})
         # 分层成分 (按 qcut)
@@ -619,4 +702,6 @@ def build_detail_panels(factor_df, returns_df, n_layers: int = 5,
     decay_report = ic_decay_summary(
         {wkey: compute_ic_series(ic_panel, window=wkey) for wkey in windows})
     return {'ic_panel': ic_panel, 'layer_panel': layer_panel,
-            'decay_report': decay_report}
+            'decay_report': decay_report,
+            'multi_window_supported': multi_window_supported,
+            'windows': list(fwd_mats.keys())}

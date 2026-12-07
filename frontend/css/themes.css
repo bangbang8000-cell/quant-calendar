@@ -989,3 +989,24 @@
             font-size: var(--qc-font-size-base);
             margin-top: 4px;
         }
+
+/* ═══ v7.31 (FR-B1): 研究终端双轨 ═══
+   专业投研终端：层级用 1px 细线与色面差表达，不用阴影堆叠；
+   密度令牌由 applyTheme('research-dark'|'research-light') 内联注入。 */
+html[data-theme-mode="research-dark"] .card,
+html[data-theme-mode="research-dark"] .qc-card,
+html[data-theme-mode="research-light"] .card,
+html[data-theme-mode="research-light"] .qc-card {
+  box-shadow: none;
+}
+
+html[data-theme-mode="research-dark"] .qc-page-head,
+html[data-theme-mode="research-light"] .qc-page-head {
+  border-bottom: 1px solid color-mix(in srgb, var(--qc-border) 55%, transparent);
+  padding-bottom: 8px;
+}
+
+html[data-theme-mode="research-dark"] .qc-work-area-content,
+html[data-theme-mode="research-light"] .qc-work-area-content {
+  --qc-section-gap: 16px;
+}

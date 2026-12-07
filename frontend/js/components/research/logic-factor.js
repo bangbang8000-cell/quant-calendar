@@ -72,6 +72,14 @@
           && typeof window.__quantModules.echartsTheme.getEChartsTheme === 'function')
           ? window.__quantModules.echartsTheme.getEChartsTheme() : {};
       }
+      // v7.31 (FR-B5): 图表色值统一从设计令牌读取（canvas 无法解析 CSS 变量，仅保留兜底常量）。
+      // 兜底值必须与 tokens.css 中同名令牌一致，改令牌时同步此处。
+      function _cssVar(name, fallback) {
+        try {
+          const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+          return v || fallback;
+        } catch (e) { return fallback; }
+      }
       // ic_series 兼容两种序列化形态: {date: value} 或 [[date, value], ...]
       function _normalizeIcSeries(series) {
         if (!series) return [];
@@ -95,7 +103,7 @@
           if (_icChart) { _icChart.dispose(); _icChart = null; }
           _icChart = echarts.init(el);
           _icChart.setOption(_themeOption());
-          const zeroColor = getComputedStyle(document.documentElement).getPropertyValue('--text-tertiary').trim() || '#999'; /* qc-allow-hardcode: v7.14 ECharts 运行时兜底 */
+          const zeroColor = _cssVar('--text-tertiary', '#999');
           _icChart.setOption({
             tooltip: { trigger: 'axis', valueFormatter: function (v) { return Number(v).toFixed(4); } },
             grid: { left: 56, right: 16, top: 24, bottom: 40 },
@@ -105,7 +113,7 @@
             series: [{
               name: 'Rank IC', type: 'line', data: pts.map(function (p) { return Number(p[1]); }),
               smooth: false, symbol: 'circle', symbolSize: 4,
-              lineStyle: { width: 1.5, color: '#6366f1' }, /* qc-allow-hardcode: v7.14 IC 曲线主色 — ECharts canvas 无法解析 CSS 变量 */
+              lineStyle: { width: 1.5, color: _cssVar('--qc-primary-500', '#c49b2e') },
               markLine: { silent: true, symbol: 'none', label: { show: false },
                 lineStyle: { type: 'dashed', color: zeroColor },
                 data: [{ yAxis: 0 }] },
@@ -132,7 +140,9 @@
               data: r.layers.map(function (ly) {
                 return {
                   value: Number(ly.return),
-                  itemStyle: { color: Number(ly.return) >= 0 ? '#c23b3b' : '#2e8b57' }, /* qc-allow-hardcode: v7.14 分层柱涨红跌绿(A股惯例) — ECharts canvas 无法解析 CSS 变量 */
+                  itemStyle: { color: Number(ly.return) >= 0
+                    ? _cssVar('--market-up-text', '#c62828')
+                    : _cssVar('--market-down-text', '#1b5e20') },
                 };
               }),
               barMaxWidth: 48,

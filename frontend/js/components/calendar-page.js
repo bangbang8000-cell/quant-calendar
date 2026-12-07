@@ -278,7 +278,8 @@
                             <div class="cal-compare-title">{{ t('calendar.allIntersection') }} (0)</div>
                             <div class="cal-compare-codes">{{ t('calendar.noCommon') }}</div>
                         </div>
-                        <el-table :data="comparePairs" size="small" max-height="380" border>
+                        <!-- v7.31 (B2): 策略对比表走 DataTable 契约（表头/行高/空态统一） -->
+                        <qc-data-table :rows="comparePairs" title="策略两两对比" max-height="380" border>
                             <el-table-column prop="label" :label="t('calendar.pair')" min-width="170" />
                             <el-table-column prop="interCount" :label="t('calendar.intersection')" min-width="90" />
                             <el-table-column prop="inter" :label="t('calendar.intersectionCodes')" min-width="160" show-overflow-tooltip />
@@ -286,7 +287,7 @@
                             <el-table-column prop="onlyS1" :label="t('calendar.onlyFirstCodes')" min-width="140" show-overflow-tooltip />
                             <el-table-column prop="onlyS2Count" :label="t('calendar.onlySecond')" min-width="90" />
                             <el-table-column prop="onlyS2" :label="t('calendar.onlySecondCodes')" min-width="140" show-overflow-tooltip />
-                        </el-table>
+                        </qc-data-table>
                     </div>
                     <div v-else style="padding:12px;">{{ t('calendar.noCompareData') }}</div>
                 </el-dialog>

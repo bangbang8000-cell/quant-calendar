@@ -73,37 +73,13 @@ window.__quantModules.strategiesPage.part1 = `
                         <div class="card skeleton skeleton-card" v-for="i in 4" :key="i"></div>
                     </div>
                     <div v-else class="dashboard-grid">
-                        <div class="stat-card info">
-                            <div class="stat-icon info"><qc-icon name="calendar" :size="18" /></div>
-                            <div class="stat-content">
-                                <div class="stat-value">{{ dashboardData.stats?.total_trading_days || 0 }}</div>
-                                <div class="stat-label">{{ t('strategies.tradingDays') }}</div>
-                            </div>
-                        </div>
-                        <div class="stat-card success">
-                            <div class="stat-icon success"><qc-icon name="trending-up" :size="18" /></div>
-                            <div class="stat-content">
-                                <div class="stat-value">{{ dashboardData.stats?.total_stocks_covered || 0 }}</div>
-                                <div class="stat-label">{{ t('strategies.coveredStocks') }}</div>
-                            </div>
-                        </div>
-                        <div class="stat-card gold">
-                            <div class="stat-icon gold"><qc-icon name="target" :size="18" /></div>
-                            <div class="stat-content">
-                                <div class="stat-value">{{ dashboardData.stats?.strategy_count || 0 }}</div>
-                                <div class="stat-label">{{ t('strategies.strategyCount') }}</div>
-                            </div>
-                        </div>
-                        <div class="stat-card warning">
-                            <div class="stat-icon warning"><qc-icon name="sparkles" :size="18" /></div>
-                            <div class="stat-content">
-                                <div class="flex-baseline-gap-8">
-                                    <div class="stat-value">{{ currentPoolSize }}</div>
+                        <qc-stat-card tone="info" icon="calendar" :value="dashboardData.stats?.total_trading_days || 0" :label="t('strategies.tradingDays')"></qc-stat-card>
+                        <qc-stat-card tone="success" icon="trending-up" :value="dashboardData.stats?.total_stocks_covered || 0" :label="t('strategies.coveredStocks')"></qc-stat-card>
+                        <qc-stat-card tone="gold" icon="target" :value="dashboardData.stats?.strategy_count || 0" :label="t('strategies.strategyCount')"></qc-stat-card>
+                        <qc-stat-card tone="warning" icon="sparkles" :value="currentPoolSize" :label="t('strategies.currentPool')"><div class="flex-baseline-gap-8">
+                                    
                                     <span v-if="poolChangeBadge" :class="poolChangeBadge.dir" class="stat-trend">{{ poolChangeBadge.text }}</span>
-                                </div>
-                                <div class="stat-label">{{ t('strategies.currentPool') }}</div>
-                            </div>
-                        </div>
+                                </div></qc-stat-card>
                     </div>
 
                     <!-- 子页: 策略总览 -->

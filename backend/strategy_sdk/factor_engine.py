@@ -178,33 +178,105 @@ def evaluate_factor_ic(factor_values: pd.DataFrame, returns: pd.DataFrame,
 
 # ---------- 分层回测 ----------
 
+def _rank(values: List[float]) -> List[float]:
+    """平均秩（并列取平均）。"""
+    n = len(values)
+    order = sorted(range(n), key=lambda i: values[i])
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        avg = (i + j) / 2.0 + 1
+        for k in range(i, j + 1):
+            ranks[order[k]] = avg
+        i = j + 1
+    return ranks
+
+
+def _spearman(x: List[float], y: List[float]):
+    if len(x) != len(y) or len(x) < 2:
+        return None
+    rx, ry = _rank(x), _rank(y)
+    mx, my = sum(rx) / len(rx), sum(ry) / len(ry)
+    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    dx = sum((a - mx) ** 2 for a in rx) ** 0.5
+    dy = sum((b - my) ** 2 for b in ry) ** 0.5
+    return num / (dx * dy) if dx > 0 and dy > 0 else None
+
+
+def _mean_t(values: List[float]):
+    """单样本 t（H0: 均值=0）。"""
+    n = len(values)
+    if n < 2:
+        return None
+    mean = sum(values) / n
+    var = sum((v - mean) ** 2 for v in values) / (n - 1)
+    if var <= 0:
+        return 0.0
+    se = (var / n) ** 0.5
+    return mean / se if se > 0 else None
+
+
 def layer_backtest(factor_df: pd.DataFrame, returns_df: pd.DataFrame,
                    n_layers: int = 5) -> Dict:
-    """按因子值分 n 层, 每层等权持有, 计算各层累计收益 → 单调性判断。"""
+    """按因子值分 n 层，每层**每期等权持有**，对期收益序列复利。
+
+    v7.31 (FR-A2): 修正旧实现把「股票×日期」收益串成长序列连乘的错误。
+    单调性 = 各层累计收益对层序号的 Spearman ≥0.8，且 top-bottom 逐期差的
+    t 检验 |t|≥2，且顶层累计高于底层；不再是简单 `top > bottom`。
+    """
     dates = sorted(set(factor_df.index) & set(returns_df.index))
     if len(dates) < 2:
-        return {'layers': [], 'monotonic': False, 'spread': 0.0}
-    layer_returns: List[List[float]] = [[] for _ in range(n_layers)]
+        return {'layers': [], 'monotonic': False, 'spread': 0.0,
+                'layer_period_returns': [], 'spearman': None, 'spread_t': None}
+    period: Dict[int, List[float]] = {li: [] for li in range(n_layers)}
+    used_dates: List = []
     for d in dates:
         fv = factor_df.loc[d].dropna()
         rt = returns_df.loc[d]
         if fv.empty:
             continue
         qcut = pd.qcut(fv.rank(method='first'), n_layers, labels=False)
+        buckets: Dict[int, List[float]] = {li: [] for li in range(n_layers)}
         for stock, layer in qcut.items():
             if stock in rt.index and pd.notna(rt[stock]):
-                layer_returns[int(layer)].append(float(rt[stock]))
+                buckets[int(layer)].append(float(rt[stock]))
+        for li in range(n_layers):
+            vals = buckets[li]
+            period[li].append(sum(vals) / len(vals) if vals else 0.0)
+        used_dates.append(d)
+
     layers = []
-    for li, rets in enumerate(layer_returns):
-        if not rets:
-            layers.append({'layer': li + 1, 'return': 0.0, 'count': 0})
-            continue
+    for li in range(n_layers):
         eq = 1.0
-        for r_ in rets:
+        for r_ in period[li]:
             eq *= (1 + r_)
-        layers.append({'layer': li + 1, 'return': round((eq - 1) * 100, 2), 'count': len(rets)})
-    top = layers[-1]['return']
-    bottom = layers[0]['return']
-    spread = round(top - bottom, 2)
-    monotonic = top > bottom
-    return {'layers': layers, 'monotonic': monotonic, 'spread': spread}
+        layers.append({'layer': li + 1,
+                       'return': round((eq - 1) * 100, 2),
+                       'periods': len(period[li])})
+    cum = [ly['return'] for ly in layers]
+    spearman = _spearman([float(i + 1) for i in range(n_layers)], cum)
+    n_periods = len(period[0])
+    diff = [period[n_layers - 1][i] - period[0][i] for i in range(n_periods)]
+    # 少于 3 期时 t 检验不可靠，降级为 Spearman + 方向，并显式标记
+    spread_t = _mean_t(diff) if n_periods >= 3 else None
+    if spread_t is None:
+        monotonic = (spearman is not None and spearman >= 0.8 and cum[-1] > cum[0])
+    else:
+        monotonic = (spearman is not None and spearman >= 0.8
+                     and abs(spread_t) >= 2.0 and cum[-1] > cum[0])
+    return {
+        'layers': layers,
+        'monotonic': bool(monotonic),
+        'spread': round(cum[-1] - cum[0], 2),
+        'layer_period_returns': [
+            {'date': used_dates[i],
+             'layers': {li + 1: round(period[li][i] * 100, 4) for li in range(n_layers)}}
+            for i in range(n_periods)
+        ],
+        'spearman': round(spearman, 4) if spearman is not None else None,
+        'spread_t': round(spread_t, 4) if spread_t is not None else None,
+        'spread_t_unavailable': (spread_t is None),
+    }

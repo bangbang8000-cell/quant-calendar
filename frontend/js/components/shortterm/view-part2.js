@@ -2,30 +2,33 @@
 // 装配见同目录 view.js（按 + 顺序拼接 = 拆分前原模板，指纹逐项对拍）
 window.__quantModules = window.__quantModules || {};
 window.__quantModules.shorttermPage = window.__quantModules.shorttermPage || {};
-window.__quantModules.shorttermPage.part2 = `                            </div>
-                        </div>
-                        <!-- v7.18 (FR-1001): 表格页用骨架屏替代转圈 —— 加载期间保持版式轮廓, 与"空数据"可区分 -->
+window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 (FR-1001): 表格页用骨架屏替代转圈 —— 加载期间保持版式轮廓, 与"空数据"可区分 -->
                         <qc-skeleton-table v-if="poolLoading" :rows="5" :cols="4" label="涨停池加载中"></qc-skeleton-table>
                         <qc-state-panel v-else-if="poolError" type="error" :title="poolErrTitle" :desc="poolErrDesc" @retry="loadPools"></qc-state-panel>
                         <qc-state-panel v-else-if="pools && !hasAnyPool" type="empty" icon="inbox" :title="t('state.emptyPool')" :desc="t('state.descEmptyPool')" action-text="去配置数据池" action-key="go_datasource"></qc-state-panel>
                         <div v-else-if="pools">
                             <div class="flex-wrap mb-4">
-                                <div class="stat-card"><div class="stat-icon gold"><qc-icon name="trending-up" :size="18" /></div><div class="stat-label">最高板</div><div class="stat-value">{{ pools.ladder && pools.ladder.highest != null ? pools.ladder.highest + ' 板' : '—' }}</div></div>
-                                <div class="stat-card"><div class="stat-icon info"><qc-icon name="layers" :size="18" /></div><div class="stat-label">梯队</div><div class="stat-value">{{ ladderText }}</div></div>
-                                <div class="stat-card"><div class="stat-icon success"><qc-icon name="rocket" :size="18" /></div><div class="stat-label">涨停</div><div class="stat-value">{{ pools.zt ? pools.zt.length : '—' }} 家</div></div>
-                                <div class="stat-card"><div class="stat-icon warning"><qc-icon name="alert-triangle" :size="18" /></div><div class="stat-label">炸板</div><div class="stat-value">{{ pools.zb ? pools.zb.length : '—' }} 家</div></div>
-                                <div class="stat-card"><div class="stat-icon danger"><qc-icon name="trending-down" :size="18" /></div><div class="stat-label">跌停</div><div class="stat-value">{{ pools.dt ? pools.dt.length : '—' }} 家</div></div>
+                                <qc-stat-card icon="trending-up" :value="pools.ladder && pools.ladder.highest != null ? pools.ladder.highest + ' 板' : '—'" label="最高板"></qc-stat-card>
+                                <qc-stat-card icon="layers" :value="ladderText" label="梯队"></qc-stat-card>
+                                <qc-stat-card icon="rocket" :value="(pools.zt ? pools.zt.length : '—') + ' 家'" label="涨停"></qc-stat-card>
+                                <qc-stat-card icon="alert-triangle" :value="(pools.zb ? pools.zb.length : '—') + ' 家'" label="炸板"></qc-stat-card>
+                                <qc-stat-card icon="trending-down" :value="(pools.dt ? pools.dt.length : '—') + ' 家'" label="跌停"></qc-stat-card>
                             </div>
                             <div v-if="pools.ladder && pools.ladder.note" class="text-xs-tertiary mb-4">{{ pools.ladder.note }}</div>
-                            <div v-if="pools.ladder && Object.keys(pools.ladder.tiers || {}).length" id="shorttermLadderChart" class="mb-4" style="height:170px;width:100%"></div>
+                            <!-- v7.31 (B2): 梯队分布图走 ChartCard 契约 -->
+                            <qc-chart-card v-if="pools.ladder && Object.keys(pools.ladder.tiers || {}).length"
+                                           class="mb-4" title="连板梯队分布" unit="家" aspect="auto">
+                                <div id="shorttermLadderChart" style="height:170px;width:100%"></div>
+                            </qc-chart-card>
 
                             <div class="flex-c-gap-12 mb-2">
                                 <div class="text-base-secondary">涨停池 ({{ (pools.zt || []).length }} 家)</div>
                                 <span v-if="ztBoardFilter" class="tag-chip is-institution">已筛选 {{ ztBoardFilter }} 板 <span role="button" tabindex="0" aria-label="清除筛选" style="cursor:pointer;display:inline-flex" @click="clearBoardFilter" @keydown.enter.prevent="clearBoardFilter" @keydown.space.prevent="clearBoardFilter"><qc-icon name="x" :size="12" /></span></span>
                             </div>
-                            <div class="table-container qc-desktop-only" id="ztPoolList">
-                                <el-table :data="ztPageRows" size="small">
-                                    <el-table-column label="名称" width="90"><template #default="s"><span class="stock-link" @click="openStock(s.row)">{{ s.row.name }}</span></template></el-table-column>
+                            <!-- v7.31 (B2): 涨停池表格走 DataTable 契约（统一表头/行高/空态） -->
+                            <qc-data-table class="qc-desktop-only" id="ztPoolList" :rows="ztPageRows"
+                                           title="涨停池" :empty-text="'当日无涨停'">
+                                <el-table-column label="名称" width="90"><template #default="s"><span class="stock-link" @click="openStock(s.row)">{{ s.row.name }}</span></template></el-table-column>
                                     <el-table-column prop="ts_code" label="代码" width="85"></el-table-column>
                                     <el-table-column prop="boards" label="连板" width="55" align="center"></el-table-column>
                                     <el-table-column label="涨停原因" min-width="180"><template #default="s">{{ s.row.reason || '—' }}</template></el-table-column>
@@ -35,8 +38,7 @@ window.__quantModules.shorttermPage.part2 = `                            </div>
                                     <el-table-column label="封单" width="90" align="right"><template #default="s">{{ fmtAmount(s.row.seal_amount) }}</template></el-table-column>
                                     <el-table-column prop="industry" label="行业"></el-table-column>
                                     <el-table-column prop="board" label="板别" width="85"></el-table-column>
-                                </el-table>
-                            </div>
+                            </qc-data-table>
                             <!-- v7.18 (FR-901): 窄屏卡片降级 —— 10 列压进 390px 时窄列仅 3~6px, 不可读 -->
                             <qc-card-list class="qc-mobile-only" :items="ztCards" aria-label="涨停池"
                                 @select="onCardPick"></qc-card-list>
@@ -95,9 +97,9 @@ window.__quantModules.shorttermPage.part2 = `                            </div>
                             <!-- V6.5 (PRD-6.5 F2): 数据源降级提示(非静默空表) -->
                             <div v-if="lhbReason" class="text-xs-tertiary mb-4" title="点击展开完整原因" style="cursor:help"><qc-icon name="alert-triangle" :size="14" /> {{ lhbReason.length > 120 ? lhbReason.slice(0, 120) + '…' : lhbReason }}</div>
                             <div class="flex-wrap mb-4">
-                                <div class="stat-card"><div class="stat-icon gold"><qc-icon name="bar-chart-3" :size="18" /></div><div class="stat-label">上榜家数</div><div class="stat-value">{{ lhbRows.length }}</div></div>
-                                <div class="stat-card"><div class="stat-icon success"><qc-icon name="landmark" :size="18" /></div><div class="stat-label">机构净买合计</div><div class="stat-value" style="font-size:1.15em">{{ fmtAmount(lhbInstitutionNetBuy) }}</div></div>
-                                <div class="stat-card"><div class="stat-icon warning"><qc-icon name="flame" :size="18" /></div><div class="stat-label">游资上榜</div><div class="stat-value">{{ lhbHotMoneyCount }}</div></div>
+                                <qc-stat-card icon="bar-chart-3" :value="lhbRows.length" label="上榜家数"></qc-stat-card>
+                                <qc-stat-card icon="landmark" :value="fmtAmount(lhbInstitutionNetBuy)" label="机构净买合计"></qc-stat-card>
+                                <qc-stat-card icon="flame" :value="lhbHotMoneyCount" label="游资上榜"></qc-stat-card>
                             </div>
                             <div class="table-container">
                                 <el-table :data="lhbPageRows" size="small" max-height="560">
@@ -138,9 +140,9 @@ window.__quantModules.shorttermPage.part2 = `                            </div>
                         <qc-state-panel v-else-if="sectorError" type="error" :title="sectorErrTitle" :desc="sectorErrDesc" @retry="loadSectorFlow"></qc-state-panel>
                         <div v-else-if="sectorRows && sectorRows.length">
                             <div class="flex-wrap mb-4">
-                                <div class="stat-card"><div class="stat-icon info"><qc-icon name="trophy" :size="18" /></div><div class="stat-label">净流入榜首</div><div class="stat-value stat-value-lg">{{ sectorTopName }}</div></div>
-                                <div class="stat-card"><div class="stat-icon info"><qc-icon name="layers" :size="18" /></div><div class="stat-label">板块数</div><div class="stat-value">{{ sectorRows.length }}</div></div>
-                                <div class="stat-card"><div class="stat-icon success"><qc-icon name="wallet" :size="18" /></div><div class="stat-label">Top 净流入</div><div class="stat-value stat-value-lg">{{ fmtAmount(sectorTopInflow) }}</div></div>
+                                <qc-stat-card icon="trophy" :value="sectorTopName" label="净流入榜首"></qc-stat-card>
+                                <qc-stat-card icon="layers" :value="sectorRows.length" label="板块数"></qc-stat-card>
+                                <qc-stat-card icon="wallet" :value="fmtAmount(sectorTopInflow)" label="Top 净流入"></qc-stat-card>
                             </div>
                             <div class="table-container">
                                 <el-table :data="sectorPageRows" size="small" max-height="560">

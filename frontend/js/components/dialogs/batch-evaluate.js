@@ -10,6 +10,8 @@
     name: 'qc-batch-evaluate-dialog',
     template: `
         <el-dialog v-model="showBatchEvaluate" title="批量AI评估" width="520px">
+            <!-- v7.31 (B2): 弹窗内容体走 DialogShell 契约 -->
+            <qc-dialog-shell size="md">
             <div class="p-15-0-15">
                 <el-form label-width="100px" v-if="!batchRunning">
                     <el-form-item label="股票列表">
@@ -21,16 +23,13 @@
                         />
                     </el-form-item>
                 </el-form>
-                <!-- 评估进度 -->
+                <!-- 评估进度 · v7.31 (B2): TaskProgress 契约统一进度/取消语义 -->
                 <div class="p-10-0" v-if="batchRunning">
-                    <div class="flex-between-sm-mb8">
-                        <span>评估中 {{ batchCompleted }}/{{ batchTotal }} <span class="color-token-primary" v-if="batchElapsed>0">· 已用时 {{ batchElapsed }}s</span></span>
-                        <span class="color-primary-semibold" v-if="batchCurrent">{{ batchCurrent }}</span>
-                    </div>
-                    <div class="text-xs-tertiary-mb8" v-if="batchCompleted===0 && batchElapsed>=8">全新评估需调用大模型，请耐心等待（约需数秒至1分钟）…</div>
-                    <div class="progress-track-6">
-                        <div :style="{width:(batchTotal>0?batchCompleted/batchTotal*100:0)+'%',height:'100%',background:'var(--bar-fill)',borderRadius:'3px',transition:'width 0.4s ease'}"></div>
-                    </div>
+                    <qc-task-progress label="批量评估中"
+                                      :detail="(batchCurrent || '') + (batchElapsed>0 ? (' · 已用时 ' + batchElapsed + 's') : '')"
+                                      :percent="batchTotal>0 ? batchCompleted/batchTotal*100 : 0"
+                                      status="running" :cancelable="false"></qc-task-progress>
+                    <div class="text-xs-tertiary-mb8 mt-8" v-if="batchCompleted===0 && batchElapsed>=8">全新评估需调用大模型，请耐心等待（约需数秒至1分钟）…</div>
                     <div class="scroll-240">
                         <div class="batch-row" v-for="(status,code) in batchStatuses" :key="code">
                             <span class="color-token-primary" v-if="status==='running'">⏳</span>
@@ -58,6 +57,7 @@
                     <el-button type="primary" @click="onBatchEvaluate" :loading="batchRunning" :disabled="batchRunning">开始评估</el-button>
                 </div>
             </div>
+            </qc-dialog-shell>
         </el-dialog>
     `,
     setup() {

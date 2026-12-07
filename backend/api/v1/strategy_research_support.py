@@ -452,7 +452,9 @@ def run_factor_detail_impl(body: dict, portal_resolver=None) -> dict:
                     'message': '因子计算无有效值(数据不足)'}
         fv = factor_values[factor_key]
         returns = future_returns(panel)
-        panels = build_detail_panels(fv, returns, n_layers=n_layers)
+        # v7.31 (FR-A3): 传价格矩阵, 多窗口未来收益用 shift(-N) 真实计算
+        prices = panel['close'].unstack('symbol')
+        panels = build_detail_panels(fv, returns, n_layers=n_layers, prices_df=prices)
         meta = {
             'name': factor_key,
             'category': getattr(spec, 'category', ''),

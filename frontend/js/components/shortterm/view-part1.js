@@ -54,13 +54,15 @@ window.__quantModules.shorttermPage.part1 = `
                                 </div>
                             </div>
                         </div>
-                        <!-- V6.1 (PRD-6.1 F3): 移除页内标题, 保留操作区 -->
-                        <div class="qc-page-tools">
-                            <div class="flex-c-gap-12">
+                        <!-- V6.1 (PRD-6.1 F3): 移除页内标题, 保留操作区 · v7.31 (B2): 走 FilterBar 契约 -->
+                        <qc-filter-bar :fields="[{ key: 'date', label: '交易日' }]">
+                            <template #date>
                                 <el-date-picker v-model="shortDate" type="date" value-format="YYYY-MM-DD" size="small" placeholder="选择交易日" @change="loadOverview"></el-date-picker>
+                            </template>
+                            <template #actions>
                                 <el-button size="small" aria-label="刷新数据" @click="refreshCurrent"><qc-icon name="refresh" :size="14" /></el-button>
-                            </div>
-                        </div>
+                            </template>
+                        </qc-filter-bar>
                         <qc-state-panel v-if="overviewLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="overviewError" type="error" :title="overviewErrTitle" :desc="overviewErrDesc" @retry="loadOverview"></qc-state-panel>
                         <template v-else-if="overview">
@@ -95,51 +97,19 @@ window.__quantModules.shorttermPage.part1 = `
                             <!-- V5.2.6 (T-5.2.50): 指标降级时显示 reason, 不静默 — -->
                             <div v-if="emotionNotice" class="text-xs-tertiary mb-4"><qc-icon name="alert-triangle" :size="14" /> {{ emotionNotice }}</div>
                             <div class="flex-wrap mb-4">
-                                <div class="stat-card">
-                                    <div class="stat-label">赚钱效应均值</div>
-                                    <div class="stat-value">{{ fmtPct(overview.emotion.money_effect && overview.emotion.money_effect.avg) }}</div>
-                                    <div class="stat-sub">{{ moneySource }}</div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-label">赚钱效应中位数</div>
-                                    <div class="stat-value">{{ fmtPct(overview.emotion.money_effect && overview.emotion.money_effect.median) }}</div>
-                                    <div class="stat-sub">翻红率 {{ pct(overview.emotion.money_effect && overview.emotion.money_effect.positive_rate) }}</div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-label">晋级率 1进2</div>
-                                    <div class="stat-value">{{ pct(promotion1to2) }}</div>
-                                    <div class="stat-sub">整体 {{ pct(overview.emotion.promotion && overview.emotion.promotion.overall && overview.emotion.promotion.overall.rate) }}</div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-label">连板溢价</div>
-                                    <div class="stat-value">{{ fmtPct(overview.emotion.consec_premium && overview.emotion.consec_premium.avg) }}</div>
-                                    <div class="stat-sub">昨日2板+承接</div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-label">情绪周期</div>
-                                    <div class="stat-value">{{ cycleScore }}</div>
-                                    <div class="stat-sub">{{ cycleTrend }}</div>
-                                </div>
+                                <qc-stat-card :value="fmtPct(overview.emotion.money_effect && overview.emotion.money_effect.avg)" label="赚钱效应均值"><div class="stat-sub">{{ moneySource }}</div></qc-stat-card>
+                                <qc-stat-card :value="fmtPct(overview.emotion.money_effect && overview.emotion.money_effect.median)" label="赚钱效应中位数"><div class="stat-sub">翻红率 {{ pct(overview.emotion.money_effect && overview.emotion.money_effect.positive_rate) }}</div></qc-stat-card>
+                                <qc-stat-card :value="pct(promotion1to2)" label="晋级率 1进2"><div class="stat-sub">整体 {{ pct(overview.emotion.promotion && overview.emotion.promotion.overall && overview.emotion.promotion.overall.rate) }}</div></qc-stat-card>
+                                <qc-stat-card :value="fmtPct(overview.emotion.consec_premium && overview.emotion.consec_premium.avg)" label="连板溢价"><div class="stat-sub">昨日2板+承接</div></qc-stat-card>
+                                <qc-stat-card :value="cycleScore" label="情绪周期"><div class="stat-sub">{{ cycleTrend }}</div></qc-stat-card>
                             </div>
 
                             <div class="text-base-secondary mb-2">市场事实</div>
                             <div v-if="factsNotice" class="text-xs-tertiary mb-4"><qc-icon name="alert-triangle" :size="14" /> {{ factsNotice }}</div>
                             <div class="flex-wrap mb-4">
-                                <div class="stat-card">
-                                    <div class="stat-label">封板质量</div>
-                                    <div class="stat-value">{{ pct(overview.facts.seal_quality && overview.facts.seal_quality.broken_rate) }}</div>
-                                    <div class="stat-sub">炸板率 · 早盘封板 {{ pct(overview.facts.seal_quality && overview.facts.seal_quality.early_seal_rate) }}</div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-label">亏钱效应</div>
-                                    <div class="stat-value">{{ overview.facts.loss_effect && overview.facts.loss_effect.down_limit_count != null ? overview.facts.loss_effect.down_limit_count : '—' }}</div>
-                                    <div class="stat-sub">跌停家数</div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-label">反馈矩阵</div>
-                                    <div class="stat-value">{{ pct(overview.facts.feedback_matrix && overview.facts.feedback_matrix.relimit) }}</div>
-                                    <div class="stat-sub">再涨停 {{ pct(overview.facts.feedback_matrix && overview.facts.feedback_matrix.red) }} 翻红</div>
-                                </div>
+                                <qc-stat-card :value="pct(overview.facts.seal_quality && overview.facts.seal_quality.broken_rate)" label="封板质量"><div class="stat-sub">炸板率 · 早盘封板 {{ pct(overview.facts.seal_quality && overview.facts.seal_quality.early_seal_rate) }}</div></qc-stat-card>
+                                <qc-stat-card :value="overview.facts.loss_effect && overview.facts.loss_effect.down_limit_count != null ? overview.facts.loss_effect.down_limit_count : '—'" label="亏钱效应"><div class="stat-sub">跌停家数</div></qc-stat-card>
+                                <qc-stat-card :value="pct(overview.facts.feedback_matrix && overview.facts.feedback_matrix.relimit)" label="反馈矩阵"><div class="stat-sub">再涨停 {{ pct(overview.facts.feedback_matrix && overview.facts.feedback_matrix.red) }} 翻红</div></qc-stat-card>
                             </div>
 
                             <div class="text-base-secondary mb-2">明日验证条件 (成立 {{ overview.summary.hit }}/{{ overview.summary.total }})</div>
@@ -168,9 +138,11 @@ window.__quantModules.shorttermPage.part1 = `
                     <!-- 涨停复盘 -->
                     <div v-if="currentSubPage === 'ztpool'" class="card">
                         <!-- V6.1 (PRD-6.1 F3): 移除页内标题, 保留操作区 -->
-                        <div class="qc-page-tools">
-                            <div class="flex-c-gap-12">
+                        <qc-filter-bar :fields="[{ key: 'date', label: '交易日' }]">
+                            <template #date>
                                 <el-date-picker v-model="shortDate" type="date" value-format="YYYY-MM-DD" size="small" placeholder="选择交易日" @change="loadPools"></el-date-picker>
+                            </template>
+                            <template #actions>
                                 <el-button size="small" aria-label="刷新数据" @click="refreshCurrent"><qc-icon name="refresh" :size="14" /></el-button>
                                 <span class="text-xs-tertiary" v-if="pools && pools.settled === false"><qc-icon name="alert-triangle" :size="14" /> 未收盘, 数据可能不完整</span>
                                 <!-- v6.8.0 (D4): 涨停口径角标 —— 家数与徽标同源(均读 pools.meta.zt) -->
@@ -178,4 +150,6 @@ window.__quantModules.shorttermPage.part1 = `
                                     口径 {{ pools.meta.zt.include_st ? '含 ST' : '不含 ST' }}
                                     <template v-if="pools.meta.zt.source">· 来源 {{ pools.meta.zt.source }}</template>
                                 </span>
+                            </template>
+                        </qc-filter-bar>
 `;

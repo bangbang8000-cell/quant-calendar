@@ -130,12 +130,22 @@ def walkforward_evaluate_result(bt_result, train_frac=0.6, n_folds=3,
     eq = bt_result.get("equity_curve")
     if not eq or len(eq) < 2:
         return {"wf_supported": False}
-    rets = [eq[0] - 1.0] + [eq[i] / eq[i - 1] - 1.0 for i in range(1, len(eq))]
+    # v7.31 (FR-A4): 兼容金额/净值两种 equity_curve; 首项不再 eq[0]-1
+    vals = [float(e.get('equity')) if isinstance(e, dict) else float(e) for e in eq]
+    first = vals[0] if vals else 0.0
+    first_ret = (first - 1.0) if 0.5 <= first <= 50 else 0.0
+    rets = [first_ret] + [
+        (vals[i] / vals[i - 1] - 1.0) if vals[i - 1] else 0.0
+        for i in range(1, len(vals))]
     folds = walkforward_folds(len(rets), train_frac, n_folds, expanding)
     oos = []
     for tr, te in folds:
         seg = rets[te.start:te.stop]
-        oos.append({"oos_total_return": sum(seg) * 100.0})
+        # v7.31 (FR-A4): OOS 用复利口径, 与 compute_period_metrics 一致
+        eq_seg = 1.0
+        for r_ in seg:
+            eq_seg *= (1.0 + r_)
+        oos.append({"oos_total_return": (eq_seg - 1.0) * 100.0})
     rep = stability_report(oos)
     return {"wf_supported": True, "wf_stable": rep["stable"], "wf_cv": rep["cv"],
             "wf_mean_oos_total": rep["mean"], "wf_std_oos_total": rep["std"],

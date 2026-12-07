@@ -1867,6 +1867,27 @@
 .qc-filter-field { display: flex; flex-direction: column; gap: var(--qc-space-1); min-width: 120px; }
 .qc-filter-field > label { font-size: var(--qc-role-table-head-size); color: var(--text-tertiary); }
 .qc-filter-actions { display: flex; align-items: center; gap: var(--qc-space-2); margin-left: auto; }
+/* v7.31 (B2): 同一筛选字段内的并排控件（日期区间 + 快捷档） */
+.qc-filter-inline { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; }
+/* 筛选字段自适应：标签宽度固定视觉节奏，避免每个 field 各写 min-width */
+.qc-filter-bar .qc-filter-field { flex: 0 1 auto; }
+/* v7.31 (FR-C3): 可信度审计结论徽章 — 与标题同行右对齐，避免被长描述挤到下一行 */
+.qc-audit .card-title { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; }
+.qc-audit__verdict { margin-left: auto; font-weight: var(--qc-role-card-title-weight); }
+/* 结论句：一行说清「能不能用」，左侧色条表示结论等级（不只靠文字颜色） */
+.qc-audit__headline {
+  margin: var(--qc-space-1) 0 var(--qc-space-3);
+  padding: var(--qc-space-2) var(--qc-space-3);
+  border-left: 3px solid var(--qc-border);
+  border-radius: var(--qc-radius-sm);
+  background: var(--surface-sunken);
+  font-size: var(--qc-role-body-size);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+.qc-audit__headline.is-success { border-left-color: var(--state-success-solid); background: var(--state-success-tint); }
+.qc-audit__headline.is-warning { border-left-color: var(--state-warning-solid); background: var(--state-warning-tint); }
+.qc-audit__headline.is-danger  { border-left-color: var(--state-danger-solid);  background: var(--state-danger-tint); }
 .qc-filter-clear { border-radius: var(--qc-radius-sm); }
 
 /* ── TaskProgress ── */

@@ -54,8 +54,9 @@ window.__quantModules.researchPage.part2 = `                            </div>
                         </div>
                         </template>
                     </div>
-                    <div v-else-if="currentSubPage === 'strategy-workbench' && workbenchTab === 'backtest'" class="card">
-                        <qc-page-head icon="layers" title="策略工作台" desc="管理：模板编辑/全新创建 · 回测：选策略跑净值曲线"></qc-page-head>
+                    <!-- v7.31 (B2): 策略工作台页面级容器走 PageShell 契约 -->
+                    <qc-page-shell v-else-if="currentSubPage === 'strategy-workbench' && workbenchTab === 'backtest'"
+                                   title="策略工作台" subtitle="管理：模板编辑 / 全新创建 · 回测：选策略跑净值曲线" density="compact">
                         <div class="flex-wrap-gap-12-mb16-c" role="tablist" aria-label="策略工作台视图">
                             <el-button size="small" :type="workbenchTab === 'manage' ? 'primary' : 'default'" :plain="workbenchTab !== 'manage'" role="tab" :aria-selected="workbenchTab === 'manage'" @click="workbenchTab = 'manage'"><qc-icon name="settings" :size="14" /> 策略管理</el-button>
                             <el-button size="small" :type="workbenchTab === 'backtest' ? 'primary' : 'default'" :plain="workbenchTab !== 'backtest'" role="tab" :aria-selected="workbenchTab === 'backtest'" @click="workbenchTab = 'backtest'"><qc-icon name="play" :size="14" /> 策略回测</el-button>
@@ -76,29 +77,39 @@ window.__quantModules.researchPage.part2 = `                            </div>
 
                         <!-- v3.2.0-T21: 回测参数 (v7.14 FR-1: 下拉动态拉取注册表) -->
                         <div class="card-title"><qc-icon name="sliders-horizontal" :size="14" /> 回测设置</div>
-                        <div class="flex-wrap-gap-12-mb16-c">
-                            <el-select class="w-select-md" v-model="backtestStrategy" size="small" placeholder="单选策略" :loading="!backtestStrategies.length" @change="pickBacktestStrategy">
-                                <el-option v-for="s in backtestStrategies" :key="s.id" :label="s.name + ' (' + s.id + ')'" :value="s.id" />
-                            </el-select>
-                            <el-date-picker class="w-260" v-model="backtestRange" type="daterange" size="small" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"/>
-                            <!-- v7.19 (T3.1): 快捷档 — 默认 18 个月，一键切换常用窗口，避免每次手点日历 -->
-                            <div class="qc-bt-quick" role="group" aria-label="回测区间快捷档">
-                                <el-button v-for="m in [6, 12, 18, 36]" :key="m" size="small"
-                                           :type="backtestMonths === m ? 'primary' : 'default'"
-                                           :plain="backtestMonths !== m" @click="setBacktestMonths(m)">{{ m }}个月</el-button>
-                            </div>
-                            <el-input-number class="w-140" v-model="backtestCapital" size="small" :min="10000" :step="100000"/>
-                            <span class="text-sm-tertiary">初始资金（元）</span>
-                            <el-button type="primary" size="small" @click="runBacktest" :loading="backtestRunning" :disabled="backtestRunning || (!backtestSelected.length && !backtestStrategy)">
-                                <qc-icon name="play" :size="14" /> {{ backtestSelected.length > 1 ? ('批量回测 (' + backtestSelected.length + ')') : '运行回测' }}
-                            </el-button>
-                            <el-button v-if="backtestRunning" size="small" @click="cancelBacktest">取消</el-button>
-                        </div>
-                        <!-- v7.29: 任务进度 —— 重计算在独立子进程运行, 页面可继续操作 -->
-                        <div v-if="backtestRunning" class="mb-12">
-                            <el-progress :percentage="backtestProgress" :stroke-width="10" :text-inside="true"></el-progress>
-                            <div class="text-sm-tertiary mt-4">{{ backtestMessage || '计算中…' }}</div>
-                        </div>
+                        <!-- v7.31 (B2): 回测参数走 FilterBar 契约 — 标签/字段/动作区对齐全站 -->
+                        <qc-filter-bar :fields="[{ key: 'strategy', label: '策略' }, { key: 'range', label: '回测区间' }, { key: 'capital', label: '初始资金（元）' }]">
+                            <template #strategy>
+                                <el-select class="w-select-md" v-model="backtestStrategy" size="small" placeholder="单选策略" :loading="!backtestStrategies.length" @change="pickBacktestStrategy">
+                                    <el-option v-for="s in backtestStrategies" :key="s.id" :label="s.name + ' (' + s.id + ')'" :value="s.id" />
+                                </el-select>
+                            </template>
+                            <template #range>
+                                <div class="qc-filter-inline">
+                                    <el-date-picker class="w-260" v-model="backtestRange" type="daterange" size="small" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"/>
+                                    <!-- v7.19 (T3.1): 快捷档 — 默认 18 个月，一键切换常用窗口，避免每次手点日历 -->
+                                    <div class="qc-bt-quick" role="group" aria-label="回测区间快捷档">
+                                        <el-button v-for="m in [6, 12, 18, 36]" :key="m" size="small"
+                                                   :type="backtestMonths === m ? 'primary' : 'default'"
+                                                   :plain="backtestMonths !== m" @click="setBacktestMonths(m)">{{ m }}个月</el-button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template #capital>
+                                <el-input-number class="w-140" v-model="backtestCapital" size="small" :min="10000" :step="100000"/>
+                            </template>
+                            <template #actions>
+                                <el-button type="primary" size="small" @click="runBacktest" :loading="backtestRunning" :disabled="backtestRunning || (!backtestSelected.length && !backtestStrategy)">
+                                    <qc-icon name="play" :size="14" /> {{ backtestSelected.length > 1 ? ('批量回测 (' + backtestSelected.length + ')') : '运行回测' }}
+                                </el-button>
+                                <el-button v-if="backtestRunning" size="small" @click="cancelBacktest">取消</el-button>
+                            </template>
+                        </qc-filter-bar>
+                        <!-- v7.29: 任务进度 —— 重计算在独立子进程运行, 页面可继续操作 · v7.31 (B2): TaskProgress 契约 -->
+                        <qc-task-progress v-if="backtestRunning" class="mb-12"
+                                          label="回测计算中" :detail="backtestMessage || '独立子进程运行，可继续操作页面'"
+                                          :percent="backtestProgress" status="running"
+                                          @cancel="cancelBacktest"></qc-task-progress>
                         <!-- v7.19 (T3.1): 参数回显 — 让用户核对「我选的区间/资金」是否真被采用 -->
                         <div class="text-sm-tertiary-mt8" v-if="backtestResult && backtestResult.used_range">
                             本次回测口径：区间 {{ backtestResult.used_range }} · 初始资金
@@ -119,37 +130,84 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             指标卡为首个成功策略（共 {{ backtestBatchRows.length }} 个），分策略对比与等权组合见下方
                         </div>
                         <template v-if="backtestResult">
+                            <!-- v7.31 (FR-B3): 一级指标（决策用）带图标 + 标准尺寸；二级指标（金额解释）走 compact，
+                                 形成「先看收益率/风险，再看金额」的阅读顺序。 -->
                             <div class="grid-auto-fit-140-mb16">
-                                <div class="stat-card p-12">
-                                    <div class="stat-value text-lg">{{ fmtPct(backtestResult.total_return_pct) }}</div>
-                                    <el-tooltip content="区间累计收益率 = (期末净值 / 期初净值 - 1) × 100%" placement="top"><div class="stat-label">总收益率 ⓘ</div></el-tooltip>
-                                </div>
-                                <div class="stat-card p-12">
-                                    <div class="stat-value text-lg" :title="backtestResult.annual_return_reason || ''">{{ backtestResult.sample_insufficient ? '样本不足（<18个月）' : fmtPct(backtestResult.annual_return_pct) }}</div>
-                                    <el-tooltip content="年化收益 = 区间收益折算为 1 年期复利收益; 样本不足 18 个月时不输出年化" placement="top"><div class="stat-label">年化收益 ⓘ</div></el-tooltip>
-                                </div>
-                                <div class="stat-card p-12">
-                                    <div class="stat-value text-lg">{{ fmtPct(backtestResult.max_drawdown_pct) }}</div>
-                                    <el-tooltip content="最大回撤 = 净值从峰值到谷底的最大跌幅, 负值表示亏损幅度" placement="top"><div class="stat-label">最大回撤 ⓘ</div></el-tooltip>
-                                </div>
-                                <div class="stat-card p-12">
-                                    <div class="stat-value text-lg">{{ fmtNum(backtestResult.sharpe_ratio) }}</div>
-                                    <el-tooltip content="夏普比率 = 年化超额收益 / 年化波动率; >1 较好, >2 优秀; 样本内交易数不足时 profit_factor 与 Kelly 仓位建议会显示 0.0(非异常)" placement="top"><div class="stat-label">夏普比率 ⓘ</div></el-tooltip>
-                                </div>
+                                <qc-stat-card :value="fmtPct(backtestResult.total_return_pct)" label="总收益率 ⓘ" icon="trending-up" tone="brand"><el-tooltip content="区间累计收益率 = (期末净值 / 期初净值 - 1) × 100%" placement="top"></el-tooltip></qc-stat-card>
+                                <qc-stat-card icon="calendar"><div class="stat-value text-lg" :title="backtestResult.annual_return_reason || ''">{{ backtestResult.sample_insufficient ? '样本不足（<18个月）' : fmtPct(backtestResult.annual_return_pct) }}</div>
+                                    <el-tooltip content="年化收益 = 区间收益折算为 1 年期复利收益; 样本不足 18 个月时不输出年化" placement="top"></el-tooltip>
+<div class="stat-label">年化收益 ⓘ</div></qc-stat-card>
+                                <qc-stat-card :value="fmtPct(backtestResult.max_drawdown_pct)" label="最大回撤 ⓘ" icon="activity" tone="warning"><el-tooltip content="最大回撤 = 净值从峰值到谷底的最大跌幅, 负值表示亏损幅度" placement="top"></el-tooltip></qc-stat-card>
+                                <qc-stat-card :value="fmtNum(backtestResult.sharpe_ratio)" label="夏普比率 ⓘ" icon="target"><el-tooltip content="夏普比率 = 年化超额收益 / 年化波动率; >1 较好, >2 优秀; 样本内交易数不足时 profit_factor 与 Kelly 仓位建议会显示 0.0(非异常)" placement="top"></el-tooltip></qc-stat-card>
                             </div>
-                            <!-- v7.19 (T3.1): 金额口径的两张卡 — 「赚了多少钱」比百分比更直观 -->
+                            <!-- v7.19 (T3.1): 金额口径的两张卡 — 「赚了多少钱」比百分比更直观；v7.31: 降为二级 compact -->
                             <div class="grid-auto-fit-140-mb16" v-if="backtestResult.final_equity !== ''">
-                                <div class="stat-card p-12">
-                                    <div class="stat-value text-lg">{{ fmtNum(backtestResult.final_equity) }}</div>
-                                    <div class="stat-label">期末权益（元）</div>
+                                <qc-stat-card size="compact" :value="fmtNum(backtestResult.final_equity)" label="期末权益（元）"></qc-stat-card>
+                                <qc-stat-card size="compact"><div class="stat-value" :class="Number(backtestResult.total_pnl) >= 0 ? 'qc-pnl-up' : 'qc-pnl-down'">{{ Number(backtestResult.total_pnl) >= 0 ? '+' : '' }}{{ fmtNum(backtestResult.total_pnl) }}</div>
+<div class="stat-label">总盈亏（元）</div></qc-stat-card>
+                            </div>
+                            <!-- v7.31 (FR-C3): 可信度审计 — DSR 剔除多重检验 / PBO 检验选择偏差 / Bootstrap 区间。
+                                 不通过时必须在标题处显著标注，不允许只展示好看的指标。 -->
+                            <div class="card mt-12 qc-audit">
+                                <div class="card-title">
+                                    <qc-icon name="shield" :size="16" /> 可信度审计
+                                    <span class="text-sm-tertiary">DSR 剔除多重检验 · PBO 检验选择偏差 · Bootstrap 置信区间</span>
+                                    <span v-if="credibilityAudit && credibilityAudit.conclusion" class="qc-chip qc-audit__verdict"
+                                          :class="{ 'is-success': credibilityAudit.conclusion.level === '可用',
+                                                    'is-warning': credibilityAudit.conclusion.level === '观察',
+                                                    'is-danger': credibilityAudit.conclusion.level === '不可用',
+                                                    'is-info': credibilityAudit.conclusion.level === '不足以判定' }">
+                                        {{ credibilityAudit.conclusion.level }}
+                                    </span>
                                 </div>
-                                <div class="stat-card p-12">
-                                    <div class="stat-value text-lg" :class="Number(backtestResult.total_pnl) >= 0 ? 'qc-pnl-up' : 'qc-pnl-down'">{{ Number(backtestResult.total_pnl) >= 0 ? '+' : '' }}{{ fmtNum(backtestResult.total_pnl) }}</div>
-                                    <div class="stat-label">总盈亏（元）</div>
+                                <!-- v7.31 (FR-C4): 结论句 —— 系统直接给「能不能用」，并附判据，不让人自己猜 -->
+                                <div v-if="credibilityAudit && credibilityAudit.conclusion" class="qc-audit__headline"
+                                     :class="{ 'is-success': credibilityAudit.conclusion.level === '可用',
+                                               'is-warning': credibilityAudit.conclusion.level === '观察',
+                                               'is-danger': credibilityAudit.conclusion.level === '不可用' }">
+                                    {{ credibilityAudit.conclusion.headline }}
                                 </div>
+                                <qc-state-panel v-if="credibilityAuditLoading" type="loading" size="sm"></qc-state-panel>
+                                <qc-state-panel v-else-if="credibilityAuditError" type="error" size="sm"
+                                                :title="credibilityAuditError"></qc-state-panel>
+                                <template v-else-if="credibilityAudit">
+                                    <div class="grid-auto-fit-140-mb16">
+                                        <qc-stat-card :value="fmtNum(credibilityAudit.dsr && credibilityAudit.dsr.dsr, 3)"
+                                                      label="DSR（需 ≥ 0.95）"
+                                                      :tone="credibilityAudit.dsr && credibilityAudit.dsr.pass ? 'success' : 'warning'"
+                                                      :icon="credibilityAudit.dsr && credibilityAudit.dsr.pass ? 'check' : 'alert-triangle'"></qc-stat-card>
+                                        <qc-stat-card :value="credibilityAudit.pbo && credibilityAudit.pbo.pbo != null ? fmtNum(credibilityAudit.pbo.pbo, 3) : '未测'"
+                                                      label="PBO（需 ≤ 0.5）"
+                                                      :tone="credibilityAudit.pbo && credibilityAudit.pbo.pbo != null ? (credibilityAudit.pbo.pass ? 'success' : 'warning') : ''"
+                                                      icon="layers"></qc-stat-card>
+                                        <qc-stat-card :value="fmtNum(credibilityAudit.dsr && credibilityAudit.dsr.sharpe, 2)"
+                                                      label="年化 Sharpe"
+                                                      icon="trending-up"></qc-stat-card>
+                                        <qc-stat-card :value="fmtNum(credibilityAudit.dsr && credibilityAudit.dsr.sr0, 2)"
+                                                      label="零假设门槛 SR₀"
+                                                      icon="target"></qc-stat-card>
+                                    </div>
+                                    <div v-if="credibilityAudit.bootstrap && credibilityAudit.bootstrap.annual_return" class="grid-auto-fit-140-mb16">
+                                        <qc-stat-card :value="fmtPct(credibilityAudit.bootstrap.annual_return[0] * 100) + ' ~ ' + fmtPct(credibilityAudit.bootstrap.annual_return[1] * 100)"
+                                                      label="年化 95% 区间" icon="bar-chart-3"></qc-stat-card>
+                                        <qc-stat-card :value="fmtPct(credibilityAudit.bootstrap.max_drawdown[0] * 100) + ' ~ ' + fmtPct(credibilityAudit.bootstrap.max_drawdown[1] * 100)"
+                                                      label="最大回撤 95% 区间" icon="activity"></qc-stat-card>
+                                    </div>
+                                    <div class="text-sm-tertiary-mt8">
+                                        {{ credibilityAudit.note }}
+                                        <template v-if="credibilityAudit.dsr && credibilityAudit.dsr.reason"> · {{ credibilityAudit.dsr.reason }}</template>
+                                        <template v-if="credibilityAudit.pbo && credibilityAudit.pbo.reason"> · {{ credibilityAudit.pbo.reason }}</template>
+                                        <template v-if="credibilityAudit.bootstrap && credibilityAudit.bootstrap.reason"> · {{ credibilityAudit.bootstrap.reason }}</template>
+                                    </div>
+                                    <div class="text-xs-tertiary mt-4">
+                                        样本 {{ credibilityAudit.n_obs }} 日 · 试验次数 {{ credibilityAudit.n_trials }}（本次回测的策略数）
+                                    </div>
+                                </template>
                             </div>
                             <!-- v7.29: 多策略分策略对比 + 等权组合汇总 -->
-                            <el-table v-if="backtestBatchRows.length > 1" :data="backtestBatchRows" size="small" class="mb-12" max-height="260">
+                            <!-- v7.31 (B2): 批量回测对比表走 DataTable 契约 -->
+                            <qc-data-table v-if="backtestBatchRows.length > 1" class="mb-12" :rows="backtestBatchRows"
+                                           title="分策略对比" max-height="260">
                                 <el-table-column prop="name" label="策略" min-width="160" show-overflow-tooltip></el-table-column>
                                 <el-table-column label="状态" width="80">
                                     <template #default="p">
@@ -175,12 +233,12 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                 <el-table-column label="总盈亏" width="130">
                                     <template #default="p">{{ fmtNum(p.row.total_pnl) }}</template>
                                 </el-table-column>
-                            </el-table>
+                            </qc-data-table>
                             <div v-if="backtestBatchRows.length > 1 && backtestPortfolio && backtestPortfolio.ok" class="grid-auto-fit-140-mb16">
-                                <div class="stat-card p-12"><div class="stat-value text-lg">{{ fmtPct(backtestPortfolio.metrics.total_return) }}</div><div class="stat-label">等权组合总收益</div></div>
-                                <div class="stat-card p-12"><div class="stat-value text-lg">{{ backtestPortfolio.metrics.annual_return == null ? '样本不足' : fmtPct(backtestPortfolio.metrics.annual_return) }}</div><div class="stat-label">等权组合年化</div></div>
-                                <div class="stat-card p-12"><div class="stat-value text-lg">{{ fmtPct(backtestPortfolio.metrics.max_drawdown) }}</div><div class="stat-label">等权组合最大回撤</div></div>
-                                <div class="stat-card p-12"><div class="stat-value text-lg">{{ fmtNum(backtestPortfolio.metrics.sharpe_ratio) }}</div><div class="stat-label">等权组合夏普</div></div>
+                                <qc-stat-card :value="fmtPct(backtestPortfolio.metrics.total_return)" label="等权组合总收益"></qc-stat-card>
+                                <qc-stat-card :value="backtestPortfolio.metrics.annual_return == null ? '样本不足' : fmtPct(backtestPortfolio.metrics.annual_return)" label="等权组合年化"></qc-stat-card>
+                                <qc-stat-card :value="fmtPct(backtestPortfolio.metrics.max_drawdown)" label="等权组合最大回撤"></qc-stat-card>
+                                <qc-stat-card :value="fmtNum(backtestPortfolio.metrics.sharpe_ratio)" label="等权组合夏普"></qc-stat-card>
                             </div>
                             <div class="w-100-h320" id="backtestEquityChart"></div>
                             <div class="text-sm-tertiary-mt8">
@@ -189,10 +247,10 @@ window.__quantModules.researchPage.part2 = `                            </div>
                         </template>
                         <qc-state-panel v-else-if="backtestError" type="error" :title="t('state.backtestError')" :desc="t('state.descBacktest')" @retry="runBacktest"></qc-state-panel>
                         <qc-state-panel v-else type="empty" icon="bar-chart-3" title="准备开始回测" desc="选择策略和日期范围后点击「运行回测」" action-text="去选择策略" action-key="go_strategy"></qc-state-panel>
-                    </div>
+                    </qc-page-shell>
                     <!-- 5.1.0 (T-5.1.4): 研究历史子页 (实验持久化列表/对比) -->
-                    <div v-else-if="currentSubPage === 'research-history'" class="card">
-                        <qc-page-head icon="folder" title="研究记录" desc="因子IC / 分层 / 扫描 / 回测 的统一实验入口"></qc-page-head>
+                    <qc-page-shell v-else-if="currentSubPage === 'research-history'"
+                                   title="研究记录" subtitle="因子 IC / 分层 / 扫描 / 回测 的统一实验入口" density="compact">
                         <!-- 类型过滤 -->
                         <div class="flex-wrap-gap-12-mb16-c">
                             <el-radio-group v-model="researchHistoryType" size="small" @change="loadResearchHistory">
@@ -280,12 +338,12 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                     <div class="card mt-8">
                                         <div class="card-title">实验详情 <span class="text-sm-tertiary">{{ researchTypeLabel(exp.type) }} · {{ exp.id }}</span></div>
                                         <div class="grid-auto-fit-140-mb16 mt-8">
-                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.ic_mean != null"><div class="stat-value text-lg">{{ fmtNum(exp.summary.ic_mean) }}</div><div class="stat-label">IC 均值</div></div>
-                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.icir != null"><div class="stat-value text-lg">{{ fmtNum(exp.summary.icir) }}</div><div class="stat-label">ICIR</div></div>
-                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.annual_return != null"><div class="stat-value text-lg">{{ fmtPct(exp.summary.annual_return) }}</div><div class="stat-label">年化</div></div>
-                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.max_drawdown != null"><div class="stat-value text-lg">{{ fmtPct(exp.summary.max_drawdown) }}</div><div class="stat-label">最大回撤</div></div>
-                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.sharpe_ratio != null"><div class="stat-value text-lg">{{ fmtNum(exp.summary.sharpe_ratio) }}</div><div class="stat-label">夏普</div></div>
-                                            <div class="stat-card p-12" v-if="exp.summary && exp.summary.win_rate != null"><div class="stat-value text-lg">{{ fmtPct(exp.summary.win_rate) }}</div><div class="stat-label">胜率</div></div>
+                                            <qc-stat-card v-if="exp.summary && exp.summary.ic_mean != null" :value="fmtNum(exp.summary.ic_mean, 4)" label="IC 均值"></qc-stat-card>
+                                            <qc-stat-card v-if="exp.summary && exp.summary.icir != null" :value="fmtNum(exp.summary.icir)" label="ICIR"></qc-stat-card>
+                                            <qc-stat-card v-if="exp.summary && exp.summary.annual_return != null" :value="fmtPct(exp.summary.annual_return)" label="年化"></qc-stat-card>
+                                            <qc-stat-card v-if="exp.summary && exp.summary.max_drawdown != null" :value="fmtPct(exp.summary.max_drawdown)" label="最大回撤"></qc-stat-card>
+                                            <qc-stat-card v-if="exp.summary && exp.summary.sharpe_ratio != null" :value="fmtNum(exp.summary.sharpe_ratio)" label="夏普"></qc-stat-card>
+                                            <qc-stat-card v-if="exp.summary && exp.summary.win_rate != null" :value="fmtPct(exp.summary.win_rate)" label="胜率"></qc-stat-card>
                                         </div>
                                         <div class="text-sm-tertiary-mt8">实验 ID {{ exp.id }} · 版本 v{{ exp.app_version || '—' }}<span v-if="exp.created_at"> · 生成于 {{ exp.created_at }}</span></div>
                                         <div v-if="exp.date_range && exp.date_range.length" class="text-sm-tertiary mt-4">区间 {{ exp.date_range.join(' → ') }}</div>
@@ -299,7 +357,7 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                 </template>
                             </div>
                         </template>
-                    </div>
+                    </qc-page-shell>
                     <!-- v3.17.2 FR-3.17.2 市场复盘代码起点 -->
                     <div v-else-if="currentSubPage === 'market-review'" class="card market-review-card">
                         <!-- V6.1 (PRD-6.1 F3): 移除页内标题, 保留操作 (返回/刷新) -->
@@ -351,8 +409,8 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                     desc="尚未生成任何市场复盘报告" action-text="刷新数据" action-key="refresh" @retry="loadMarketReviews"></qc-state-panel>
                                 <div v-else>
                                     <div class="flex-wrap mb-4">
-                                        <div class="stat-card"><div class="stat-icon info"><qc-icon name="file-text" :size="18" /></div><div class="stat-label">复盘总数</div><div class="stat-value">{{ marketReviews.length }}</div></div>
-                                        <div class="stat-card"><div class="stat-icon success"><qc-icon name="calendar" :size="18" /></div><div class="stat-label">最新复盘</div><div class="stat-value stat-value-lg">{{ marketReviews[0] ? marketReviews[0].date : '—' }}</div></div>
+                                        <qc-stat-card icon="file-text" :value="marketReviews.length" label="复盘总数"></qc-stat-card>
+                                        <qc-stat-card icon="calendar" :value="marketReviews[0] ? marketReviews[0].date : '—'" label="最新复盘"></qc-stat-card>
                                     </div>
                                     <!-- 6.3.1 (T-6.3.1.2): 复盘列表逐交易日累积可超 200 行 → 虚拟滚动 (行高常量 60px, 见 themes.css) -->
                                     <qc-virtual-list class="market-review-list market-review-list-vlist" :items="marketReviews" :row-height="60" :aria-label="t('a11y.dailyReviewList')">

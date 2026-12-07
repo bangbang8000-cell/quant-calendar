@@ -43,7 +43,11 @@ def save_backtest_result(sid: str, summary: dict, params: dict = None):
         save_experiment({
             'type': 'backtest',
             'subject': sid,
-            'params': {'source': 'save_backtest_result', **(params or {})},
+            # v7.31 (FR-A11): 口径/引擎版本随记录落库, 新旧结果可区分
+            'params': {'source': 'save_backtest_result',
+                       'engine_version': (summary or {}).get('engine_version') or '',
+                       'caliber_version': (summary or {}).get('caliber_version') or '',
+                       **(params or {})},
             'date_range': [],
             'app_version': _ver,
             'summary': summary or {},
@@ -85,6 +89,10 @@ def get_backtest_history(days: int = 30, sid: str = '', limit: int = 100) -> lis
                              if isinstance(e.get('result'), dict) else None,
             'execution_mode': ((e.get('params') or {}).get('execution_mode')
                                if isinstance(e.get('params'), dict) else None),
+            'engine_version': ((e.get('params') or {}).get('engine_version')
+                               if isinstance(e.get('params'), dict) else None),
+            'caliber_version': ((e.get('params') or {}).get('caliber_version')
+                                if isinstance(e.get('params'), dict) else None),
             'params': p.get('params') if isinstance(p, dict) and isinstance(p.get('params'), dict) else (p or {}),
         })
     if out:

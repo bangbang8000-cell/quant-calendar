@@ -81,6 +81,37 @@
                 const BT_SLIPPAGE = 0.001;
                 const backtestRunning = ref(false);
                 const backtestResult = ref(null);
+                // v7.31 (FR-C3): 可信度审计（DSR / PBO / Bootstrap）— 由真实日收益序列计算
+                const credibilityAudit = ref(null);
+                const credibilityAuditLoading = ref(false);
+                const credibilityAuditError = ref('');
+                async function loadCredibilityAudit(returns, nTrials, resultSummary) {
+                    const rets = (returns || []).filter(function (x) { return isFinite(x); });
+                    if (rets.length < 2) { credibilityAudit.value = null; return; }
+                    credibilityAuditLoading.value = true;
+                    credibilityAuditError.value = '';
+                    try {
+                        const payload = { returns: rets, n_trials: Math.max(1, nTrials || 1) };
+                        // v7.31 (FR-C4): 带上回测摘要，后端据此生成「可用/观察/不可用」结论句
+                        if (resultSummary) payload.result = resultSummary;
+                        const resp = await fetch('/api/research/credibility-audit', {
+                            method: 'POST',
+                            headers: _wsAuthHeaders(),
+                            body: JSON.stringify(payload),
+                        });
+                        const data = await resp.json();
+                        if (data && data.success) { credibilityAudit.value = data; }
+                        else {
+                            credibilityAudit.value = null;
+                            credibilityAuditError.value = (data && data.reason) || '审计计算失败';
+                        }
+                    } catch (e) {
+                        credibilityAudit.value = null;
+                        credibilityAuditError.value = '网络异常，可信度审计不可用';
+                    } finally {
+                        credibilityAuditLoading.value = false;
+                    }
+                }
                 // 6.3.1 (T-6.3.1.3): 回测取数失败标志 (runBacktest catch 真实置位, 供四态面板承接)
                 const backtestError = ref(false);
                 // v7.14 (FR-3): 数据降级持久标志(替代一次性 toast)
@@ -195,8 +226,7 @@
                         const r = first.result || {};
                         const used = first.used_params || data.used_params || {};
                         backtestResult.value = {
-                            total_return_pct: _fmt2(r.total_return),
-                            annual_return_pct: r.annual_return == null ? '' : _fmt2(r.annual_return),
+                            total_return_pct: _fmt2(r.total_return),                            annual_return_pct: r.annual_return == null ? '' : _fmt2(r.annual_return),
                             sample_insufficient: r.annual_return == null,
                             annual_return_reason: r.annual_return_reason || '',
                             credible: r.credibility ? !!r.credibility.credible : null,
@@ -232,6 +262,20 @@
                         if (window.Vue && typeof window.Vue.nextTick === 'function') {
                             window.Vue.nextTick(function () { renderBacktestChart(curves); });
                         } else { renderBacktestChart(curves); }
+                        // v7.31 (FR-C3): 可信度审计 —— 用首个成功策略的真实日收益序列，
+                        // n_trials 取本次实际试过的策略数（多次尝试本身就是多重检验）。
+                        const _pts0 = _equityPoints(first.result);
+                        const _rets = [];
+                        for (let i = 1; i < _pts0.length; i++) {
+                            const a = _pts0[i - 1].value, b = _pts0[i].value;
+                            if (isFinite(a) && isFinite(b) && a > 0) _rets.push(b / a - 1);
+                        }
+                        backtestResult.value.daily_returns = _rets;
+                        loadCredibilityAudit(_rets, items.length, {
+                            total_return_pct: Number(backtestResult.value.total_return_pct) || 0,
+                            sharpe_ratio: Number(backtestResult.value.sharpe_ratio) || 0,
+                            max_drawdown_pct: Number(backtestResult.value.max_drawdown_pct) || 0,
+                        });
                         ElementPlus.ElMessage.success(items.length > 1 ? ('批量回测完成: ' + items.length + ' 个策略') : '回测完成');
                     } catch (e) {
                         backtestError.value = true;
@@ -773,6 +817,8 @@
 return {
         backtestStrategies, backtestStrategy, backtestRange, backtestCapital,
         backtestRunning, backtestResult, backtestError, runBacktest,
+        // v7.31 (FR-C3): 可信度审计面板
+        credibilityAudit, credibilityAuditLoading, credibilityAuditError, loadCredibilityAudit,
         backtestDegraded, loadBacktestStrategies,
         backtestMonths, setBacktestMonths, workbenchTab,
         // v7.29: 多策略批量回测 + 进度/取消 + 日期自动档

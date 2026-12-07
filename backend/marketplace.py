@@ -147,6 +147,34 @@ def publish_item(kind: str, ref_id: str, actor: str = "", title: str = "",
     return get_item(item_id) or {}
 
 
+def seed_official_items(items: List[Dict], actor: str = "official") -> Dict:
+    """v7.31 (FR-C5): 把内置策略/案例幂等发布为官方条目。
+
+    幂等依据 ``publish_item`` 的 (kind, ref_id, version) 覆盖语义：
+    重复调用不新增条目，只刷新 title/summary/payload。
+    单条失败不阻断其余，返回逐条结果供排障。
+    """
+    if not items:
+        return {"attempted": 0, "ok": 0, "failed": 0, "items": []}
+    results = []
+    for it in items:
+        try:
+            kind = it.get("kind", "strategy")
+            ref = it.get("ref_id") or it.get("sid") or it.get("id")
+            item = publish_item(
+                kind=kind, ref_id=str(ref or ""), actor=actor,
+                title=it.get("title") or it.get("name") or "",
+                summary=it.get("summary") or "",
+                version=it.get("version") or "1.0.0",
+                payload=it.get("payload"))
+            results.append({"ref_id": ref, "item_id": item.get("id"), "ok": True})
+        except Exception as e:  # noqa: BLE001 — 单条失败不阻断其余
+            results.append({"ref_id": it.get("ref_id"), "ok": False, "error": str(e)})
+    ok = sum(1 for r in results if r["ok"])
+    return {"attempted": len(items), "ok": ok, "failed": len(items) - ok,
+            "items": results}
+
+
 def list_items(kind: Optional[str] = None, keyword: Optional[str] = None,
                include_archived: bool = False, limit: int = 100) -> List[Dict]:
     _ensure_table()

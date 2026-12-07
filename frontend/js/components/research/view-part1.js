@@ -7,9 +7,8 @@ window.__quantModules.researchPage.part1 = `
                 <div key="research" class="qc-density-compact">
                     <!-- V6.9.4 (FIX): 根 v-if currentPage 判断在组件内为死值导致整页空白 — 移除, 子页由 currentSubPage 控制 -->
                     <!-- V6.9.3 (F11.2): 策略研究菜单恒显 — 移除 researchMenuEnabled 占位分支 -->
-                    <!-- V4.9 (P2): 研究概览子页 -->
-                    <div v-if="currentSubPage === 'research-overview'" class="card">
-                        <qc-page-head icon="bar-chart-3" title="资产总览"></qc-page-head>
+                    <!-- V4.9 (P2): 研究概览子页 · v7.31 (B2): 页面级容器走 PageShell 契约 -->
+                    <qc-page-shell v-if="currentSubPage === 'research-overview'" title="资产总览" subtitle="策略注册表 · 微调/自定义 · 最近回测横向对比" density="compact">
                         <!-- 6.3.1 (T-6.3.1.3): 四态统一 — 加载/错误/空态收敛到 qc-state-panel -->
                         <qc-state-panel v-if="strategiesLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="strategiesError" type="error" :title="strategiesErrorText || t('state.strategiesError')" :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
@@ -101,7 +100,7 @@ window.__quantModules.researchPage.part1 = `
                             <span class="market-review-arrow">›</span>
                         </div>
                         </template>
-                    </div>
+                    </qc-page-shell>
                     <div v-if="currentSubPage === 'quant-research'" class="card">
                         <qc-page-head icon="flask-conical" :title="t('research.quantResearch')"></qc-page-head>
                         <!-- v7.28.2: 页签化 — 策略运行 / 因子研究 / 个股评分 / 参数扫描 (替代页内锚点跳转) -->
@@ -122,8 +121,8 @@ window.__quantModules.researchPage.part1 = `
                         <qc-state-panel v-else-if="strategies.length === 0" type="empty" icon="flask-conical" :title="t('state.emptyStrategy')" :desc="t('state.descEmptyStrategy')" action-text="去创建策略" action-key="go_strategy"></qc-state-panel>
                         <template v-else>
                             <div id="qr-run" class="flex-wrap mb-4">
-                                <div class="stat-card"><div class="stat-icon info"><qc-icon name="flask-conical" :size="18" /></div><div class="stat-label">策略总数</div><div class="stat-value">{{ strategies.length }}</div></div>
-                                <div class="stat-card"><div class="stat-icon success"><span class="qc-status-dot is-success"></span></div><div class="stat-label">当前策略</div><div class="stat-value stat-value-lg">{{ activeStrategy ? activeStrategy.name : '—' }}</div></div>
+                                <qc-stat-card icon="flask-conical" :value="strategies.length" label="策略总数"></qc-stat-card>
+                                <qc-stat-card :value="activeStrategy ? activeStrategy.name : '—'" label="当前策略"><div class="stat-icon success"><span class="qc-status-dot is-success"></span></div></qc-stat-card>
                             </div>
                             <!-- 策略列表: 卡片 + 选择 -->
                             <div class="flex-wrap-gap-12-mb16-c">
@@ -210,18 +209,26 @@ window.__quantModules.researchPage.part1 = `
                         <template v-if="qrTab === 'factor'">
                         <div id="qr-factor" class="factor-research">
                             <div class="card-title"><qc-icon name="bar-chart-3" :size="16" /> 因子研究 <span class="text-sm-tertiary">窗口默认 = 最近交易日往前 6 个月, 可自定义</span></div>
-                            <div class="flex-wrap-gap-12-mb16-c">
-                                <el-select class="w-select-lg" v-model="factorKey" size="small" placeholder="选择因子">
-                                    <el-option-group v-for="g in factorGroupedOptions()" :key="g.category" :label="g.label">
-                                        <el-option v-for="f in g.items" :key="f.name" :label="LX.factorWithCategory(f.name, f.category, f.label, f.category_cn)" :value="f.name" />
-                                    </el-option-group>
-                                </el-select>
-                                <!-- v7.14 (FR-2): 研究时间窗口 -->
-                                <el-date-picker class="w-260" v-model="factorRange" type="daterange" size="small" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"/>
-                                <el-button size="small" type="primary" @click="runFactorIc" :loading="factorIcLoading">IC 分析</el-button>
-                                <el-button size="small" @click="runFactorLayer" :loading="factorLayerLoading">分层回测</el-button>
-                                <el-button size="small" @click="runFactorDetail" :loading="factorDetailLoading">因子详情</el-button>
-                            </div>
+                            <!-- v7.31 (B2): 因子研究参数区走 FilterBar 契约 -->
+                            <qc-filter-bar :fields="[{ key: 'factor', label: '因子' }, { key: 'range', label: '研究窗口' }]"
+                                           class="mb-12">
+                                <template #factor>
+                                    <el-select class="w-select-lg" v-model="factorKey" size="small" placeholder="选择因子">
+                                        <el-option-group v-for="g in factorGroupedOptions()" :key="g.category" :label="g.label">
+                                            <el-option v-for="f in g.items" :key="f.name" :label="LX.factorWithCategory(f.name, f.category, f.label, f.category_cn)" :value="f.name" />
+                                        </el-option-group>
+                                    </el-select>
+                                </template>
+                                <template #range>
+                                    <!-- v7.14 (FR-2): 研究时间窗口 -->
+                                    <el-date-picker class="w-260" v-model="factorRange" type="daterange" size="small" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD"/>
+                                </template>
+                                <template #actions>
+                                    <el-button size="small" type="primary" @click="runFactorIc" :loading="factorIcLoading">IC 分析</el-button>
+                                    <el-button size="small" @click="runFactorLayer" :loading="factorLayerLoading">分层回测</el-button>
+                                    <el-button size="small" @click="runFactorDetail" :loading="factorDetailLoading">因子详情</el-button>
+                                </template>
+                            </qc-filter-bar>
                             <!-- v7.14 (FR-3): 数据降级持久警示条 -->
                             <div v-if="factorIcDegraded || factorLayerDegraded || factorDetailDegraded" class="qr-degraded-banner" role="alert">
                                 <qc-icon name="alert-triangle" :size="14" /> 数据源不可达，以下结果基于模拟数据，不可作为研究结论
@@ -229,40 +236,34 @@ window.__quantModules.researchPage.part1 = `
                             <!-- IC 报告 -->
                             <div v-if="factorIcReport" class="factor-ic-report">
                                 <div class="grid-auto-fit-140-mb16">
-                                    <div class="stat-card p-12">
-                                        <div class="stat-value text-lg">{{ fmtNum(factorIcReport.ic_mean) }}</div>
-                                        <div class="stat-label">IC 均值</div>
-                                    </div>
-                                    <div class="stat-card p-12">
-                                        <div class="stat-value text-lg">{{ fmtNum(factorIcReport.icir) }}</div>
-                                        <div class="stat-label">ICIR</div>
-                                    </div>
-                                    <div class="stat-card p-12">
-                                        <div class="stat-value text-lg">{{ fmtNum(factorIcReport.win_rate) }}</div>
-                                        <div class="stat-label">IC>0 胜率</div>
-                                    </div>
-                                    <div class="stat-card p-12">
-                                        <div class="stat-value text-lg">{{ factorIcReport.grade }}</div>
-                                        <div class="stat-label">评级</div>
-                                    </div>
+                                    <!-- v7.31 (B3/A 线): IC 口径按专业展示 —— IC 均值 4 位小数（与后端精度一致，
+                                         2 位会把 0.0412 显示成 0.04 丢失有效信息）；胜率换算成百分比，
+                                         0.48 与 48% 的读法差别很大，不能只给小数。 -->
+                                    <qc-stat-card :value="fmtNum(factorIcReport.ic_mean, 4)" label="IC 均值" icon="bar-chart-3"></qc-stat-card>
+                                    <qc-stat-card :value="fmtNum(factorIcReport.icir, 2)" label="ICIR" icon="activity"></qc-stat-card>
+                                    <!-- 胜率不用 fmtPct：本项目存在多个同名格式化实现（一个带 + 号且固定 2 位），
+                                         这里显式算百分比，保证「0~1 小数 → 整数百分比」口径唯一。 -->
+                                    <qc-stat-card :value="factorIcReport.win_rate == null ? '—' : ((factorIcReport.win_rate * 100).toFixed(0) + '%')" label="IC>0 胜率" icon="target"></qc-stat-card>
+                                    <qc-stat-card :value="factorIcReport.grade" label="评级" icon="badge-check"></qc-stat-card>
                                 </div>
-                                <div class="text-sm-tertiary-mt8">样本 {{ factorIcReport.count }} 日</div>
-                                <!-- v7.14 (FR-4): IC 时序曲线 -->
-                                <div class="w-100-h240 mt-8" id="factorIcChart"></div>
+                                <!-- v7.14 (FR-4): IC 时序曲线 · v7.31 (B2): 走 ChartCard 契约统一图表头/单位/备注 -->
+                                <qc-chart-card class="mt-8" title="IC 时序" unit="Rank IC" aspect="auto" :note="'样本 ' + (factorIcReport.count || 0) + ' 日'">
+                                    <div class="w-100-h240" id="factorIcChart"></div>
+                                </qc-chart-card>
                             </div>
                             <!-- 分层回测 -->
                             <div v-if="factorLayerResult" class="factor-layer-result">
                                 <div class="flex-wrap-gap-12-mb16-c">
-                                    <div class="stat-card p-12" v-for="ly in factorLayerResult.layers" :key="ly.layer">
-                                        <div class="stat-value text-lg" :class="ly.layer === factorLayerResult.layers.length ? 'up' : (ly.return < 0 ? 'down' : 'flat')">{{ fmtPct(ly.return) }}</div>
-                                        <div class="stat-label">层 {{ ly.layer }}</div>
-                                    </div>
+                                    <qc-stat-card v-for="ly in factorLayerResult.layers" :key="ly.layer"><div class="stat-value text-lg" :class="ly.layer === factorLayerResult.layers.length ? 'up' : (ly.return < 0 ? 'down' : 'flat')">{{ fmtPct(ly.return) }}</div>
+<div class="stat-label">层 {{ ly.layer }}</div></qc-stat-card>
                                 </div>
                                 <div class="text-sm-tertiary-mt8" :class="factorLayerResult.monotonic ? 'up' : 'down'">
                                     单调性: {{ factorLayerResult.monotonic ? '单调递增 ✓' : '非单调' }} · 多空价差 {{ fmtPct(factorLayerResult.spread) }}
                                 </div>
-                                <!-- v7.14 (FR-4): 分层收益柱状图(涨红跌绿) -->
-                                <div class="w-100-h240 mt-8" id="factorLayerChart"></div>
+                                <!-- v7.14 (FR-4): 分层收益柱状图(涨红跌绿) · v7.31 (B2): ChartCard 契约 -->
+                                <qc-chart-card class="mt-8" title="分层累计收益" unit="%" aspect="auto" :note="'多空价差 ' + fmtPct(factorLayerResult.spread)">
+                                    <div class="w-100-h240" id="factorLayerChart"></div>
+                                </qc-chart-card>
                             </div>
                             <!-- T-5.1.16: 因子详情面板 (定义/覆盖度/IC衰减/换手/多重检验/近2年) -->
                             <div v-if="factorDetail" class="factor-detail-panel mt-8">
@@ -270,22 +271,11 @@ window.__quantModules.researchPage.part1 = `
                                 <div v-if="factorDetail.meta.description" class="text-sm-tertiary-mt8">{{ factorDetail.meta.description }}</div>
                                 <!-- 覆盖度 -->
                                 <div class="grid-auto-fit-140-mb16 mt-8">
-                                    <div class="stat-card p-12">
-                                        <div class="stat-value text-lg">{{ fmtPct(factorDetail.coverage * 100, 0) }}</div>
-                                        <div class="stat-label">因子覆盖度</div>
-                                    </div>
-                                    <div class="stat-card p-12">
-                                        <div class="stat-value text-lg">{{ factorDetail.ic_decay.optimal_window || '—' }}</div>
-                                        <div class="stat-label">最优持有期</div>
-                                    </div>
-                                    <div class="stat-card p-12">
-                                        <div class="stat-value text-lg">{{ fmtNum(factorDetail.turnover.annual_turnover, 0) }}</div>
-                                        <div class="stat-label">年化换手</div>
-                                    </div>
-                                    <div class="stat-card p-12">
-                                        <div class="stat-value text-lg">{{ fmtPct(factorDetail.turnover.cost_drag_pct, 1) }}</div>
-                                        <div class="stat-label">年化成本拖累</div>
-                                    </div>
+                                    <!-- v7.31 (FR-B3): 因子二级指标统一 compact，让 IC/ICIR/胜率/评级保持一级视觉重量 -->
+                                    <qc-stat-card size="compact" :value="fmtPct(factorDetail.coverage * 100, 0)" label="因子覆盖度"></qc-stat-card>
+                                    <qc-stat-card size="compact" :value="factorDetail.ic_decay.optimal_window || '—'" label="最优持有期"></qc-stat-card>
+                                    <qc-stat-card size="compact" :value="fmtNum(factorDetail.turnover.annual_turnover, 0)" label="年化换手"></qc-stat-card>
+                                    <qc-stat-card size="compact" :value="fmtPct(factorDetail.turnover.cost_drag_pct, 1)" label="年化成本拖累"></qc-stat-card>
                                 </div>
                                 <!-- IC 衰减 -->
                                 <div v-if="factorDetail.ic_decay.windows.length" class="ic-decay-row mt-8">
@@ -323,10 +313,8 @@ window.__quantModules.researchPage.part1 = `
                                     <el-button size="small" @click="exportScore" :disabled="!scoreResult"><qc-icon name="download" :size="14" /> 导出 CSV</el-button>
                                 </div>
                                 <div class="grid-auto-fit-140-mb16">
-                                    <div class="stat-card p-12" v-for="k in scoreConfigDims" :key="'sd-' + k">
-                                        <div class="stat-label">{{ scoreDimLabel(k) }}<span v-if="scoreWeights && scoreWeights[k] != null" class="text-sm-tertiary"> · {{ fmtPct(scoreWeights[k] * 100, 0) }}</span></div>
-                                        <el-input size="small" v-model="scoreDims[k]" placeholder="0-100" />
-                                    </div>
+                                    <qc-stat-card v-for="k in scoreConfigDims" :key="'sd-' + k"><div class="stat-label">{{ scoreDimLabel(k) }}<span v-if="scoreWeights && scoreWeights[k] != null" class="text-sm-tertiary"> · {{ fmtPct(scoreWeights[k] * 100, 0) }}</span></div>
+                                        <el-input size="small" v-model="scoreDims[k]" placeholder="0-100" /></qc-stat-card>
                                 </div>
                                 <div class="flex-wrap-gap-12-mb16-c">
                                     <el-checkbox v-model="scoreVeto">一票否决</el-checkbox>
@@ -352,13 +340,12 @@ window.__quantModules.researchPage.part1 = `
                                             <polygon :points="scoreRadarPolygon()" class="score-radar-area"></polygon>
                                         </svg>
                                         <div class="score-radar-side">
-                                            <div class="stat-card p-12">
-                                                <div class="stat-value text-lg" :class="scoreResult.veto_flag ? 'down' : (scoreResult.total_score >= 60 ? 'up' : '')">{{ scoreResult.total_score }}</div>
-                                                <div class="stat-label">综合评分 · {{ scoreResult.level }}</div>
+                                            <qc-stat-card><div class="stat-value text-lg" :class="scoreResult.veto_flag ? 'down' : (scoreResult.total_score >= 60 ? 'up' : '')">{{ scoreResult.total_score }}</div>
+                                                
                                                 <!-- v7.16 FR-8: 缺维度覆盖率标注 -->
                                                 <div v-if="scoreResult.coverage_note" class="qc-note" style="font-size:var(--qc-font-size-xs);color:var(--color-warning)">{{ scoreResult.coverage_note }}</div>
                                                 <div class="qc-note qc-disclaimer" style="font-size:var(--qc-font-size-xs);opacity:.8">{{ t('common.disclaimer') }}</div>
-                                            </div>
+<div class="stat-label">综合评分 · {{ scoreResult.level }}</div></qc-stat-card>
                                             <div class="flex-wrap-gap-12-mb16-c">
                                                 <span class="qc-badge" :class="scoreResult.veto_flag ? 'is-warn' : 'is-up'">
                                                     {{ scoreResult.veto_flag ? '一票否决: ' + (scoreResult.veto_reason || '已触发') : '未触发否决' }}

@@ -38,26 +38,58 @@ def _resolve_code(code_or_key):
     return b["code"] if b else code_or_key
 
 
-def compare_with_benchmark(strat_returns, bench_returns):
-    """策略 vs 基准绩效对比 (纯函数, 截断到共同长度)。
+def _annualize(cum, n):
+    """累计收益 → 年化复利；样本不足或基数非法返回 None。"""
+    if n <= 0 or (1.0 + cum) <= 0:
+        return None
+    return (1.0 + cum) ** (ANNUAL_DAYS / float(n)) - 1.0
 
-    返回: {benchmark_total, benchmark_annual, excess_total(复利), excess_annual,
-           alpha, beta, tracking_error, information_ratio, correlation}
+
+def compare_with_benchmark(strat_returns, bench_returns,
+                           strat_dates=None, bench_dates=None):
+    """策略 vs 基准绩效对比。
+
+    v7.31 (FR-A4):
+    - 提供 ``strat_dates/bench_dates`` 时**按日期 join**，不再按位置截断；
+    - ``benchmark_annual`` 用复利年化，不再等于累计收益；
+    - 另给 ``excess_annual_compound`` 复利口径，旧算术口径保留在 ``excess_annual``。
+
+    返回: {benchmark_total, benchmark_annual, excess_total, excess_annual,
+           excess_annual_compound, alpha, beta, tracking_error,
+           information_ratio, correlation}
     """
+    empty = {"benchmark_total": None, "benchmark_annual": None,
+             "excess_total": None, "excess_annual": None,
+             "excess_annual_compound": None,
+             "alpha": None, "beta": None, "tracking_error": None,
+             "information_ratio": None, "correlation": None}
     if not strat_returns or not bench_returns:
-        return {"benchmark_total": None, "benchmark_annual": None,
-                "excess_total": None, "excess_annual": None,
-                "alpha": None, "beta": None, "tracking_error": None,
-                "information_ratio": None, "correlation": None}
-    n = min(len(strat_returns), len(bench_returns))
-    s = np.asarray(list(strat_returns)[:n], dtype=float)
-    b = np.asarray(list(bench_returns)[:n], dtype=float)
+        return empty
+    if strat_dates is not None and bench_dates is not None:
+        bmap = {str(d): float(r) for d, r in zip(bench_dates, bench_returns)}
+        _s, _b = [], []
+        for d, r in zip(strat_dates, strat_returns):
+            key = str(d)
+            if key in bmap:
+                _s.append(float(r))
+                _b.append(bmap[key])
+        if len(_s) < 2:
+            return empty
+        s = np.asarray(_s, dtype=float)
+        b = np.asarray(_b, dtype=float)
+        n = len(_s)
+    else:
+        n = min(len(strat_returns), len(bench_returns))
+        s = np.asarray(list(strat_returns)[:n], dtype=float)
+        b = np.asarray(list(bench_returns)[:n], dtype=float)
     excess = s - b
     cum_s = float(np.prod(1.0 + s) - 1.0)
     cum_b = float(np.prod(1.0 + b) - 1.0)
     excess_total = ((1.0 + cum_s) / (1.0 + cum_b) - 1.0
                     if (1.0 + cum_b) != 0 else None)
     excess_annual = float(excess.mean() * ANNUAL_DAYS)
+    excess_annual_compound = (_annualize(excess_total, n)
+                              if excess_total is not None else None)
     te = float(excess.std(ddof=0) * math.sqrt(ANNUAL_DAYS)) if n > 1 else 0.0
     ir = (float(excess.mean() * ANNUAL_DAYS) / te) if te > 1e-12 else (
         0.0 if float(np.abs(excess).max()) < 1e-12 else None)
@@ -68,8 +100,9 @@ def compare_with_benchmark(strat_returns, bench_returns):
     if alpha is not None:
         alpha = alpha * ANNUAL_DAYS
     corr = (float(np.corrcoef(s, b)[0, 1]) if n > 1 else None)
-    return {"benchmark_total": cum_b, "benchmark_annual": cum_b,
+    return {"benchmark_total": cum_b, "benchmark_annual": _annualize(cum_b, n),
             "excess_total": excess_total, "excess_annual": excess_annual,
+            "excess_annual_compound": excess_annual_compound,
             "alpha": alpha, "beta": beta,
             "tracking_error": te, "information_ratio": ir,
             "correlation": corr}
@@ -85,9 +118,14 @@ def fetch_benchmark_series(code_or_key, start_date, end_date, fetcher=None):
         return list(fetcher(code, start_date, end_date))
     try:
         from data_portal2 import get_portal
+        # v7.31 (FR-A4): 尊重请求区间; 500 根不足以覆盖长区间, 提到 2000
         rows = get_portal().fetch("kline", code, period="daily",
-                                  adjust="qfq", limit=500)
+                                  adjust="qfq", limit=2000)
         rows = sorted(rows, key=lambda r: r.get("trade_date", ""))
+        if start_date:
+            rows = [r for r in rows if str(r.get("trade_date", "")) >= str(start_date)]
+        if end_date:
+            rows = [r for r in rows if str(r.get("trade_date", "")) <= str(end_date)]
         closes = [r["close"] for r in rows if r.get("close") is not None]
         rets = []
         prev = None
@@ -110,8 +148,14 @@ def attach_benchmark(result, bench_returns, strategy_returns=None,
         eq = result.get("equity_curve")
         if not eq:
             return result
-        strategy_returns = ([eq[0] - 1.0] +
-                            [eq[i] / eq[i - 1] - 1.0 for i in range(1, len(eq))])
+        # v7.31 (FR-A4): equity_curve 可能是金额(起点=初始资金)或净值(起点=1)。
+        # 旧实现 eq[0]-1 对金额序列会得到 999999, 现按起点量级判定首项收益。
+        vals = [float(e.get('equity')) if isinstance(e, dict) else float(e) for e in eq]
+        first = vals[0] if vals else 0.0
+        first_ret = (first - 1.0) if 0.5 <= first <= 50 else 0.0
+        strategy_returns = [first_ret] + [
+            (vals[i] / vals[i - 1] - 1.0) if vals[i - 1] else 0.0
+            for i in range(1, len(vals))]
     cmp = compare_with_benchmark(strategy_returns, bench_returns)
     cmp["benchmark_name"] = benchmark_name
     result["benchmark"] = cmp

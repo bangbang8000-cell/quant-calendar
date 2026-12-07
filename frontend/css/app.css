@@ -1789,6 +1789,27 @@ html[data-density="spacious"] {
             margin-top: 4px;
         }
 
+/* ═══ v7.31 (FR-B1): 研究终端双轨 ═══
+   专业投研终端：层级用 1px 细线与色面差表达，不用阴影堆叠；
+   密度令牌由 applyTheme('research-dark'|'research-light') 内联注入。 */
+html[data-theme-mode="research-dark"] .card,
+html[data-theme-mode="research-dark"] .qc-card,
+html[data-theme-mode="research-light"] .card,
+html[data-theme-mode="research-light"] .qc-card {
+  box-shadow: none;
+}
+
+html[data-theme-mode="research-dark"] .qc-page-head,
+html[data-theme-mode="research-light"] .qc-page-head {
+  border-bottom: 1px solid color-mix(in srgb, var(--qc-border) 55%, transparent);
+  padding-bottom: 8px;
+}
+
+html[data-theme-mode="research-dark"] .qc-work-area-content,
+html[data-theme-mode="research-light"] .qc-work-area-content {
+  --qc-section-gap: 16px;
+}
+
 /* ===== themes-market.css ===== */
         /* V5.24: 金色表头卡片内信息重排 — 左主块(标题+元信息) / 右状态标签; 元信息单行硬排, 超宽自动换行 */
         .detail-header .dh-main { flex: 1 1 auto; min-width: 0; }
@@ -7084,6 +7105,11 @@ body.qc-split-resizing * {
    避免每页白占 37px 垂直空间（tree 形态仍保留页头标题）。 */
 [data-navmode="subnav"] .qc-page-head,
 [data-navmode="toptab"] .qc-page-head { display: none; }
+/* v7.31 (FR-B2): PageShell 的页头承载「页面主标题 + 副标题 + 动作区」，与二级导航的
+   位置指示语义不同，不能被上面的去重复规则连带隐藏 —— 否则页面没有标题。
+   作用域限定为 PageShell 直接子 header，不影响其他位置的 .qc-page-head。 */
+[data-navmode="subnav"] section.qc-page-shell > .qc-page-head,
+[data-navmode="toptab"] section.qc-page-shell > .qc-page-head { display: flex; }
 .qc-breadcrumb {
   display: flex;
   align-items: baseline;
@@ -9633,6 +9659,27 @@ body.qc-split-resizing * {
 .qc-filter-field { display: flex; flex-direction: column; gap: var(--qc-space-1); min-width: 120px; }
 .qc-filter-field > label { font-size: var(--qc-role-table-head-size); color: var(--text-tertiary); }
 .qc-filter-actions { display: flex; align-items: center; gap: var(--qc-space-2); margin-left: auto; }
+/* v7.31 (B2): 同一筛选字段内的并排控件（日期区间 + 快捷档） */
+.qc-filter-inline { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; }
+/* 筛选字段自适应：标签宽度固定视觉节奏，避免每个 field 各写 min-width */
+.qc-filter-bar .qc-filter-field { flex: 0 1 auto; }
+/* v7.31 (FR-C3): 可信度审计结论徽章 — 与标题同行右对齐，避免被长描述挤到下一行 */
+.qc-audit .card-title { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; }
+.qc-audit__verdict { margin-left: auto; font-weight: var(--qc-role-card-title-weight); }
+/* 结论句：一行说清「能不能用」，左侧色条表示结论等级（不只靠文字颜色） */
+.qc-audit__headline {
+  margin: var(--qc-space-1) 0 var(--qc-space-3);
+  padding: var(--qc-space-2) var(--qc-space-3);
+  border-left: 3px solid var(--qc-border);
+  border-radius: var(--qc-radius-sm);
+  background: var(--surface-sunken);
+  font-size: var(--qc-role-body-size);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+.qc-audit__headline.is-success { border-left-color: var(--state-success-solid); background: var(--state-success-tint); }
+.qc-audit__headline.is-warning { border-left-color: var(--state-warning-solid); background: var(--state-warning-tint); }
+.qc-audit__headline.is-danger  { border-left-color: var(--state-danger-solid);  background: var(--state-danger-tint); }
 .qc-filter-clear { border-radius: var(--qc-radius-sm); }
 
 /* ── TaskProgress ── */

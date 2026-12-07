@@ -37,8 +37,11 @@ export default {
   },
   emits: ['retry'],
   computed: {
-    // 高度随宽度按比例变化 — 不再用固定 min-height 撑高
-    bodyStyle() { return { aspectRatio: this.aspect }; },
+    // 高度随宽度按比例变化；aspect='auto' 时交给内部容器自身高度（如固定 240px 的 ECharts 画布）
+    bodyStyle() {
+      if (!this.aspect || this.aspect === 'auto') return {};
+      return { aspectRatio: this.aspect };
+    },
   },
 };
 </script>

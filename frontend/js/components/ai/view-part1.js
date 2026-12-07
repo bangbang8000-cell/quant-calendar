@@ -21,62 +21,18 @@ window.__quantModules.aiPage.part1 = `
 
                         <!-- 统计卡片 -->
                         <div class="dashboard-grid mb-20">
-                            <div class="stat-card stat-card-primary" @click="currentSubPage = 'history'" tabindex="0" role="button" aria-label="历史评估" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)">
-                                <div class="stat-icon stat-icon-info"><qc-icon name="file-text" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ aiHistory.length }}</div>
-                                    <div class="stat-label">{{ t('ai.totalEval') }}</div>
-                                </div>
-                            </div>
-                            <div class="stat-card stat-card-success" @click="currentSubPage = 'history'" tabindex="0" role="button" aria-label="覆盖股票" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)">
-                                <div class="stat-icon stat-icon-success"><qc-icon name="trending-up" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ aiHistoryStockCount }}</div>
-                                    <div class="stat-label">{{ t('ai.coveredStocks') }}</div>
-                                </div>
-                            </div>
-                            <div class="stat-card stat-card-gold" @click="currentSubPage = 'watchlist'" tabindex="0" role="button" aria-label="自选股" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)">
-                                <div class="stat-icon stat-icon-gold"><qc-icon name="star" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ watchlist.length }}</div>
-                                    <div class="stat-label">{{ t('ai.watchlist') }}</div>
-                                </div>
-                            </div>
+                            <qc-stat-card @click="currentSubPage = 'history'" tabindex="0" role="button" aria-label="历史评估" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" tone="primary" icon="file-text" :value="aiHistory.length" :label="t('ai.totalEval')"></qc-stat-card>
+                            <qc-stat-card @click="currentSubPage = 'history'" tabindex="0" role="button" aria-label="覆盖股票" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" tone="success" icon="trending-up" :value="aiHistoryStockCount" :label="t('ai.coveredStocks')"></qc-stat-card>
+                            <qc-stat-card @click="currentSubPage = 'watchlist'" tabindex="0" role="button" aria-label="自选股" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" tone="gold" icon="star" :value="watchlist.length" :label="t('ai.watchlist')"></qc-stat-card>
                             <!-- v3.17.8 (FR-3.17.5): 组合持仓入口 -->
-                            <div class="stat-card stat-card-gold" @click="currentSubPage = 'portfolio'" tabindex="0" role="button" aria-label="组合持仓" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)">
-                                <div class="stat-icon stat-icon-gold">组</div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ positions.length }}</div>
-                                    <div class="stat-label">{{ t('ai.portfolio') }}</div>
-                                </div>
-                            </div>
+                            <qc-stat-card @click="currentSubPage = 'portfolio'" tabindex="0" role="button" aria-label="组合持仓" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" tone="gold" icon="wallet" :value="positions.length" :label="t('ai.portfolio')"></qc-stat-card>
                             <!-- v5.4.0 (FR-5.4.4): 重点跟踪入口 -->
-                            <div class="stat-card stat-card-info-border" @click="currentSubPage = 'focus'" tabindex="0" role="button" aria-label="重点跟踪" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)">
-                                <div class="stat-icon stat-icon-info-hover"><qc-icon name="target" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">5 档</div>
-                                    <div class="stat-label">重点跟踪</div>
-                                </div>
-                            </div>
-                            <div class="stat-card stat-card-warning" @click="showAutoEvaluateSettings = true" tabindex="0" role="button" aria-label="自动评估设置" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" :style="{opacity: autoEvaluateConfig.enabled ? 1 : 0.6}">
-                                <!-- V6.6: 启用/暂停 金色品牌底 + 固定 warning 图标色，背景双态非语义三态，保留内联 -->
-                                <div class="stat-icon" :style="{background: autoEvaluateConfig.enabled ? 'var(--badge-gold-bg)' : 'var(--bg-hover)', color: 'var(--warning-text)'}">
-                                    <qc-icon :name="autoEvaluateConfig.enabled ? 'play' : 'pause'" :size="18" />
-                                </div>
-                                <div class="stat-content">
-                                    <div class="stat-value text-md">{{ autoEvaluateConfig.enabled ? t('ai.running') : t('ai.paused') }}</div>
-                                    <div class="stat-label">{{ t('ai.autoEval') }}</div>
-                                </div>
-                            </div>
+                            <qc-stat-card @click="currentSubPage = 'focus'" tabindex="0" role="button" aria-label="重点跟踪" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" tone="info" icon="target" value="5 档" label="重点跟踪"></qc-stat-card>
+                            <!-- V6.6: 启用/暂停 — 图标随状态切换，语义色走 tone=warning -->
+                            <qc-stat-card @click="showAutoEvaluateSettings = true" tabindex="0" role="button" aria-label="自动评估设置" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" :style="{opacity: autoEvaluateConfig.enabled ? 1 : 0.6}" tone="warning" :icon="autoEvaluateConfig.enabled ? 'play' : 'pause'" :value="autoEvaluateConfig.enabled ? t('ai.running') : t('ai.paused')" :label="t('ai.autoEval')"></qc-stat-card>
                             <!-- v3.5.0-T6: AI 用量统计 -->
                             <!-- v3.17.6: title 提示详细用量位置 (系统→用量统计) -->
-                            <div class="stat-card stat-card-info-border" title="AI 模型调用统计, 模型分布/近30天趋势见 系统→用量统计">
-                                <div class="stat-icon stat-icon-info-hover"><qc-icon name="zap" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ aiUsage.total_calls || 0 }}</div>
-                                    <div class="stat-label">{{ t('ai.aiCalls') }}</div>
-                                </div>
-                            </div>
+                            <qc-stat-card title="AI 模型调用统计, 模型分布/近30天趋势见 系统→用量统计" tone="info" icon="zap" :value="aiUsage.total_calls || 0" :label="t('ai.aiCalls')"></qc-stat-card>
                         </div>
 
                         <!-- v3.5.0-T5: 策略推荐 -->

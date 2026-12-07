@@ -10,7 +10,7 @@
     <div class="qc-task__meta">
       <span>{{ detail }}</span>
       <span class="qc-task__actions">
-        <el-button v-if="status === 'running'" size="small" text @click="$emit('cancel')">取消</el-button>
+        <el-button v-if="status === 'running' && cancelable" size="small" text @click="$emit('cancel')">取消</el-button>
         <el-button v-else-if="status === 'failed'" size="small" type="primary" plain @click="$emit('retry')">重试</el-button>
         <el-button v-else-if="status === 'done'" size="small" text type="primary" @click="$emit('open')">查看结果</el-button>
       </span>
@@ -26,6 +26,8 @@ export default {
     detail: { type: String, default: '' },
     percent: { type: Number, default: 0 },
     status: { type: String, default: 'running' }, // running | done | failed | cancelled
+    // 无中断能力的场景（如批量评估走请求流）传 false，避免给出无效的「取消」动作
+    cancelable: { type: Boolean, default: true },
   },
   emits: ['cancel', 'retry', 'open'],
   computed: {

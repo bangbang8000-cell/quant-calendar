@@ -254,7 +254,9 @@ def _returns_df():
 def test_build_detail_panels_structure():
     """build_detail_panels → ic_panel/layer_panel/decay_report"""
     out = fi.build_detail_panels(_factor_df(), _returns_df(), n_layers=2)
-    assert set(out.keys()) == {'ic_panel', 'layer_panel', 'decay_report'}
+    # v7.31 (FR-A3): 新增 multi_window_supported / windows 标记
+    assert {'ic_panel', 'layer_panel', 'decay_report'} <= set(out.keys())
+    assert out['multi_window_supported'] is False  # 未传 prices_df，多窗口降级
     assert len(out['ic_panel']) == 3
     assert len(out['layer_panel']) == 3
     assert 'windows' in out['decay_report']

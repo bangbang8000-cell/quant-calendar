@@ -190,11 +190,10 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                                 <div class="bt-dd-info">回撤幅度 <b>{{ fmtPct(btDrawdownRegion.maxDrawdown) }}</b> · {{ btDrawdownRegion.peakDate }} → {{ btDrawdownRegion.troughDate }}（净值图中已标注）</div>
                             </div>
 
-                            <!-- 净值曲线（多线 + 图例可切换） -->
-                            <div class="card">
-                                <div class="card-title">净值曲线（点击图例可开关各策略/基准）</div>
+                            <!-- 净值曲线（多线 + 图例可切换） · v7.31 (B2): ChartCard 契约 -->
+                            <qc-chart-card title="净值曲线" unit="净值" aspect="auto" note="点击图例可开关各策略/基准">
                                 <div id="backtestNavChart" class="bt-chart" :ref="el => registerBacktestNavChart(el)"></div>
-                            </div>
+                            </qc-chart-card>
 
                             <!-- 年度收益列表 -->
                             <div class="card">
@@ -282,34 +281,11 @@ window.__quantModules.strategiesPage.part2 = `                                <s
 
                         <!-- 聚合统计卡片 -->
                         <div v-if="execSummary" class="dashboard-grid">
-                            <div class="stat-card info">
-                                <div class="stat-icon info"><qc-icon name="clipboard-list" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ execSummary.total }}</div>
-                                    <div class="stat-label">总执行次数</div>
-                                </div>
-                            </div>
-                            <div class="stat-card success">
-                                <div class="stat-icon success"><qc-icon name="check" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ execSummary.success_count }}</div>
-                                    <div class="stat-label">成功次数</div>
-                                </div>
-                            </div>
-                            <div class="stat-card warning">
-                                <div class="stat-icon warning"><qc-icon name="trending-up" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value" :class="execSuccessClass">{{ execSummary.success_rate || 0 }}%</div>
-                                    <div class="stat-label">成功率</div>
-                                </div>
-                            </div>
-                            <div class="stat-card gold">
-                                <div class="stat-icon gold"><qc-icon name="calendar" :size="18" /></div>
-                                <div class="stat-content">
-                                    <div class="stat-value">{{ Object.keys(execSummary.daily_trend || {}).length }}</div>
-                                    <div class="stat-label">覆盖天数</div>
-                                </div>
-                            </div>
+                            <qc-stat-card tone="info" icon="clipboard-list" :value="execSummary.total" label="总执行次数"></qc-stat-card>
+                            <qc-stat-card tone="success" icon="check" :value="execSummary.success_count" label="成功次数"></qc-stat-card>
+                            <qc-stat-card tone="warning" icon="trending-up"><div class="stat-value" :class="execSuccessClass">{{ execSummary.success_rate || 0 }}%</div>
+<div class="stat-label">成功率</div></qc-stat-card>
+                            <qc-stat-card tone="gold" icon="calendar" :value="Object.keys(execSummary.daily_trend || {}).length" label="覆盖天数"></qc-stat-card>
                         </div>
 
                         <!-- 各任务状态卡片 -->
@@ -339,35 +315,11 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                         <div class="card mt-4">
                             <div class="card-title"><qc-icon name="calendar" :size="14" /> {{ t('exec.resultTitle') }}</div>
                             <div class="dashboard-grid">
-                                <div class="stat-card warning qc-stat-textual">
-                                    <div class="stat-icon warning"><qc-icon name="calendar-days" :size="18" /></div>
-                                    <div class="stat-content">
-                                        <div class="stat-value">{{ execCountdownText }}</div>
-                                        <div class="stat-label">{{ t('exec.countdown') }}</div>
-                                        <div class="stat-sub" v-if="execNextRunText">下次自动更新 {{ execNextRunText }}</div>
-                                    </div>
-                                </div>
-                                <div class="stat-card success qc-stat-textual">
-                                    <div class="stat-icon success"><qc-icon :name="execStatusIcon" :size="18" /></div>
-                                    <div class="stat-content">
-                                        <div class="stat-value">{{ execPhaseText }}</div>
-                                        <div class="stat-label">{{ t('exec.statusTitle') }}</div>
-                                    </div>
-                                </div>
-                                <div class="stat-card info qc-stat-textual">
-                                    <div class="stat-icon info"><qc-icon name="package" :size="18" /></div>
-                                    <div class="stat-content">
-                                        <div class="stat-value">{{ execLastDate }}</div>
-                                        <div class="stat-label">{{ t('exec.lastRun') }}</div>
-                                    </div>
-                                </div>
-                                <div class="stat-card gold qc-stat-compact">
-                                    <div class="stat-icon gold"><qc-icon name="eye" :size="18" /></div>
-                                    <div class="stat-content">
-                                        <div class="stat-value" :class="execVisibleClass">{{ execVisibleText }}</div>
-                                        <div class="stat-label">{{ t('exec.dayTotal') }}</div>
-                                    </div>
-                                </div>
+                                <qc-stat-card tone="warning" variant="textual" icon="calendar-days" :value="execCountdownText" :label="t('exec.countdown')"><div class="stat-sub" v-if="execNextRunText">下次自动更新 {{ execNextRunText }}</div></qc-stat-card>
+                                <qc-stat-card tone="success" variant="textual" :value="execPhaseText" :label="t('exec.statusTitle')"><div class="stat-icon success"><qc-icon :name="execStatusIcon" :size="18" /></div></qc-stat-card>
+                                <qc-stat-card tone="info" variant="textual" icon="package" :value="execLastDate" :label="t('exec.lastRun')"></qc-stat-card>
+                                <qc-stat-card tone="gold" size="compact" icon="eye"><div class="stat-value" :class="execVisibleClass">{{ execVisibleText }}</div>
+<div class="stat-label">{{ t('exec.dayTotal') }}</div></qc-stat-card>
                             </div>
                             <div class="card-title mt-2">{{ t('exec.planTitle') }}</div>
                             <div class="strategy-item" v-for="p in execPlan" :key="p.sid">
@@ -415,16 +367,21 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                         <div class="card mt-4">
                             <div class="card-title flex-between">
                                 <span><qc-icon name="file-text" :size="14" /> 执行历史 <span class="text-sm-tertiary">(最近 {{ execDays }} 天)</span></span>
-                                <div class="flex-c-gap-8">
+                            </div>
+                            <!-- v7.31 (B2): 执行历史筛选走 FilterBar 契约（标签 + 字段 + 动作区对齐） -->
+                            <qc-filter-bar :fields="[{ key: 'task', label: '任务' }, { key: 'status', label: '状态' }]">
+                                <template #task>
                                     <el-select class="w-select" size="small" v-model="execTaskFilter" @change="loadExecutionData" clearable placeholder="全部任务">
                                         <el-option v-for="t in execTaskOptions" :key="t" :label="t" :value="t" />
                                     </el-select>
+                                </template>
+                                <template #status>
                                     <el-select class="w-select-sm" size="small" v-model="execStatusFilter" @change="loadExecutionData" clearable placeholder="全部状态">
                                         <el-option label="成功" value="success" />
                                         <el-option label="失败" value="failed" />
                                     </el-select>
-                                </div>
-                            </div>
+                                </template>
+                            </qc-filter-bar>
                             <qc-state-panel v-if="execLoading" type="loading"></qc-state-panel>
                             <qc-state-panel v-else-if="execError" type="error" title="加载失败" :desc="t('state.descNetwork')" @retry="loadExecutionData"></qc-state-panel>
                             <div v-else-if="!execHistory.length" class="empty-state">

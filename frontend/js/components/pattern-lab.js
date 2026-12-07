@@ -11,7 +11,8 @@
     name: 'qc-pattern-lab',
     template: `
       <div class="qc711-panel">
-        <qc-page-head icon="dna" title="形态匹配实验室" desc="四维加权 DTW · 分数 + breakdown · 不产持仓矩阵 / 不进日历"></qc-page-head>
+        <!-- v7.31 (B2): 页面级标题走 PageShell 契约，与其余研究子页同一字号/间距节奏 -->
+        <qc-page-shell title="形态匹配实验室" subtitle="四维加权 DTW · 分数 + breakdown · 不产持仓矩阵 / 不进日历" density="compact">
 
         <div class="qc711-grid-2">
           <!-- 案例库 -->
@@ -136,6 +137,7 @@
           </template>
           <div v-else class="qc711-empty">输入候选代码后开始匹配；结果按总分降序。</div>
         </div>
+        </qc-page-shell>
       </div>
     `,
     setup() {

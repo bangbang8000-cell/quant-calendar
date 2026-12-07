@@ -10,12 +10,15 @@
     name: 'qc-shortcut-help-dialog',
     template: `
         <el-dialog v-model="shortcutHelpVisible" title="⌨ 键盘快捷键" width="440px">
-            <div class="shortcut-list">
-                <div class="shortcut-row" v-for="s in shortcutHelpItems" :key="s.keys">
-                    <span class="shortcut-keys"><kbd>{{ s.keys }}</kbd></span>
-                    <span class="shortcut-desc">{{ s.desc }}</span>
+            <!-- v7.31 (B2): 弹窗内容体走 DialogShell 契约（统一内边距与尺寸档） -->
+            <qc-dialog-shell size="sm">
+                <div class="shortcut-list">
+                    <div class="shortcut-row" v-for="s in shortcutHelpItems" :key="s.keys">
+                        <span class="shortcut-keys"><kbd>{{ s.keys }}</kbd></span>
+                        <span class="shortcut-desc">{{ s.desc }}</span>
+                    </div>
                 </div>
-            </div>
+            </qc-dialog-shell>
         </el-dialog>
     `,
     setup() {

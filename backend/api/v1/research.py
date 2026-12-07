@@ -240,3 +240,69 @@ async def cache_clear(_: dict = Depends(get_admin_user)):
     import ttl_cache
     ttl_cache.clear()
     return {'success': True, 'cleared': True}
+
+
+@router.post('/credibility-audit')
+async def credibility_audit(payload: dict,
+                            user: Optional[dict] = Depends(get_current_user)):
+    """策略可信度审计（v7.31 / FR-C3）：DSR + PBO-CSCV + Bootstrap。
+
+    请求体:
+      returns        [float]       日收益序列（必需，至少 2 个）
+      n_trials       int = 1       试过的参数/策略组合数 —— 多重检验惩罚项
+      returns_matrix [[float]]     多策略收益矩阵（可选；提供才做 PBO）
+      n_blocks       int = 10      CSCV 分块数
+      result         dict          回测结果摘要（可选；提供才给出可用性结论句）
+
+    口径说明（写进响应，避免前端自行解释）:
+      - DSR >= 0.95 才算「跑赢零假设」；n_trials 越大门槛越高。
+      - PBO <= 0.5 表示「样本内最优在样本外仍优」的概率过半；None = 未提供矩阵。
+      - 任一项不通过，overall_pass 为 false —— 前端必须显著标注，不得只显示好看的数。
+      - conclusion 为 FR-C4 结论句（level + headline + criterions），缺证据时如实写「不足以判定」。
+    """
+    import credibility_audit as ca
+
+    raw = payload.get('returns')
+    if not isinstance(raw, list):
+        return {'success': False, 'reason': 'returns 必须是数值数组'}
+    try:
+        rets = [float(x) for x in raw if x is not None]
+    except (TypeError, ValueError):
+        return {'success': False, 'reason': 'returns 含非数值项'}
+    if len(rets) < 2:
+        return {'success': False, 'reason': '收益样本不足（至少 2 个交易日）'}
+
+    n_trials = payload.get('n_trials', 1)
+    try:
+        n_trials = max(1, int(n_trials))
+    except (TypeError, ValueError):
+        n_trials = 1
+
+    matrix = payload.get('returns_matrix')
+    if matrix is not None and not isinstance(matrix, list):
+        return {'success': False, 'reason': 'returns_matrix 必须是二维数组'}
+
+    n_blocks = payload.get('n_blocks', 10)
+    try:
+        n_blocks = max(2, min(int(n_blocks), 30))
+    except (TypeError, ValueError):
+        n_blocks = 10
+
+    try:
+        report = ca.build_audit_report(rets, n_trials=n_trials,
+                                       returns_matrix=matrix, n_blocks=n_blocks)
+    except Exception as e:  # noqa: BLE001 — 计算异常如实降级，不伪造通过
+        logger.warning('可信度审计失败: %s', e)
+        return {'success': False, 'reason': '%s: %s' % (type(e).__name__, str(e)[:120])}
+
+    # v7.31 (FR-C4): 顺手给出结论句 —— 结论与审计同源，避免前端各写一套判定规则。
+    # result 可选（区间收益/回撤/夏普）；缺它时结论只会是「不足以判定」，不会乐观外推。
+    conclusion = None
+    try:
+        import research_conclusion as rc
+        conclusion = rc.backtest_conclusion(payload.get('result') or None, report)
+    except Exception as e:  # noqa: BLE001
+        logger.warning('结论句生成失败: %s', e)
+
+    return {'success': True, 'n_obs': len(rets), 'n_trials': n_trials,
+            'conclusion': conclusion, **report}

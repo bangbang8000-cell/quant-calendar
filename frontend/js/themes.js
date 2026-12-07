@@ -20,6 +20,9 @@
     'classic-gold':   ['light', 45],
     'dark-pro':       ['dark', 220],
     'gold':           ['light', 45],
+    // v7.31 (FR-B1): 双轨研究终端模式
+    'research-dark':  ['dark', 220],
+    'research-light': ['light', 45],
   };
 
   // legacy 主题展示数据 (users 管理页 user.theme 圆点等展示用途)
@@ -515,7 +518,10 @@
   // 唯一权威: 应用主题。modeOrLegacy = 'light'|'dark'|'system' 或旧主题名 (legacy 兼容)
   // 返回 { mode, hue } — 解析后的实际模式与色相
   function applyTheme(modeOrLegacy, hue) {
-    let mode = modeOrLegacy || 'light';
+    const requested = modeOrLegacy || 'light';
+    // v7.31 (FR-B1): research-dark / research-light 为双轨研究终端模式
+    const isResearch = (requested === 'research-dark' || requested === 'research-light');
+    let mode = requested;
     let h = (hue == null || hue === '') ? null : hue;
     if (LEGACY_MAP[modeOrLegacy]) {
       const m = LEGACY_MAP[modeOrLegacy];
@@ -530,10 +536,21 @@
     const neutral = (h === NEUTRAL_HUE);
     const root = document.documentElement;
     root.setAttribute('data-theme', isDark ? 'dark-pro' : 'gold');
-    root.setAttribute('data-theme-mode', isDark ? 'dark' : 'light');
+    // 研究终端模式保留独立属性值，供 CSS 密度/层级覆盖
+    root.setAttribute('data-theme-mode',
+      isResearch ? requested : (isDark ? 'dark' : 'light'));
     root.setAttribute('data-theme-neutral', neutral ? 'true' : 'false');
     let tokens = isDark ? generateDarkTokens(neutral ? 45 : h) : generateLightTokens(neutral ? 45 : h);
     if (neutral) tokens = _neutralResolve(_neutralizeTokens(tokens), isDark);
+    if (isResearch) {
+      // 研究终端：紧凑密度（页面只读令牌，不覆写组件）
+      tokens['--qc-card-pad'] = '12px';
+      tokens['--qc-card-gap'] = '8px';
+      tokens['--qc-row-height'] = '34px';
+      tokens['--qc-page-pad'] = '12px';
+      tokens['--qc-section-gap'] = '16px';
+      tokens['--qc-elev-resting'] = 'none';
+    }
     // V5.12.1 (关键修复): 应用前先清掉「上一次写入但本次不再提供」的内联变量。
     // 否则明↔暗或不同色相切换时, 上一套的 inline 变量会残留 (实测: 亮色下卡片/头部变暗、
     // 暗色下侧栏文字变深色, 全站对比度崩塌)。
@@ -543,14 +560,15 @@
     }
     keys.forEach(function (k) { root.style.setProperty(k, tokens[k]); });
     _appliedKeys = keys;
-    _pref.mode = (typeof modeOrLegacy === 'string' && modeOrLegacy) ? modeOrLegacy : 'light';
+    const modeAttr = isResearch ? requested : (isDark ? 'dark' : 'light');
+    _pref.mode = modeAttr;
     _pref.hue = h;
     _syncBrowserChrome(tokens, isDark);
     try {
-      localStorage.setItem('quant_theme_mode', isDark ? 'dark' : 'light');
+      localStorage.setItem('quant_theme_mode', modeAttr);
       localStorage.setItem('quant_theme_hue', String(h));
     } catch (e) { /* 存储不可用则仅会话生效 */ }
-    return { mode: isDark ? 'dark' : 'light', hue: h };
+    return { mode: modeAttr, hue: h };
   }
 
   // V6.11 (需求轮2·批次2·R2-11): 读取「已持久化的色相」—— 旧主题名应用时必须带上传,

@@ -126,6 +126,34 @@ def resolve_name(ts_code, as_of):
     return cur or (hist[0]["name"] if hist else None)
 
 
+def coverage(universe_count=None):
+    """v7.31 (FR-A10): 注册表覆盖率披露。
+
+    机制存在 ≠ 治理有效：注册表只覆盖少量标的时，必须如实说明"部分治理"，
+    不得在报告/导出物中宣称"已治理"。
+    """
+    n = len(load_registry().get("stocks", {}))
+    if not universe_count or int(universe_count) <= 0:
+        return {
+            'registry_count': n,
+            'universe_count': None,
+            'coverage': None,
+            'governed': False,
+            'note': '幸存者覆盖率未知：未提供全市场标的数（注册表 %d 只）' % n,
+        }
+    ratio = n / float(universe_count)
+    governed = ratio >= 0.8
+    return {
+        'registry_count': n,
+        'universe_count': int(universe_count),
+        'coverage': round(ratio, 6),
+        'governed': governed,
+        'note': ('幸存者偏差已治理（覆盖率 %.1f%%）' % (ratio * 100)) if governed
+                else ('幸存者偏差部分治理（%d/%d，覆盖率 %.2f%%）'
+                      % (n, int(universe_count), ratio * 100)),
+    }
+
+
 def check_survivorship(pool, as_of):
     """诊断: 池中注册表已知且 as_of 时点不可交易 (未上市/已退市) 的标的。"""
     issues = []
