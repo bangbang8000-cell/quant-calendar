@@ -162,7 +162,6 @@ def backtest_conclusion(result: Optional[Dict] = None,
     if total is None:
         total = _num(r.get('total_return_pct'))
         total = None if total is None else total / 100.0
-    annual = _num(r.get('annual_return'))
     mdd = _num(r.get('max_drawdown'))
     if mdd is None:
         # 兼容前端摘要：max_drawdown_pct 是百分数（如 -12.3 表示 -12.3%）
