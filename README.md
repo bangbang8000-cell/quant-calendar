@@ -1,6 +1,6 @@
 <p align="center">
-  <img src="frontend/logo.svg" alt="量化选股日历" width="88" height="88">
-  <h1 align="center">量化选股日历</h1>
+  <img src="frontend/logo.svg" alt="量化日历" width="88" height="88">
+  <h1 align="center">量化日历</h1>
   <p align="center">
     <strong>Quant Calendar</strong> — 宏观周期 · 多因子选股 · AI 评估 · 短线复盘 · 研究底座，一个本地运行的 A 股量化工作台。
   </p>
