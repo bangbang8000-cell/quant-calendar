@@ -121,11 +121,19 @@
                             <!-- v7.28 (FR-7.28-F1): 四池并列 — 当日各策略池规模/新进/退出 -->
                             <div class="cal-pool-strip" v-if="currentView === 'day' && strategyPools.length">
                                 <div class="cal-pool-card" v-for="p in strategyPools" :key="p.name">
-                                    <div class="cal-pool-name">{{ p.name }}</div>
+                                    <div class="cal-pool-name">
+                                        {{ p.name }}
+                                        <span class="cal-pool-source" v-if="p.status === 'inherited'">沿用</span>
+                                    </div>
                                     <div class="cal-pool-counts">
                                         <span class="cal-pool-total">{{ p.count }}</span>
-                                        <span class="cal-pool-delta in" v-if="p.in_count">+{{ p.in_count }}</span>
-                                        <span class="cal-pool-delta out" v-if="p.out_count">-{{ p.out_count }}</span>
+                                        <template v-if="p.status === 'inherited' || p.in_count === null">
+                                            <span class="cal-pool-delta">—</span>
+                                        </template>
+                                        <template v-else>
+                                            <span class="cal-pool-delta in" v-if="p.in_count">+{{ p.in_count }}</span>
+                                            <span class="cal-pool-delta out" v-if="p.out_count">-{{ p.out_count }}</span>
+                                        </template>
                                     </div>
                                 </div>
                             </div>
@@ -142,11 +150,15 @@
 
                             <qc-state-panel v-else-if="stockPool.length === 0" type="empty"
                                 :title="(calEmptyStatus && calEmptyStatus.status === 'non_trading_day') ? '非交易日'
-                                    : ((calEmptyStatus && calEmptyStatus.status === 'failed') ? '持仓生成失败' : '尚未生成今日持仓')">
+                                    : ((calEmptyStatus && calEmptyStatus.status === 'empty') ? '当日无入选（已生成）'
+                                    : ((calEmptyStatus && calEmptyStatus.status === 'failed') ? '持仓生成失败' : '尚未生成今日持仓'))">
                                 <template #action>
                                     <div class="qc-example-pool-actions">
                                         <template v-if="calEmptyStatus && calEmptyStatus.status === 'non_trading_day'">
                                             <span class="bt-form-hint">所选日期为非交易日，无需生成持仓。</span>
+                                        </template>
+                                        <template v-else-if="calEmptyStatus && calEmptyStatus.status === 'empty'">
+                                            <span class="bt-form-hint">当日无入选（已生成），入池/出池均为 0。</span>
                                         </template>
                                         <template v-else>
                                             <el-button v-if="!calEmptyStatus || calEmptyStatus.can_generate" size="small" type="primary"
@@ -177,12 +189,13 @@
                                   :manual-busy-code="manualBusy"
                                   @manual="toggleManualSelection"
                                 >
-                                  <!-- v3.7.11: AI入池信号解读（整行占位, V6.9.3 经 footer 插槽渲染） -->
+                                  <!-- v7.30.2: 进出池状态统一由行内徽标表达(新入池/已出池), 不再重复渲染原因标签；
+                                       AI 入池信号保留为页脚内容图标 + hover 提示(v7.18 门禁允许), 不再额外占位 -->
                                   <template #footer="{ item }">
-                                    <!-- v7.28 (FR-7.28-D3): 进出池原因 -->
-                                    <span v-if="item.reason === 'new'" class="qc-chip is-info">新入选</span>
-                                    <span v-else-if="item.reason === 'dropped'" class="qc-chip">已跌出</span>
-                                    <span v-if="poolSignals[item.code]"><qc-icon name="bot" :size="14" /> {{ poolSignals[item.code] }}</span>
+                                    <span v-if="poolSignals[item.code]" class="cal-ai-signal"
+                                      :title="poolSignals[item.code]" :aria-label="poolSignals[item.code]">
+                                      <qc-icon name="bot" :size="14" />
+                                    </span>
                                   </template>
                                 </qc-stock-list>
                             </div>
@@ -197,6 +210,7 @@
                                 <span>数据截止：{{ provenanceInfo.asOf || '未知' }}</span>
                                 <span v-if="provenanceInfo.generated">生成：{{ provenanceInfo.generated }}</span>
                                 <span v-if="provenanceInfo.version">口径版本：{{ provenanceInfo.version }}</span>
+                                <span v-if="viewInherited && viewInherited.revision">修订：{{ viewInherited.revision }}</span>
                                 <span v-if="viewInherited && viewInherited.inherited" class="cal-footer-warn">当日为继承展示</span>
                             </div>
                         </div>

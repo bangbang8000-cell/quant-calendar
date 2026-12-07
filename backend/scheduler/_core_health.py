@@ -83,7 +83,8 @@ class SchedulerHealthMixin:
                     phase = 'market'
                 elif 18 * 60 <= hm < 18 * 60 + 30:
                     phase = 'research'
-                elif 20 * 60 <= hm < 20 * 60 + 30:
+                elif 20 * 60 + 45 <= hm < 21 * 60 + 15:
+                    # v7.30 FR-10: 策略类预计算后置于 strategy_run(20:00) 完成之后
                     phase = 'strategy'
                 if phase is None or phase in done:
                     continue

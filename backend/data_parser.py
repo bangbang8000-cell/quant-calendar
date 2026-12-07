@@ -29,6 +29,8 @@ class DataParser:
         self.config = calreg.build_parser_config()  # v7.28: 每次实例化按注册表构建
         self.holdings_data = {}  # strategy -> {date -> set(stocks)}
         self.date_list = []
+        # v7.30 FR-3: 真实产物日期(不含前向填充/继承), 空结果也算"已生成"
+        self.own_dates = set()
         self.carried_dates = []  # V4.9.3: 前向填充日期(最新持仓继承, 支持"今天"可选可看)
         self.loaded_files = {}   # v7.28: strategy_id -> 实际读取的 qresult 文件名(用于 ST 口径溯源)
         # v7.28 (FR-7.28-B2/B6): 引擎 overlay 日期与生成信息 — 区分 engine/external 来源
@@ -100,6 +102,7 @@ class DataParser:
 
                     if stocks:
                         self.holdings_data[strategy_id][date] = stocks
+                        self.own_dates.add(date)
                         all_dates.add(date)
 
         self.date_list = sorted(all_dates)
@@ -134,91 +137,15 @@ class DataParser:
             logger.warning('data_parser:118 静默异常 (Exception)')
         return None
 
-    def _merge_overlay_file(self, sid: str, path: str) -> None:
-        """合并单份引擎持仓矩阵(与 qresult 同格式: 表头=股票代码, 行=日期, 值=1持有)"""
-        try:
-            _mtime = datetime.fromtimestamp(os.path.getmtime(path)).strftime('%Y-%m-%d %H:%M:%S')
-            with open(path, 'r', encoding='utf-8-sig') as f:
-                reader = csv.reader(f)
-                headers = next(reader)[1:]
-                if sid not in self.holdings_data:
-                    self.holdings_data[sid] = {}
-                for row in reader:
-                    if not row or not row[0]:
-                        continue
-                    date = row[0].strip()
-                    # V4.6: 引擎持仓日期 20260824 -> 2026-08-24(与 qresult 格式一致, 否则日视图不可选)
-                    if len(date) == 8 and date.isdigit():
-                        date = date[:4] + '-' + date[4:6] + '-' + date[6:8]
-                    stocks = set()
-                    for idx, value in enumerate(row[1:]):
-                        # v7.16 FR-12: 脏值 'N/A'/'1,000'/空 不再抛 ValueError
-                        try:
-                            _v = float(str(value).replace(',', '').strip()) if value else 0.0
-                        except (TypeError, ValueError):
-                            _v = 0.0
-                        if idx < len(headers) and _v > 0:
-                            stocks.add(headers[idx].strip())
-                    if stocks:
-                        # 引擎优先: 覆盖 qresult 同日期(完全体闭环, 内置引擎持仓进日历)
-                        self.holdings_data[sid][date] = stocks
-                        self.engine_dates.add(date)
-                        self.engine_files.setdefault(date, {})[sid] = {
-                            "file": os.path.basename(path), "mtime": _mtime}
-        except Exception as e:
-            logger.warning('引擎持仓 overlay 读取失败 %s: %s', path, e)
+    def _merge_overlay_file(self, sid: str, path: str, dir_date: str = None) -> None:
+        """v7.30 FR-3: 只取目录日期这一行（实现下沉到 holdings_overlay）。"""
+        import holdings_overlay
+        holdings_overlay.merge_file(self, sid, path, dir_date)
 
     def _load_engine_overlay(self) -> None:
-        """V4.0 M3 完全体闭环: 加载引擎持仓 data/holdings/{date}/*.csv, 按 show_in_calendar 过滤进日历
-        运行时动态读 paths.DATA_DIR(测试 conftest 重定向后仍正确, 不受模块导入时机影响)"""
-        import paths as _paths
-        holdings_root = os.path.join(_paths.DATA_DIR, 'holdings')
-        if not os.path.isdir(holdings_root):
-            return
-        gov_state = {}
-        try:
-            import strategy_governance as _gov
-            gov_state = _gov.get_state()
-        except Exception:
-            logger.warning('data_parser:158 静默异常 (Exception)')
-        for date_dir in sorted(os.listdir(holdings_root)):
-            dpath = os.path.join(holdings_root, date_dir)
-            if not os.path.isdir(dpath):
-                continue
-            for fn in sorted(os.listdir(dpath)):
-                if not fn.endswith('.csv'):
-                    continue
-                stem = fn[:-4]
-                if stem.endswith('持仓'):
-                    stem = stem[:-2]
-                sid = self._overlay_sid(stem)
-                if sid is None:
-                    # FR-7.28-A3: 未知 stem 不再静默忽略
-                    logger.warning("引擎持仓文件名未匹配任何策略, 已跳过: %s", fn)
-                    continue
-                # V4.0 M3: 内置策略用 SDK/governance 侧 sid 查 show_in_calendar
-                gov_sid = self._parser_to_sdk_sid().get(sid, sid)
-                if gov_sid in gov_state:
-                    if not gov_state[gov_sid].get('show_in_calendar', True):
-                        continue
-                else:
-                    try:
-                        from strategy_db import get_def
-                        d = get_def(gov_sid) or {}
-                        if not (d.get('params') or {}).get('__show_in_calendar__', False):
-                            continue
-                    except Exception:
-                        logger.debug('data_parser:184 跳过 (Exception)')
-                        continue
-                logger.info('🔗 引擎持仓 overlay: %s (%s)', stem, date_dir)
-                self._merge_overlay_file(sid, os.path.join(dpath, fn))
-        # V4.6: 引擎持仓日期合并进 date_list(此前只进 holdings_data, 导致日视图 8 月日期不可选)
-        engine_dates = set()
-        for _s, m in self.holdings_data.items():
-            for d in m:
-                engine_dates.add(d)
-        if engine_dates:
-            self.date_list = sorted(set(self.date_list) | engine_dates)
+        """v7.30 FR-3: 加载引擎持仓与 manifest 空结果（实现下沉到 holdings_overlay）。"""
+        import holdings_overlay
+        holdings_overlay.load(self)
 
     def reload(self) -> dict:
         """重新加载所有策略数据（原子替换，失败不回滚旧数据）"""
@@ -229,6 +156,7 @@ class DataParser:
         all_dates = set()
         temp_loaded = {}
         self.config = calreg.build_parser_config()
+        self.own_dates = set()
 
         for strategy_id, config in self.config.items():
             filepath = None
@@ -269,6 +197,7 @@ class DataParser:
                             temp_stock_info[stock_code]['hold_days'][strategy_id] += 1
                     if stocks:
                         temp_holdings[strategy_id][date] = stocks
+                        self.own_dates.add(date)
                         all_dates.add(date)
 
         temp_date_list = sorted(all_dates)
@@ -280,6 +209,8 @@ class DataParser:
         self.loaded_files = temp_loaded
         self.carried_dates = []
         self._gaps_cache = None
+        self._gaps_degraded = False
+        self._gaps_raw = []
         self.engine_dates = set()
         self.engine_files = {}
 
@@ -389,6 +320,7 @@ class DataParser:
         """
         hd = self.holdings_data.get(strategy_id, {})
         if date in hd:
+            # v7.30 FR-2: 空结果(空集合)同样返回自身日期, 不再向上继承
             return date
         if date in self.get_available_dates_set():
             return self._nearest_prior(strategy_id, date)
@@ -556,10 +488,22 @@ class DataParser:
         out = [{
             'from': g[0], 'to': g[-1], 'trading_days': len(g),
             'reason': 'no_source_data',
-            **({'degraded': True, 'reason': 'calendar_fallback'} if degraded else {}),
         } for g in gaps]
-        self._gaps_cache = out
-        return out
+        # v7.30 FR-9: 日历降级时 weekday 口径会把法定节假日误报为缺口 —
+        # 只在权威日历可用时对外报告缺口, 降级信息单独暴露。
+        self._gaps_degraded = bool(degraded)
+        self._gaps_raw = out
+        self._gaps_cache = [] if degraded else out
+        return self._gaps_cache
+
+    def get_gap_state(self) -> Dict:
+        """v7.30 FR-9: 缺口健康状态 — 区分真实缺口与日历降级。"""
+        gaps = self.get_data_gaps() or []
+        return {
+            'gaps': gaps,
+            'gap_count': len(gaps),
+            'degraded': bool(getattr(self, '_gaps_degraded', False)),
+        }
 
     def load_snapshot_holdings(self, version: str, date: str) -> Dict:
         """v7.28 (FR-7.28-C7): 读取历史快照池 — 实现见 holdings_snapshot.py。"""

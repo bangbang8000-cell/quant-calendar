@@ -198,12 +198,23 @@ def test_provenance_engine_source_and_generated_at():
 
 def test_data_gaps_detects_and_never_fabricates(monkeypatch, tmp_path):
     import paths as paths_mod
-    # 保证交易日历缓存不存在 → 走工作日降级口径(不触发网络)
+    # 保证交易日历缓存不存在 → 工作日降级口径(不触发网络)
     monkeypatch.setattr(paths_mod, "DATA_DIR", str(tmp_path / "empty"))
     p = _light_parser({"multifactor": {"2026-08-24": {"A"}, "2026-08-28": {"A"}}},
                       ["2026-08-24", "2026-08-28"])
+    # v7.30 FR-9: 日历降级 → 不产生缺口误报, 单独暴露 degraded
+    assert p.get_data_gaps() == []
+    assert p.get_gap_state()["degraded"] is True
+    # 权威日历可用时应检出真实缺口
+    cache_dir = tmp_path / "empty" / "trading_calendar"
+    cache_dir.mkdir(parents=True)
+    (cache_dir / "2026.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("trading_calendar.sessions_between",
+                        lambda s, e: ["2026-08-24", "2026-08-25", "2026-08-26",
+                                      "2026-08-27", "2026-08-28"])
+    p._gaps_cache = None
     gaps = p.get_data_gaps()
-    assert gaps, "中间缺 4 个交易日应被检出"
+    assert gaps, "中间缺 3 个交易日应被检出"
     assert gaps[0]["from"] == "2026-08-25"
     assert gaps[0]["to"] == "2026-08-27"
     # 不生成伪造日期: 缺口只做描述, 不进入 holdings
@@ -246,4 +257,5 @@ def test_day_view_pool_size_excludes_out_pool():
     assert held["reason"] == "held" and dropped["reason"] == "dropped"
     # v7.28 (FR-7.28-F1): 四池并列规模
     pool = next(p for p in view["strategy_pools"] if p["name"] == "x")
-    assert pool == {"name": "x", "count": 1, "in_count": 0, "out_count": 1}
+    assert pool == {"name": "x", "count": 1, "in_count": 0, "out_count": 1,
+                    "inherited_from": None, "status": "fresh"}

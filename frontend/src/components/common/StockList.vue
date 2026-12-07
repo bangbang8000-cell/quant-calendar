@@ -1,6 +1,7 @@
 <script>
 // V6.2 (PRD-6.2 F5): 通用股票列表组件 — 基于 .qc-stock-list/.qc-stock-row 样式封装
-// 结构: [rank?] [code+status / name] [tags] [#extra] [#actions]
+// 结构: [rank?] [code / name+status] [tags] [#extra] [#actions]
+// v7.30.2: 状态徽标从代码行移到名称行 — 代码行不再换行, 徽标与名称同行省略, 避免撑破固定行高
 // 事件: select(item) — 点击行触发
 // V6.9.3 (F1): 新增 showConsensus(共识徽章+进度条) / showPrice(价格涨跌幅) / virtual(虚拟滚动) / name-suffix 插槽
 // v7.18 (FR-1101 个股列表统一 · 20261124 用户定版):
@@ -23,8 +24,8 @@ export default {
     activeCode: { type: String, default: '' },
     emptyText: { type: String, default: '暂无数据' },
     loading: { type: Boolean, default: false },
-    // 状态徽标文案 (new/out), 默认中文
-    statusText: { type: Object, default: () => ({ new: '新增', out: '调出' }) },
+    // 状态徽标文案 (new/out), 与日历四池口径统一
+    statusText: { type: Object, default: () => ({ new: '新入池', out: '已出池' }) },
     // V6.9.3 (F1): 共识度展示 / 价格展示 / 虚拟滚动 / 行尾插槽 / 长按复制码
     // v7.18: showPrice 已不渲染独立价格列 (窄栏容量不足), 价格并入代码行 title — prop 保留向后兼容
     showConsensus: { type: Boolean, default: false },
@@ -144,12 +145,12 @@ export default {
             <div class="qc-stock-info">
               <div class="qc-stock-code" :title="priceTitle(item)">
                 <span class="qc-stock-code-num">{{ item.code }}</span>
-                <span v-if="item.status === 'new'" class="qc-stock-status is-new">{{ statusText.new }}</span>
-                <span v-else-if="item.status === 'out'" class="qc-stock-status is-out">{{ statusText.out }}</span>
               </div>
               <div class="qc-stock-name" :title="item.name || (item.code + '（名称缺失）')">
                 <!-- v7.19 (FR-9): 名称缺失统一渲染 —（不再把代码当名称，也不留空白） -->
                 <span class="qc-stock-name-text" :class="{ 'is-name-missing': !item.name }">{{ item.name || '—' }}</span>
+                <span v-if="item.status === 'new'" class="qc-stock-status is-new">{{ statusText.new }}</span>
+                <span v-else-if="item.status === 'out'" class="qc-stock-status is-out">{{ statusText.out }}</span>
                 <slot name="name-suffix" :item="item" :index="index" />
               </div>
               <span v-if="showConsensus && hasConsensus(item)" class="qc-stock-consensus">{{ pctOf(item) }}% 共识</span>
@@ -207,12 +208,12 @@ export default {
           <div class="qc-stock-info">
             <div class="qc-stock-code" :title="priceTitle(item)">
               <span class="qc-stock-code-num">{{ item.code }}</span>
-              <span v-if="item.status === 'new'" class="qc-stock-status is-new">{{ statusText.new }}</span>
-              <span v-else-if="item.status === 'out'" class="qc-stock-status is-out">{{ statusText.out }}</span>
             </div>
             <div class="qc-stock-name" :title="item.name || (item.code + '（名称缺失）')">
               <!-- v7.19 (FR-9): 名称缺失统一渲染 —（不再把代码当名称，也不留空白） -->
               <span class="qc-stock-name-text" :class="{ 'is-name-missing': !item.name }">{{ item.name || '—' }}</span>
+              <span v-if="item.status === 'new'" class="qc-stock-status is-new">{{ statusText.new }}</span>
+              <span v-else-if="item.status === 'out'" class="qc-stock-status is-out">{{ statusText.out }}</span>
               <slot name="name-suffix" :item="item" :index="i" />
             </div>
             <span v-if="showConsensus && hasConsensus(item)" class="qc-stock-consensus">{{ pctOf(item) }}% 共识</span>

@@ -503,6 +503,7 @@
       "===",
       "?",
       "bt-form-hint",
+      "cal-ai-signal",
       "cal-card-head",
       "cal-card-item",
       "cal-card-limit-title",
@@ -521,6 +522,7 @@
       "cal-pool-counts",
       "cal-pool-delta",
       "cal-pool-name",
+      "cal-pool-source",
       "cal-pool-strip",
       "cal-pool-total",
       "cal-prov-item",
@@ -678,8 +680,8 @@
       "viewLabel",
       "visibleStrategyChips"
     ],
-    "template_len": 25239,
-    "template_sha": "3596b8ee1a79e088"
+    "template_len": 26266,
+    "template_sha": "4d73a0d55de32bfb"
   },
   "ChangePasswordDialog": {
     "classes": [],

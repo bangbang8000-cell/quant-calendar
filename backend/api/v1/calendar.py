@@ -4,10 +4,10 @@
 策略日历 API 路由
 """
 import logging
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Dict, Any, Optional
 
-from auth import get_non_guest_user
+from auth import get_non_guest_user, get_admin_user
 from data_parser import parser, STRATEGY_CONFIG
 import calendar_registry as calreg
 from stock_info import stock_manager
@@ -109,6 +109,42 @@ async def delete_custom_selection(date: str, symbol: Optional[str] = None,
     except cs.CustomSelectionError as e:
         raise HTTPException(status_code=404, detail=str(e))
     return {"success": True, **out}
+
+
+# ---- v7.30 (FR-4): 冻结集合查询与重算 ----
+
+@router.get("/sets")
+async def list_calendar_sets(start: Optional[str] = Query(None, alias="from"),
+                             end: Optional[str] = Query(None, alias="to")):
+    """区间冻结集合（升序）；缺失交易日返回 status=missing。"""
+    import calendar_sets as cs
+    if not start or not end:
+        raise HTTPException(status_code=400, detail="需要 from 与 to 参数")
+    items = cs.list_sets(start, end)
+    return {"from": start, "to": end, "count": len(items), "items": items}
+
+
+@router.get("/sets/{date}")
+async def get_calendar_sets(date: str):
+    """单日冻结集合（缺失返回 status=missing）。"""
+    import calendar_sets as cs
+    item = cs.read_sets(date)
+    if not item:
+        return {"date": date, "status": "missing", "sets": None}
+    return item
+
+
+@router.post("/sets/{date}/recompute")
+async def recompute_calendar_sets(date: str, payload: Optional[Dict[str, Any]] = None,
+                                  user: Dict = Depends(get_admin_user)):
+    """管理员显式重算：revision+1 并留痕审计。"""
+    import calendar_sets as cs
+    try:
+        out = cs.recompute(date, operator=str(user.get("username") or "admin"),
+                           reason=str((payload or {}).get("reason") or "manual"))
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=str(exc))
+    return {"success": True, "item": out}
 
 
 @router.get("/{date}")

@@ -4,7 +4,7 @@ aiofiles==25.1.0
     # via -r requirements.in
 akshare==1.20.39 ; python_full_version < '3.11.5'
     # via -r requirements.in
-akshare==1.20.73 ; python_full_version >= '3.11.5'
+akshare==1.20.74 ; python_full_version >= '3.11.5'
     # via -r requirements.in
 annotated-doc==0.0.7
     # via fastapi
@@ -38,7 +38,7 @@ cloudpickle==3.1.3
     # via joblib
 colorama==0.4.6 ; sys_platform == 'win32'
     # via tqdm
-cryptography==51.0.0
+cryptography==51.0.1
     # via
     #   -r requirements.in
     #   python-jose
@@ -54,7 +54,7 @@ ecdsa==0.19.2
     # via python-jose
 et-xmlfile==2.0.0
     # via openpyxl
-fastapi==0.165.0
+fastapi==0.165.1
     # via -r requirements.in
 fastdtw==0.3.4
     # via -r requirements.in
@@ -66,7 +66,7 @@ hmmlearn==0.3.3
     # via -r requirements.in
 html5lib==1.1
     # via akshare
-idna==3.20
+idna==3.21
     # via
     #   anyio
     #   requests
@@ -124,7 +124,7 @@ pydantic==2.14.4
     #   pydantic-settings
 pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
     # via -r requirements.in
 pypinyin==0.55.0
     # via -r requirements.in

@@ -29,8 +29,22 @@ function applyStrategyFilter(stocks) {
 }
 const statusCounts = computed(() => {
     const filtered = applyStrategyFilter(consensus.value || []);
-    // v7.27 (FR-6): 继承/缺失日 — 新入池不可计算, 前端显示「待生成」而非误导性的 0
-    const pending = !!(viewInherited && viewInherited.value && viewInherited.value.inherited);
+    // v7.30 (FR-11): 四页签计数直接取服务端 sets（差集全量口径），不再前端推导
+    const meta = viewInherited && viewInherited.value;
+    const sets = meta && meta.sets;
+    if (sets) {
+        const pending = sets.new === null || sets.new === undefined;
+        return {
+            all: sets.all === null ? '—' : (sets.all || 0),
+            newCount: pending ? '—' : (sets.new || 0),
+            current: sets.current === null ? '—' : (sets.current || 0),
+            out: sets.out === null ? '—' : (sets.out || 0),
+            inPool: sets.in_pool === null ? '—' : (sets.in_pool || 0),
+            pending: pending,
+        };
+    }
+    // 兼容旧接口：继承/缺失日 — 新入池不可计算, 显示「待生成」而非误导性的 0
+    const pending = !!(meta && meta.inherited);
     return {
         all: filtered.length,
         newCount: filtered.filter(s => s.status === 'new').length,

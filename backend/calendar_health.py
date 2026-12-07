@@ -58,8 +58,14 @@ def collect_calendar_health(parser=None) -> Dict:
     st_fallbacks: List[str] = []
     missing: List[str] = []
     latest = None
+    degraded = False
     try:
-        gaps = parser.get_data_gaps() or []
+        if hasattr(parser, 'get_gap_state'):
+            state = parser.get_gap_state() or {}
+            gaps = state.get('gaps') or []
+            degraded = bool(state.get('degraded'))
+        else:
+            gaps = parser.get_data_gaps() or []
         dates = parser.get_available_dates() or []
         latest = dates[-1] if dates else None
         if latest:
@@ -76,6 +82,7 @@ def collect_calendar_health(parser=None) -> Dict:
         "latest_date": latest,
         "data_gaps": gaps,
         "gap_count": len(gaps),
+        "calendar_degraded": degraded,
         "st_fallbacks": st_fallbacks,
         "missing": missing,
         "signature": _signature(gaps, st_fallbacks, missing),

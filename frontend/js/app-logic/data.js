@@ -153,6 +153,11 @@
           inherited: !!(data && data.data_inherited),
           from: (data && data.inherited_from) || '',
           backfilled: !!(data && data.backfilled),
+          // v7.30 (FR-11): 服务端四集合计数/状态/修订 — 前端页签与四池直接复用
+          sets: (data && data.sets) || null,
+          status: (data && data.status) || '',
+          prevDate: (data && data.prev_date) || '',
+          revision: (data && data.revision) || null,
           // v7.28: 来源证明/缺口/四池规模 — 供日历页标识与提示
           provenance: (data && data.provenance) || {},
           data_gaps: (data && data.data_gaps) || [],
