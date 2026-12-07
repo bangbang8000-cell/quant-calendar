@@ -255,7 +255,7 @@ Stage 0（基线）────────────────────�
 | Stage 5（C1/C2/C5） | C1 **已由 7.28.2 达成**（6 成员，锁定测试）；C2 量化研究页签化 **已由 7.28.2 达成**（`qrTab`：策略运行/因子研究/个股评分/参数扫描，本轮补 DOM 抽检证据）；C5 官方种子完成 | `test_research_nav_731.py`、`test_marketplace_seed_731.py`、`dom_probe_731.py` |
 | Stage 6（C3/C4） | **完成**：C3 后端 DSR/PBO/Bootstrap + 前端审计面板；C4 结论句（`research_conclusion.py`，Web 面板展示「可用/观察/不可用/不足以判定」+ 判据） | `test_credibility_audit_731.py`、`test_credibility_api_731.py`（9 项）、`test_research_conclusion_731.py`（10 项） |
 | Stage 6（C6 记录详情） | **未完成**（现有详情已含关键字段 + 原始 JSON 折叠；「结构化摘要卡」未做） | — |
-| Stage 7 回归/发布 | **部分**：定向回归 225 项通过；模板门禁 39 个模板 0 错；构建通过；版本号未改 | TEST-PLAN §14 |
+| Stage 7 回归/发布 | **完成（分支内）**：定向回归 **301 passed / 99.72s**；组件契约 7/7；图表非兜底硬编码 0；模板 39/0；`gate-ui-system` 与 `gate-dist-sync` 本地预跑通过；版本 **7.30.2 → 7.31.0**；提交 `3a03d371`（源码/文档/测试）+ `06d234e6`（构建产物）；已推 GitLab `feat/7.31-credibility-visual`（触发门禁流水线）与 GitHub 同名分支。**未打 tag、未合 master** —— 发布动作待拍板 | `git log --oneline`、TEST-PLAN §14.1 |
 
 ### 本轮额外发现（评估报告未覆盖的缺陷）
 
