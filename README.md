@@ -6,7 +6,6 @@
   </p>
   <p align="center">
     <a href="https://github.com/bangbang8000-cell/quant-calendar/releases"><img src="https://img.shields.io/github/v/release/bangbang8000-cell/quant-calendar?color=blue&label=release" alt="release"></a>
-    <img src="https://img.shields.io/badge/version-7.23.0-brightgreen" alt="version">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
     <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="python">
     <img src="https://img.shields.io/badge/vue-3.x-42b883" alt="vue">
@@ -15,13 +14,30 @@
   </p>
 </p>
 
+<p align="center">
+  <b>今天该看什么，做成一张日历。</b><br>
+  宏观周期 · 多因子选股 · AI 评估 · 短线复盘 · 回测审计
+</p>
+
+<p align="center">
+  <a href="#快速开始"><b>5 分钟本地跑起来</b></a> ·
+  <a href="https://qm.qq.com/q/XidpQmNscg"><b>加入 QQ 交流群</b></a> ·
+  <a href="https://github.com/bangbang8000-cell/quant-calendar/stargazers"><b>Star 本项目</b></a>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/策略总览.png" width="32%" alt="策略总览">
+  <img src="assets/screenshots/量化日历.png" width="32%" alt="量化日历">
+  <img src="assets/screenshots/评估历史.png" width="32%" alt="AI 评估">
+</p>
+
 ---
 
 ## 一句话
 
 把「今天该看什么」做成一个日历：**宏观周期 → 策略选股 → AI 评估 → 短线复盘 → 研究验证**，全部本地跑、数据可追溯、口径写在页面上。
 
-自 v6.7 起接入同花顺（Fuyao）数据平台，形成一条完整的数据产品线（v6.7 → v7.3），当前版本 **v7.3.3**。
+自 v6.7 起接入同花顺（Fuyao）数据平台，形成一条完整的数据产品线（v6.7 → v7.3），当前开发版本 **v7.30.2**。
 
 | 维度 | 现状 |
 |---|---|
@@ -29,6 +45,16 @@
 | 数据底座 | 本地 DuckDB 全市场面板：**10,368,988 行 / 5,577 只 / 10 年日 K + 复权因子** |
 | 行业覆盖 | 同花顺行业 **320/320 全覆盖**，5/20/60 日横截面相对强度 |
 | 质量门禁 | **4293 项测试全绿**、GitHub CI 8/8 绿、ruff、体积预算、静默异常、PIT 防未来函数审计、零 Fuyao 演练 |
+
+## QQ 交流群
+
+量化日历交流1群（群号 **1139423175**）：https://qm.qq.com/q/XidpQmNscg
+
+部署答疑、版本通知、策略讨论，群内提供只读体验账号。加群前请先 Star 本项目。
+
+<p align="center">
+  <img src="assets/qq-group.jpg" width="240" alt="量化日历交流1群 二维码">
+</p>
 
 ---
 
