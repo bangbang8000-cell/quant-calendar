@@ -278,17 +278,13 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                                         <span class="sys-health-name">{{ j.task_type }}</span>
                                         <span :class="j.status === 'completed' ? 'chip-success' : (j.status === 'running' || j.status === 'pending') ? 'chip-info' : 'chip-danger'">{{ jobStatusText(j.status) }}</span>
                                     </div>
-                                    <div class="sys-health-row">
-                                        <span class="text-sm-tertiary">进度</span>
-                                        <el-progress :percentage="Number(j.progress) || 0" :stroke-width="10" :status="j.status === 'failed' ? 'exception' : (j.status === 'completed' ? 'success' : '')" style="width: 160px"></el-progress>
-                                    </div>
-                                    <div class="sys-health-row" v-if="j.message">
-                                        <span class="text-sm-tertiary">状态</span>
-                                        <span class="sys-health-meta">{{ j.message }}</span>
-                                    </div>
-                                    <div class="sys-health-row" v-if="j.status === 'running' || j.status === 'pending'">
-                                        <el-button size="small" type="danger" text @click="cancelJob(j.job_id)">取消任务</el-button>
-                                    </div>
+                                    <!-- v7.31 (B2): 任务进度走 TaskProgress 契约（进度条/取消/重试三态统一） -->
+                                    <qc-task-progress class="mt-4"
+                                                      :label="jobStatusText(j.status)"
+                                                      :detail="j.message || ''"
+                                                      :percent="Number(j.progress) || 0"
+                                                      :status="j.status === 'completed' ? 'done' : (j.status === 'failed' ? 'failed' : (j.status === 'cancelled' ? 'cancelled' : 'running'))"
+                                                      @cancel="cancelJob(j.job_id)"></qc-task-progress>
                                 </div>
                             </div>
                             <div class="text-sm-tertiary" v-else>暂无队列任务（批量评估/回测等长任务会出现在这里）</div>
