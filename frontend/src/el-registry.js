@@ -21,7 +21,6 @@ import { ElInputNumber } from 'element-plus/es/components/input-number/index'
 import { ElInput } from 'element-plus/es/components/input/index'
 import { ElLoading } from 'element-plus/es/components/loading/index'
 import { ElPagination } from 'element-plus/es/components/pagination/index'
-import { ElProgress } from 'element-plus/es/components/progress/index'
 import { ElRadio, ElRadioButton, ElRadioGroup } from 'element-plus/es/components/radio/index'
 import { ElOption, ElOptionGroup, ElSelect } from 'element-plus/es/components/select/index'
 import { ElSlider } from 'element-plus/es/components/slider/index'
@@ -53,7 +52,6 @@ const COMPONENTS = [
   ['ElOption', ElOption],
   ['ElOptionGroup', ElOptionGroup],
   ['ElPagination', ElPagination],
-  ['ElProgress', ElProgress],
   ['ElRadio', ElRadio],
   ['ElRadioButton', ElRadioButton],
   ['ElRadioGroup', ElRadioGroup],
@@ -75,7 +73,7 @@ export function installEl(app, locale) {
 }
 
 export const EL_REGISTRY_META = {
-  components: 33,
+  components: 32,
   directives: ['loading'],
-  tags: ['el-alert', 'el-autocomplete', 'el-button', 'el-checkbox', 'el-checkbox-group', 'el-collapse', 'el-collapse-item', 'el-date-picker', 'el-dialog', 'el-drawer', 'el-dropdown', 'el-dropdown-item', 'el-dropdown-menu', 'el-form', 'el-form-item', 'el-icon', 'el-input', 'el-input-number', 'el-option', 'el-option-group', 'el-pagination', 'el-progress', 'el-radio', 'el-radio-button', 'el-radio-group', 'el-select', 'el-slider', 'el-switch', 'el-table', 'el-table-column', 'el-tag', 'el-time-picker', 'el-tooltip'],
+  tags: ['el-alert', 'el-autocomplete', 'el-button', 'el-checkbox', 'el-checkbox-group', 'el-collapse', 'el-collapse-item', 'el-date-picker', 'el-dialog', 'el-drawer', 'el-dropdown', 'el-dropdown-item', 'el-dropdown-menu', 'el-form', 'el-form-item', 'el-icon', 'el-input', 'el-input-number', 'el-option', 'el-option-group', 'el-pagination', 'el-radio', 'el-radio-button', 'el-radio-group', 'el-select', 'el-slider', 'el-switch', 'el-table', 'el-table-column', 'el-tag', 'el-time-picker', 'el-tooltip'],
 }

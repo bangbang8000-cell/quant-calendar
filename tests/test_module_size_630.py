@@ -13,6 +13,7 @@ CSS 不在范围内（见 PRD-6.3.X：主题/布局类样式表按整表维护�
 """
 import io
 import os
+import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCAN_TARGETS = [
@@ -21,23 +22,11 @@ SCAN_TARGETS = [
 ]
 SKIP_DIRS = {"__pycache__", ".git", ".venv", "venv", "node_modules", "dist", "vendor"}
 
-# 单文件行数上限
-LIMIT = 700
-
-# 待拆分清单：路径 -> 承接该文件的拆分任务号（拆分完成后必须移除）
-# 6.3.0 收尾: app-logic.js 已按域下沉 js/app-logic/*.js（T-6.3.0.10），清单清空。
-PENDING_SPLIT = {
-    # v7.14: 研究页新增锚点导航/运行明细/异步轮询后超限, 待拆任务 v7.15-T1 (按「视图/状态/取数」三段拆分)
-    'frontend/js/components/research-page.js': 'v7.15-T1',
-    # v7.18: 涨停池分页+窄屏卡片降级 (FR-1002) 后超限, 待拆任务 v7.18-T1 (按「视图/状态/取数」三段拆分)
-    'frontend/js/components/shortterm-page.js': 'v7.18-T1',
-    # v7.19: strategy_research.py 曾因 T3.1/T3.2 涨到 822 行, 拆出 overview(已独立
-    # strategy_overview.py) 与 _symbol_names(strategy_research_support.py) 后降至 697 行,
-    # 登记项已移除 —— 反向门禁要求登记项必须仍超限。
-    # v7.29: 回测页新增多选批量/任务进度/日期自动后超限, 待拆任务 v7.29-T1
-    # (按「视图/状态/取数」三段拆分: 回测取数+轮询可独立成 workspace-backtest.js)
-    'frontend/js/app-logic/workspace.js': 'v7.29-T1',
-}
+# v7.31: 上限与「待拆分」登记表抽到 scripts/module_size_allowlist.py 单一来源 ——
+# 同一份判断曾被本文件与 scripts/five_dim_audit.py::check_e1 各写一遍，
+# 导致「测试绿、五维红」的口径漂移。
+sys.path.insert(0, os.path.join(BASE, "scripts"))
+from module_size_allowlist import LIMIT, PENDING_SPLIT  # noqa: E402
 
 
 def _count_lines(path):

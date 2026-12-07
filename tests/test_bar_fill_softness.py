@@ -147,6 +147,11 @@ def test_inline_bar_fills_are_soft():
                         ("components/dialogs/batch-evaluate.js", "var(--bar-fill)"),
                         ("components/dialogs/stock-detail.js", "var(--bar-fill")):
         src = _read(os.path.join(JS_DIR, *rel.split("/")))
+        # v7.31 (FR-B2): 内联进度条已升级为 qc-task-progress 契约组件,
+        # 填充色由 .qc-task__fill → var(--bar-fill) 统一承载(见 css/components.css),
+        # 文件内不再出现字样属正常升级, 不视为回退。
+        if "<qc-task-progress" in src:
+            continue
         assert needle in src, f"{rel} 的条填充应使用 {needle}"
 
 

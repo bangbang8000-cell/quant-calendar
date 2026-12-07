@@ -101,8 +101,10 @@ def test_qcstate_key_count_stable():
     #   backtestProgress/backtestMessage/backtestJobId/cancelBacktest/pickBacktestStrategy/
     #   refreshBacktestRange（多选批量回测、子进程进度与取消、结束=昨天自动区间）。
     # v7.29.2 +1: pageNotices（工作区提示条收敛到顶栏通知面板）。
-    assert len(set(keys)) == 578, (
-        "qcState 唯一键数异常: %d (期望 578; 新增键须在上方注释登记理由)" % len(set(keys))
+    # v7.31 FR-C3 +4: credibilityAudit/credibilityAuditLoading/credibilityAuditError/
+    #   loadCredibilityAudit（回测完成自动跑 DSR/PBO/Bootstrap 审计并在研究页展示）。
+    assert len(set(keys)) == 582, (
+        "qcState 唯一键数异常: %d (期望 582; 新增键须在上方注释登记理由)" % len(set(keys))
     )
 
 

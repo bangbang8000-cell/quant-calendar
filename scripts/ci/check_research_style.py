@@ -40,7 +40,11 @@ def scan():
         text = f.read_text(encoding="utf-8")
         inline_total += text.count('style="')
         table_total += len(re.findall(r"<table\b", text))
-        page_head_total += text.count("<qc-page-head")
+        # v7.31 (B2): qc-page-shell 内部渲染 <header class="qc-page-head"> 与 h1.qc-page-title
+        # （见 src/components/common/PageShell.vue），用契约组件比手写页头**更强**，
+        # 故两种写法同等计入「已统一页面头」。
+        page_head_total += (text.count("<qc-page-head")
+                            + text.count("<qc-page-shell"))
         for m in HARDCODED_COLOR.finditer(text):
             line = text[:m.start()].count("\n") + 1
             violations.append(f"{f.name}:{line} 内联硬编码色值: {m.group(0)[:60]}")

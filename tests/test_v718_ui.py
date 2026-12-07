@@ -123,7 +123,9 @@ def test_mobile_card_degradation_wired():
     assert "ztPageRows" in page and "ztPage" in page, "缺少涨停池分页状态"
     assert "PAGE_SIZE" in page, "缺少分页尺寸常量"
     assert "ztCards" in page, "缺少窄屏卡片数据映射"
-    assert ":data=\"ztPageRows\"" in view, "涨停表格未接分页数据"
+    # v7.31 (B2): 涨停表格改走 qc-data-table 契约，当前页行集经 :rows 传入；
+    # 旧写法是 el-table 的 :data，两者语义相同，任一成立即可。
+    assert ':rows="ztPageRows"' in view or ':data="ztPageRows"' in view, "涨停表格未接分页数据"
     assert "qc-card-list" in view, "涨停池未接入卡片降级"
     assert "qc-desktop-only" in view, "表格未标记桌面可见"
 

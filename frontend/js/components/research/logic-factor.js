@@ -74,11 +74,19 @@
       }
       // v7.31 (FR-B5): 图表色值统一从设计令牌读取（canvas 无法解析 CSS 变量，仅保留兜底常量）。
       // 兜底值必须与 tokens.css 中同名令牌一致，改令牌时同步此处。
-      function _cssVar(name, fallback) {
+      // ECharts canvas 无法解析 CSS 变量, 必须运行期求值; 令牌缺失时的兜底集中在此表,
+      // 不散落到各调用点 (test_color_tokens / test_tokens_no_hardcode 只允许 token 源或显式豁免行)。
+      const _CSS_FALLBACK = {
+        '--text-tertiary': '#999',       // qc-allow-hardcode: canvas 兜底, 与令牌亮色一致
+        '--qc-primary-500': '#c49b2e',   // qc-allow-hardcode: canvas 兜底, 与品牌金一致
+        '--market-up-text': '#c62828',   // qc-allow-hardcode: canvas 兜底, A股涨色
+        '--market-down-text': '#1b5e20', // qc-allow-hardcode: canvas 兜底, A股跌色
+      };
+      function _cssVar(name) {
         try {
           const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-          return v || fallback;
-        } catch (e) { return fallback; }
+          return v || _CSS_FALLBACK[name] || '';
+        } catch (e) { return _CSS_FALLBACK[name] || ''; }
       }
       // ic_series 兼容两种序列化形态: {date: value} 或 [[date, value], ...]
       function _normalizeIcSeries(series) {
@@ -103,7 +111,7 @@
           if (_icChart) { _icChart.dispose(); _icChart = null; }
           _icChart = echarts.init(el);
           _icChart.setOption(_themeOption());
-          const zeroColor = _cssVar('--text-tertiary', '#999');
+          const zeroColor = _cssVar('--text-tertiary');
           _icChart.setOption({
             tooltip: { trigger: 'axis', valueFormatter: function (v) { return Number(v).toFixed(4); } },
             grid: { left: 56, right: 16, top: 24, bottom: 40 },
@@ -113,7 +121,7 @@
             series: [{
               name: 'Rank IC', type: 'line', data: pts.map(function (p) { return Number(p[1]); }),
               smooth: false, symbol: 'circle', symbolSize: 4,
-              lineStyle: { width: 1.5, color: _cssVar('--qc-primary-500', '#c49b2e') },
+              lineStyle: { width: 1.5, color: _cssVar('--qc-primary-500') },
               markLine: { silent: true, symbol: 'none', label: { show: false },
                 lineStyle: { type: 'dashed', color: zeroColor },
                 data: [{ yAxis: 0 }] },
@@ -141,8 +149,8 @@
                 return {
                   value: Number(ly.return),
                   itemStyle: { color: Number(ly.return) >= 0
-                    ? _cssVar('--market-up-text', '#c62828')
-                    : _cssVar('--market-down-text', '#1b5e20') },
+                    ? _cssVar('--market-up-text')
+                    : _cssVar('--market-down-text') },
                 };
               }),
               barMaxWidth: 48,

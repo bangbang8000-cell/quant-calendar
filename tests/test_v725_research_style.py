@@ -18,10 +18,13 @@ def test_research_style_gate_passes():
 
 
 def test_child_components_use_unified_page_head():
+    # v7.31 (B2): 已升级为 qc-page-shell 契约组件的页面（内部渲染 qc-page-head + h1.qc-page-title）
+    # 视同使用统一页面头，且比手写更不易漂移。
     for rel in ("frontend/js/components/pattern-lab.js",
                 "frontend/js/components/marketplace-panel.js"):
         src = open(os.path.join(BASE, rel), encoding="utf-8").read()
-        assert "<qc-page-head" in src, rel + " 需使用统一页面头"
+        assert "<qc-page-head" in src or "<qc-page-shell" in src, \
+            rel + " 需使用统一页面头（qc-page-head 或 qc-page-shell）"
 
 
 def test_gate_detects_hardcoded_color(tmp_path, monkeypatch):

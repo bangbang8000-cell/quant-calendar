@@ -1788,6 +1788,15 @@
 .qc-stat.is-compact .qc-stat__value { font-size: var(--qc-font-size-lg); }
 .qc-stat.is-compact .qc-stat__content { flex-direction: row; align-items: baseline; gap: var(--qc-space-2); }
 .qc-stat.is-hero .qc-stat__value { font-size: var(--qc-font-size-2xl); }
+/* v7.31 (B2): 文本型变体 —— 承接 v7.29.2 的 .stat-card.qc-stat-textual 语义到契约组件。
+   文本型指标(倒计时/日期/状态)图标不承担装饰, 数值降档并单行,
+   避免窄指标卡里「2026-12-02」「等待调度」被 26px 字号挤成两行。 */
+.qc-stat.is-textual .qc-stat__icon { display: none; }
+.qc-stat.is-textual .qc-stat__value {
+  font-size: var(--qc-font-size-lg);
+  line-height: 1.25;
+  white-space: nowrap;
+}
 
 /* ── DataTable (el-table 契约外壳) ── */
 .qc-table-wrap {
@@ -1871,6 +1880,8 @@
 .qc-filter-inline { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; }
 /* 筛选字段自适应：标签宽度固定视觉节奏，避免每个 field 各写 min-width */
 .qc-filter-bar .qc-filter-field { flex: 0 1 auto; }
+/* v7.31 (FR-C3): 可信度审计面板容器 — 区块纵向节奏由容器统一给，模板里不再逐块加外边距 */
+.qc-audit { display: flex; flex-direction: column; gap: var(--qc-space-3); }
 /* v7.31 (FR-C3): 可信度审计结论徽章 — 与标题同行右对齐，避免被长描述挤到下一行 */
 .qc-audit .card-title { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; }
 .qc-audit__verdict { margin-left: auto; font-weight: var(--qc-role-card-title-weight); }

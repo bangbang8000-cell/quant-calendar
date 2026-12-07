@@ -196,20 +196,6 @@
       "signClass(p.pct_chg)",
       "signClass(summary",
       "spinning",
-      "stat-card",
-      "stat-card-gold",
-      "stat-card-info-border",
-      "stat-card-primary",
-      "stat-card-success",
-      "stat-card-warning",
-      "stat-content",
-      "stat-icon",
-      "stat-icon-gold",
-      "stat-icon-info",
-      "stat-icon-info-hover",
-      "stat-icon-success",
-      "stat-label",
-      "stat-value",
       "stockDetail",
       "stockDetail.stock",
       "summary.cumulative_profit)",
@@ -225,7 +211,6 @@
       "text-center-pad40x20",
       "text-center-tertiary-pad20x0",
       "text-lg-semibold-primary-mb8",
-      "text-md",
       "text-md-secondary-mb20",
       "text-md-semibold",
       "text-semibold",
@@ -338,22 +323,18 @@
     ],
     "icons": [
       "alert-triangle",
-      "autoEvaluateConfig.enabled ? 'play' : 'pause'",
       "bar-chart-3",
       "bot",
       "calendar",
       "calendar-days",
-      "file-text",
       "link",
       "loader",
       "message-circle",
       "refresh",
       "settings",
       "star",
-      "target",
       "trash-2",
-      "trending-up",
-      "zap"
+      "trending-up"
     ],
     "name": "qc-ai-page",
     "setup_keys": [
@@ -427,8 +408,8 @@
       "tradeSaving",
       "trades"
     ],
-    "template_len": 86013,
-    "template_sha": "b4feb0dd290d22a3"
+    "template_len": 83342,
+    "template_sha": "391fd2ada0ddac50"
   },
   "AutoEvaluateDialog": {
     "classes": [
@@ -457,14 +438,12 @@
       "batch-row",
       "color-el-danger",
       "color-el-success",
-      "color-primary-semibold",
       "color-tertiary",
       "color-text-primary-flex1",
       "color-token-primary",
-      "flex-between-sm-mb8",
+      "mt-8",
       "p-10-0",
       "p-15-0-15",
-      "progress-track-6",
       "scroll-240",
       "section-top-sm",
       "text-danger-semibold",
@@ -492,8 +471,8 @@
       "batchElapsed",
       "onBatchEvaluate"
     ],
-    "template_len": 3877,
-    "template_sha": "da560fa30a202a63"
+    "template_len": 3791,
+    "template_sha": "75e4ff50aa5e25a1"
   },
   "CalendarPage": {
     "classes": [
@@ -680,8 +659,8 @@
       "viewLabel",
       "visibleStrategyChips"
     ],
-    "template_len": 26266,
-    "template_sha": "4d73a0d55de32bfb"
+    "template_len": 26355,
+    "template_sha": "27ad2343ca1de170"
   },
   "ChangePasswordDialog": {
     "classes": [],
@@ -694,8 +673,8 @@
     "setup_keys": [
       "...state"
     ],
-    "template_len": 1108,
-    "template_sha": "29cb77f4df657d8a"
+    "template_len": 1287,
+    "template_sha": "2bfa47634982d50e"
   },
   "CommandPanel": {
     "classes": [
@@ -1594,8 +1573,8 @@
       "topN",
       "weightText"
     ],
-    "template_len": 8265,
-    "template_sha": "cf8fa65dbecbe126"
+    "template_len": 8353,
+    "template_sha": "577556fef3659aa4"
   },
   "QcCardList": {
     "classes": [
@@ -1675,11 +1654,15 @@
       "'flat')",
       "'ic-best':",
       "'is-active':",
+      "'is-danger':",
       "'is-fall'",
+      "'is-info':",
       "'is-rise'",
+      "'is-success':",
       "'is-unavailable':",
       "'is-up'",
       "'is-warn'",
+      "'is-warning':",
       "'meta-emotion-cold'",
       "'meta-emotion-hot'",
       "'overfit',",
@@ -1694,6 +1677,11 @@
       "'text-sm-tertiary':",
       "'unknown'",
       "'up'",
+      "'不可用'",
+      "'不可用',",
+      "'不足以判定'",
+      "'可用',",
+      "'观察',",
       "((item.summary",
       "(item.summary",
       "(ly.return",
@@ -1721,6 +1709,7 @@
       "consensus-info",
       "consensus-item",
       "consensus-name",
+      "credibilityAudit.conclusion.level",
       "custom-bt-grid",
       "custom-bt-item",
       "dashboard-grid",
@@ -1744,7 +1733,6 @@
       "i",
       "ic-decay-chip",
       "ic-decay-row",
-      "info",
       "is-fall",
       "is-success",
       "is-warn",
@@ -1797,18 +1785,23 @@
       "mb-12",
       "mb-4",
       "ml-8",
+      "mt-14",
       "mt-4",
       "mt-8",
       "muted",
       "null",
-      "p-12",
       "param-stability",
       "ptrade-code-box",
       "ptrade-code-pre",
+      "qc-audit",
+      "qc-audit__headline",
+      "qc-audit__verdict",
       "qc-badge",
       "qc-bt-quick",
+      "qc-chip",
       "qc-density-compact",
       "qc-disclaimer",
+      "qc-filter-inline",
       "qc-mt12",
       "qc-note",
       "qc-page-tools",
@@ -1839,11 +1832,9 @@
       "selectedReviewDate",
       "split-divider",
       "src.unavailable",
-      "stat-card",
       "stat-icon",
       "stat-label",
       "stat-value",
-      "stat-value-lg",
       "strategy-detail",
       "strategy-name",
       "strategy-param-label",
@@ -1913,7 +1904,6 @@
       "bar-chart-3",
       "bot",
       "brain",
-      "calendar",
       "chevron-down",
       "code",
       "download",
@@ -1928,6 +1918,7 @@
       "rocket",
       "save",
       "settings",
+      "shield",
       "sliders-horizontal",
       "target",
       "trash-2",
@@ -2115,8 +2106,8 @@
       "variants",
       "workbenchTab"
     ],
-    "template_len": 92442,
-    "template_sha": "558d4f28cee668d4"
+    "template_len": 97354,
+    "template_sha": "d42b58171f7cd51b"
   },
   "SetupWizardDialog": {
     "classes": [
@@ -2163,8 +2154,8 @@
     "setup_keys": [
       "...state"
     ],
-    "template_len": 423,
-    "template_sha": "d2aaabbb60bd6e9f"
+    "template_len": 584,
+    "template_sha": "38c7073716d22697"
   },
   "ShorttermPage": {
     "classes": [
@@ -2188,7 +2179,6 @@
       "color-secondary",
       "d.date",
       "d.emotion_score",
-      "danger",
       "event-date",
       "event-link",
       "event-row",
@@ -2196,10 +2186,8 @@
       "events-card",
       "flex-c-gap-12",
       "flex-wrap",
-      "gold",
       "industry-card",
       "industry-export-link",
-      "info",
       "intraday-dot",
       "intraday-slot",
       "intraday-timeline",
@@ -2268,14 +2256,10 @@
       "shortterm-split-content",
       "slotClass(t)",
       "split-divider",
-      "stat-card",
-      "stat-icon",
-      "stat-label",
       "stat-sub",
       "stat-value",
       "stat-value-lg",
       "stock-link",
-      "success",
       "table-container",
       "tag-chip",
       "tagClass(g)",
@@ -2284,7 +2268,6 @@
       "verdictClass(s.row.verdict)",
       "w-select",
       "w-select-xs",
-      "warning",
       "||"
     ],
     "directives": [
@@ -2303,16 +2286,7 @@
     ],
     "icons": [
       "alert-triangle",
-      "bar-chart-3",
-      "flame",
-      "landmark",
-      "layers",
       "refresh",
-      "rocket",
-      "trending-down",
-      "trending-up",
-      "trophy",
-      "wallet",
       "x"
     ],
     "name": "qc-shortterm-page",
@@ -2451,8 +2425,8 @@
       "ztCards",
       "ztPageRows"
     ],
-    "template_len": 47272,
-    "template_sha": "bd3788e34740da08"
+    "template_len": 45136,
+    "template_sha": "d8e0eb47232b3073"
   },
   "Sidebar": {
     "classes": [
@@ -2985,7 +2959,6 @@
       "flex-c-gap-8-mb6-sm",
       "g.ghost,",
       "g.live",
-      "gold",
       "gold-hint",
       "grid-2col-gap8-mb14",
       "h-calc-240",
@@ -2994,7 +2967,6 @@
       "idx.pct_chg",
       "indexDetail",
       "indexDetail.code",
-      "info",
       "is-zero",
       "k",
       "m.dir",
@@ -3086,8 +3058,6 @@
       "qc-bt-quick",
       "qc-disclaimer",
       "qc-page-tools",
-      "qc-stat-compact",
-      "qc-stat-textual",
       "qc711-note",
       "r.success",
       "r.visible",
@@ -3096,8 +3066,6 @@
       "sg.kind",
       "skeleton",
       "skeleton-card",
-      "stat-card",
-      "stat-content",
       "stat-fill-5",
       "stat-icon",
       "stat-label",
@@ -3173,8 +3141,7 @@
       "up",
       "w-100px",
       "w-select",
-      "w-select-sm",
-      "warning"
+      "w-select-sm"
     ],
     "directives": [
       "v-else",
@@ -3229,24 +3196,17 @@
       "alert-triangle",
       "bar-chart-3",
       "calendar",
-      "calendar-days",
-      "check",
-      "clipboard-list",
       "clock",
       "execStatusIcon",
-      "eye",
       "f.icon",
       "file-text",
       "history",
       "info",
       "lightbulb",
       "line-chart",
-      "package",
       "refresh",
       "s.icon",
       "settings",
-      "sparkles",
-      "target",
       "trending-up",
       "trophy",
       "zap"
@@ -3305,8 +3265,8 @@
       "todayText",
       "tradingStatus"
     ],
-    "template_len": 66130,
-    "template_sha": "ff7d75eeb32cefa1"
+    "template_len": 62585,
+    "template_sha": "25e074f169d310d2"
   },
   "StrategyBoard": {
     "classes": [
@@ -3870,8 +3830,8 @@
       "toggleAlertRule",
       "viewIcon"
     ],
-    "template_len": 116185,
-    "template_sha": "8be55670c65b4b61"
+    "template_len": 115877,
+    "template_sha": "4fb04e2260de66c0"
   },
   "TimingRadar": {
     "classes": [

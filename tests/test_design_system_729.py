@@ -168,6 +168,10 @@ def test_workspace_notice_and_header_polish():
     assert "pageNotices.value" in cal and "cal-title-chip" in cal
     # 通知面板承载页面提醒
     assert "qc-bell-page-notices" in header and "pageNotices" in header
-    # 执行看板文本型指标（时长/日期/状态）走 qc-stat-textual，数值字号降档
-    assert "qc-stat-textual" in exec_view and "qc-stat-compact" in exec_view
-    assert ".stat-card.qc-stat-textual .stat-value" in market_css
+    # 执行看板文本型指标（时长/日期/状态）数值字号降档
+    # v7.31 (B2): 手写 .stat-card 迁到 qc-stat-card 契约后，写法由类名 qc-stat-textual
+    # 变为变体 variant="textual"，降档规则随之落在 .qc-stat.is-textual(components.css)，
+    # 语义不变（图标隐藏 + 数值降档 + 单行不换行）。
+    assert 'variant="textual"' in exec_view
+    contract_css = _read(os.path.join(BASE, "frontend", "css", "components.css"))
+    assert ".qc-stat.is-textual .qc-stat__value" in contract_css

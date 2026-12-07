@@ -536,8 +536,10 @@ class BacktestEngine:
                 result.survivorship_coverage = _sc['coverage']
                 if _sc['coverage'] is not None and not _sc['governed']:
                     result.warnings.append(_sc['note'])
-            except Exception:
-                pass
+            except Exception as e:  # noqa: BLE001
+                # 有意忽略: 覆盖率是**披露项**而非计算项, 取数失败时宁可不写也不伪造数字,
+                # 缺失会体现为 survivorship_coverage=None, 前端按「未披露」展示。
+                logger.debug('幸存者覆盖率计算失败, 按未披露处理: %s', e)
             _pos_counts = [len(e.get("positions") or {}) for e in exec_res.equity_curve]
             result.avg_positions_per_day = (
                 sum(_pos_counts) / len(_pos_counts)) if _pos_counts else 0.0

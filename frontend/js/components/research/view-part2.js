@@ -148,7 +148,7 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             </div>
                             <!-- v7.31 (FR-C3): 可信度审计 — DSR 剔除多重检验 / PBO 检验选择偏差 / Bootstrap 区间。
                                  不通过时必须在标题处显著标注，不允许只展示好看的指标。 -->
-                            <div class="card mt-12 qc-audit">
+                            <div class="card mt-14 qc-audit">
                                 <div class="card-title">
                                     <qc-icon name="shield" :size="16" /> 可信度审计
                                     <span class="text-sm-tertiary">DSR 剔除多重检验 · PBO 检验选择偏差 · Bootstrap 置信区间</span>

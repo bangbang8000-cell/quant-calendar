@@ -268,3 +268,47 @@ Stage 0（基线）────────────────────�
 | 业务模板是运行时编译的字符串，`vite build` 不校验 → 标签不配平照样构建成功 | `vite build` 49s 通过但模板可能有错 | 新增 `frontend/scripts/validate_templates_731.js`（按 part1+part2 装配后编译，39 模板 0 错） |
 
 **仍未完成**：B7（设置页重构）、C6（记录详情结构化）。二者需独立批次，不在本轮宣称完成。
+
+---
+
+## 10. 发版过程记录：tag 之后被 CI 打回的三轮（v7.31.0 → 7.31.1 → 7.31.2）
+
+> 本节如实记录"本地绿灯、CI 红灯"的过程与根因。发版不是打 tag 就完事。
+
+### 10.1 第一轮：v7.31.0 — layer1 锁文件漂移
+
+- **现象**：`layer1-lint-contract` 在「校验依赖锁文件未漂移 (FR-3.10.2)」失败，后续 job 全部 skipped；Docker 镜像反而**构建成功**（`build-and-push` 2m11s，ghcr 已有 v7.31.0）。
+- **根因**：`requirements.in` 写的是 `fastapi>=0.100.0`（**无上界**），锁文件是 2026-12-04 的快照；上游 12-07 发布 patch（`fastapi 0.165.1→0.165.2`、`opentelemetry-api 1.45.3→1.46.1`），重解析必然不一致。**非代码缺陷，是门禁与约束写法不匹配**。
+- **处置**：用 CI 同版本 `uv 0.11.7` 重解析，确认仅 3 处差异（含 dev 侧 `filelock 4.3.2→4.3.3`），落盘保持原行尾（`git diff` 仅 3 行）。装新版本本地回归 41 项通过后发 **v7.31.1**。
+- **为什么不移 v7.31.0 tag**：ghcr 已用该 tag 发布镜像，移动 tag 会造成镜像与源码不一致。按语义发 patch 版。
+
+### 10.2 第二轮：v7.31.1 — layer2 16 项结构门禁
+
+本地只跑了 28 个定向文件（301 passed），**没跑 layer2 的结构门禁**，于是这批全在 CI 才暴露：
+
+| # | 门禁 | 真因 | 性质 |
+|---|---|---|---|
+| 1 | `test_frontend_setup_wiring` | 研究页模板引用 `credibilityAudit*`，但 `app-logic.js` 的 `qcState` 未暴露 | **功能缺陷**：该块会静默不渲染（本项目经典坑） |
+| 2 | `test_logic_factory_parity` | 同上，`__workspace` 解构清单缺 3 项 | **功能缺陷** |
+| 3 | `test_design_system_729` | 类名 `qc-stat-textual` 改为 `variant="textual"`，但契约样式没实现 | **视觉回退**：文本型指标字号降档丢失 |
+| 4 | `test_bar_fill_softness` | 内联进度条已换 `qc-task-progress`，文件内不再出现 `--bar-fill` 字样 | 门禁口径过时 |
+| 5 | `test_color_tokens` / `test_tokens_no_hardcode` | `logic-factor.js` 4 处 canvas 兜底色散在调用点 | 口径问题：集中成表 |
+| 6 | `test_frontend_consistency` | 用了不存在的 `mt-12`；`.qc-audit` 只有子类无基类 | 真实样式缺口 |
+| 7 | 同上（键数） | `qcState` 578 → 582（C3 新增 4 项未登记） | 未登记 |
+| 8 | `test_behavior_parity_630` | 组件公开面指纹随契约接入变化 | 有意变更，重建基准 |
+| 9 | `test_module_size_630` / `five_dim_audit` E1 | `backtest.py` 798 行、`factor_ic.py` 707 行超 700 | 未登记待拆分 |
+| 10 | `test_silent_except_630` | `backtest.py` 幸存者覆盖率兜底 `except Exception: pass` | 未写原因 |
+| 11 | `test_v718_ui` | `el-table` 改 `qc-data-table`，`:data` → `:rows`；`el-registry` 未重生成 | 门禁口径过时 + 产物未重建 |
+| 12 | `test_v725_research_style` | 页面头改 `qc-page-shell`（内部渲染 `qc-page-head`），门禁只认字面量 | 门禁口径过时 |
+
+### 10.3 修法原则（本轮实际执行）
+
+- **只改口径过时的门禁**（#4/#11/#12）：先在源码/组件里把语义真正落地（`.qc-task__fill → var(--bar-fill)`、`.qc-stat.is-textual` 真写出来），再让门禁承认新写法，并在断言处写明"为什么这不等于放水"。
+- **不为了绿灯改检查**：#1/#2/#3 是真实缺陷，修代码；#8 是有意变更，重建基准但核对 diff；#9/#10 是登记而非豁免。
+- **消除双源**：`module_size_allowlist.py` 抽成单一来源，`test_module_size_630` 与 `five_dim_audit::check_e1` 共用——此前两处各写一份白名单，正是"测试绿、五维红"的成因。
+
+### 10.4 教训（写进流程）
+
+1. **发版前必须在本地跑 layer2 全量**（`pytest tests/ -m "not e2e and not network"`），定向回归不能替代——结构门禁（指纹/键数/行数/静默异常/注册表）恰恰不在改动面附近。
+2. **打 tag 前把 layer1 四项都本地跑**：锁漂移、ruff、版本纪律、dist-sync（注意 `gate-dist-sync` 内含 `npm ci`，Windows 下会超时，改跑 `git diff --exit-code` 判据）。
+3. `requirements.in` 无上界 → 锁文件门禁会随上游 patch 发版变红，属**周期性**问题，需在发布节奏里预留"刷新锁文件"一步。

@@ -35,6 +35,9 @@
                 });
                 const { backtestStrategies, backtestStrategy, backtestRange, backtestCapital,
                         backtestRunning, backtestResult, backtestError, runBacktest,
+                        // v7.31 (FR-C3): 可信度审计面板 —— 模板引用了这四个，不解构则渲染期取不到值
+                        credibilityAudit, credibilityAuditLoading, credibilityAuditError,
+                        loadCredibilityAudit,
                         backtestDegraded, loadBacktestStrategies,
                         backtestMonths, setBacktestMonths, workbenchTab,
                         // v7.29: 多策略批量回测 + 进度/取消 + 日期自动档
@@ -384,6 +387,8 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                     feedbackText, feedbackSubmitting, submitFeedback,
                     backtestStrategies, backtestStrategy, backtestRange, backtestCapital,
                     backtestRunning, backtestResult, backtestError, runBacktest,
+                    // v7.31 (FR-C3): 可信度审计面板状态 —— 研究页模板经 ...state 消费，缺此项则整块静默不渲染
+                    credibilityAudit, credibilityAuditLoading, credibilityAuditError, loadCredibilityAudit,
                     backtestDegraded, loadBacktestStrategies,
                     backtestMonths, setBacktestMonths,
                     // v7.29: 多策略批量回测 + 进度/取消 + 日期自动档

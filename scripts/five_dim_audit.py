@@ -17,7 +17,6 @@
 """
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
@@ -40,6 +39,13 @@ DIMENSIONS = {
 WEIGHTS = {"A": 0.20, "C": 0.20, "E": 0.20, "L": 0.20, "O": 0.20}
 
 MAX_MODULE_LINES = 700
+
+# v7.31: 与 tests/test_module_size_630.py 共用同一份「待拆分」登记表，避免两处口径漂移
+try:
+    from module_size_allowlist import PENDING_SPLIT as _PENDING_SPLIT
+except ImportError:  # 直接以脚本路径调用时的兜底
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from module_size_allowlist import PENDING_SPLIT as _PENDING_SPLIT
 MAX_DIST_BYTES = 1_500_000
 HEX_RE = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 VAR_RE = re.compile(r"var\(--")
@@ -240,18 +246,29 @@ def check_c2_docs():
 
 
 def check_e1_module_size():
-    """E1: 单模块体积 (超过 700 行的文件)"""
+    """E1: 单模块体积 (超过 700 行且**未登记**待拆分任务的文件)
+
+    v7.31: 已登记待拆分的文件不算 FAIL —— 否则「拆不动就先登记」这条项目纪律
+    在五维里无效，只能靠改测试蒙混。登记表与 test_module_size_630 同源。
+    """
     big = []
+    registered = []
     for path in _iter_files(BACKEND, ".py"):
         try:
             n = sum(1 for _ in path.open(encoding="utf-8", errors="ignore"))
         except OSError:
             continue
         if n > MAX_MODULE_LINES:
-            big.append(f"{path.relative_to(ROOT)}({n})")
+            rel = str(path.relative_to(ROOT)).replace("\\", "/")
+            if rel in _PENDING_SPLIT:
+                registered.append(f"{rel}({n} → {_PENDING_SPLIT[rel]})")
+            else:
+                big.append(f"{rel}({n})")
     status = "pass" if not big else "fail"
-    return _result("E1", "模块体积", status,
-                   "无超限模块" if not big else "; ".join(big[:5]), len(big))
+    detail = "无未登记超限模块" if not big else "; ".join(big[:5])
+    if registered:
+        detail += " | 已登记待拆分: " + "; ".join(registered[:5])
+    return _result("E1", "模块体积", status, detail, len(big))
 
 
 def check_e2_indexes():
