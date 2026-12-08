@@ -498,7 +498,7 @@ def timing_efficacy(payload: Dict[str, Any], user: Dict = Depends(get_non_guest_
     - 结果带进程内缓存（TTL 6h，键含 as_of），同一交易日重复打开是秒开
     """
     from timing.efficacy import compute_symbols
-    from timing.registry import TIMING_REGISTRY, get_timing
+    from timing.registry import TIMING_REGISTRY
 
     symbols, from_watchlist, rows_meta, requested = _efficacy_symbols(payload, user)
     months = max(1, min(int(payload.get("months") or 12), 36))

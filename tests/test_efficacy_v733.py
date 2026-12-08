@@ -224,5 +224,8 @@ def test_tc_8_3_radar_declares_gate_thresholds_in_ui():
 
 
 def test_tc_8_4_eff_badge_style_exists():
+    """类名走语义前缀：design_system 门禁对 `.qc7xx-*` 版本前缀类有数量预算，
+    新增带版本的类会直接把 test_design_system_729 打红。"""
     css = _read('frontend/css/components.css')
-    assert '.qc711-eff-badge' in css
+    assert '.qc-timing-eff-badge' in css
+    assert '.qc711-eff-badge' not in css

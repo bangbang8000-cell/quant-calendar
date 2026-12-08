@@ -458,6 +458,9 @@ def run_sweep_impl(sid: str, body: dict, portal_resolver=None) -> dict:
         start = body.get('start_date') or _dstart
         end = body.get('end_date') or _dend
     metric = body.get('metric') or 'annual_return'
+    # v7.33 修 F821：这里此前漏了 params（回测路径有、扫描路径没有），
+    # 属于只在 ruff 静态检查下暴露的 NameError —— 扫描接口一调就 500。
+    params = st.validate_params(body.get('params') or {})
     universe = resolve_universe(st, params, body)
     portal, is_real = _portal_fn(universe=universe)
     try:
