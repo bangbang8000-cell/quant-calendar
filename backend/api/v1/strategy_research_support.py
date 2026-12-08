@@ -397,8 +397,14 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
         holdings = st.generate_signals(ctx)
         _gate = sample_gate(holdings, start, end)
         if _gate.get("blocking"):
-            # 只有"有持仓但完全落在请求区间之外"才阻断：那是真正的区间错位
-            raise _http_422(_gate["blocking"])
+            # 只有"有持仓但完全落在请求区间之外"才阻断 —— 且**仅限真实行情**。
+            # 降级模拟数据只有最近约 120 天，任何回看区间的请求都会"错位"；
+            # 那不是用户选错区间，是环境没数据，判 422 会把两者混成一类
+            # （CI 的 test_strategy_portfolio 请求 2026-01，模拟数据自 20260810 起）。
+            if is_real:
+                raise _http_422(_gate["blocking"])
+            logger.info('[backtest] %s 区间错位但数据为降级模拟，不阻断: %s',
+                        sid, _gate["blocking"])
         if _gate.get("empty"):
             logger.info('[backtest] %s 在 %s~%s 无持仓: %s', sid, start, end,
                         _gate.get("message"))
