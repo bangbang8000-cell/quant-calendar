@@ -58,7 +58,9 @@ def _key(symbol: str, sid: str, months: int, params: Optional[dict],
          as_of: str, profile: str) -> str:
     raw = json.dumps([symbol, sid, months, params or {}, as_of, profile],
                      sort_keys=True, ensure_ascii=False)
-    return hashlib.md5(raw.encode('utf-8')).hexdigest()
+    # usedforsecurity=False：这里只是给缓存做键，不承担任何安全职责。
+    # 不写这一句 bandit B324 会判 High，CI security:sast 直接红。
+    return hashlib.md5(raw.encode('utf-8'), usedforsecurity=False).hexdigest()
 
 
 def clear_cache() -> None:
