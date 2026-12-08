@@ -234,7 +234,10 @@ def test_submit_many_tasks_nonblocking(jobs):
 
 def test_all_tasks_complete(jobs):
     ids = [jobs.create_task("test-echo", {"i": i}) for i in range(8)]
-    deadline = time.time() + 10
+    # v7.31.3: deadline 10s → 30s。本用例断言的是「8 个任务全部 success」，
+    # 不是「10 秒内完成」；10s 在共享 runner 被其它 job 抢占 CPU 时会假红
+    # （实测 GitLab pipeline 337 挂在这里，而本地连跑 3 次均过、单次耗时 12~19s）。
+    deadline = time.time() + 30
     while time.time() < deadline:
         done = [j for i in ids if (j := jobs.get_task(i)) and j["status"] in ("success", "failed")]
         if len(done) == len(ids):
