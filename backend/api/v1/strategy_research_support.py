@@ -281,34 +281,43 @@ def sample_gate(holdings, start: str, end: str, tolerance_days: int = 15) -> dic
     历史缺陷：用户选 18 个月，策略内部窗口只有 39 天，界面照跑照显示，只有一句
     "结论不可信"横幅常亮 —— 门禁形同虚设。
 
-    判据分两半，故意不对称：
+    判据三条（v7.33 修订过一条，见下）：
 
-    - **起点不足 → 阻断**（422）：区间盖不住，收益与基准不可比，跑出来也是误导；
-    - **终点不足 → 只披露**（``end_short_days``）：行情源天然滞后 T+1~两周，
-      为此拒绝每一次回测只会制造"假红灯"。滞后天数写进结果，让用户自己判断。
+    - **区间内无任何持仓 → 阻断**（422）：确实跑不出东西，跑出来也是误导；
+    - **起点晚于请求起点但在区间内 → 只披露**（``start_lag_days``）；
+    - **终点不足 → 只披露**（``end_short_days``）：行情源天然滞后 T+1~两周。
 
-    Returns: ``{"blocking": str|None, "end_short_days": int, "actual": [s, e]}``
+    v7.33 修订：原判据是"起点比请求晚 15 天以上就 422"。实测在 CI 的短数据
+    环境里，请求 1 个月区间时**策略 60 日预热本身**就会让实际起点晚 20 天 →
+    每一次短区间回测都被拒（``test_strategy_portfolio`` 那条 422 就是这么来的）。
+    预热不是"数据不足"，是策略属性；因此改成"整段区间都没有持仓才阻断"，
+    其余一律返回并披露滞后天数 —— 宁可把不确定性写在结果里，也不假装能判定。
+
+    Returns: ``{"blocking": str|None, "start_lag_days": int,
+                "end_short_days": int, "actual": [s, e]}``
     """
     if holdings is None or getattr(holdings, "empty", True):
         return {"blocking": "策略在请求区间内无持仓：选股池为空或取数窗口不足"
                             "（请检查股票池/数据可用性）",
-                "end_short_days": 0, "actual": []}
+                "start_lag_days": 0, "end_short_days": 0, "actual": []}
     dates = sorted(_norm_ymd(d) for d in holdings.index)
     actual_start, actual_end = dates[0], dates[-1]
     from datetime import datetime, timedelta
-    out = {"blocking": None, "end_short_days": 0, "actual": [actual_start, actual_end]}
+    out = {"blocking": None, "start_lag_days": 0, "end_short_days": 0,
+           "actual": [actual_start, actual_end]}
     try:
-        tol = timedelta(days=int(tolerance_days))
         act_s = datetime.strptime(actual_start, "%Y%m%d")
         act_e = datetime.strptime(actual_end, "%Y%m%d")
-        req_s = datetime.strptime(_norm_ymd(start), "%Y%m%d") + tol
+        req_s = datetime.strptime(_norm_ymd(start), "%Y%m%d")
         req_e = datetime.strptime(_norm_ymd(end), "%Y%m%d")
     except ValueError:
         return out
-    if act_s > req_s:
-        out["blocking"] = (f"回测窗口无法覆盖请求起点：请求 {start} 起，"
-                           f"实际仅从 {actual_start} 开始。"
-                           "该策略取数窗口受数据可用性限制，请缩短区间或更换策略")
+    if act_s > req_e:
+        out["blocking"] = (f"回测区间内没有任何持仓：请求 {start}~{end}，"
+                           f"实际持仓区间 {actual_start}~{actual_end}。"
+                           "请检查股票池/数据可用性，或把区间对齐到有数据的日期")
+    elif act_s > req_s:
+        out["start_lag_days"] = int((act_s - req_s).days)
     if act_e < req_e:
         out["end_short_days"] = int((req_e - act_e).days)
     return out
@@ -420,6 +429,13 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
                  'sharpe_ratio': _r.get('sharpe_ratio'),
                  'win_rate': _r.get('win_rate')},
                 {'result': result})
+        if isinstance(result, dict) and _gate.get("start_lag_days"):
+            # v7.33: 预热导致的起点滞后不阻断，但必须让用户看见
+            result.setdefault('warnings', [])
+            result['warnings'].append(
+                f'策略预热导致起点滞后 {_gate["start_lag_days"]} 天：请求 {start} 起，'
+                f'实际持仓自 {_gate["actual"][0]} 开始')
+            result['start_lag_days'] = _gate['start_lag_days']
         if isinstance(result, dict) and _gate.get("end_short_days"):
             result.setdefault('warnings', [])
             result['warnings'].append(

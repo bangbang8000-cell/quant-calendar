@@ -140,9 +140,15 @@ def test_overlay_injected_into_single_backtest_engine():
     returns = pd.DataFrame({"600000.SH": [0.01, -0.01, 0.02, -0.02, 0.01]}, index=dates)
     base = backtest_holdings(holdings, returns)
 
-    points = [{"date": "2025-01-06", "exposure": 0.0}]
+    # v7.33: 仓位改为「保持到下一个动作」后，只给一个 sell 会让整段变成空仓，
+    # 而引擎对全零权重行的处理是跳过 → 攒不到 2 天收益会判"数据不足"。
+    # 这里补一个买回点，既验证注入生效，也不制造"全程空仓"这一特例
+    # （该特例由 timing/api_bridge 的短路处理，见 tests/test_strategy_v733.py）。
+    points = [{"date": "2025-01-06", "exposure": 0.0},
+              {"date": "2025-01-08", "exposure": 1.0}]
     series = build_exposure_series(points, dates)
     assert series.iloc[0] == 1.0 and series.iloc[1] == 0.0  # 信号次日生效
+    assert series.iloc[3] == 1.0                            # 买回点同样次日生效
     overlaid = backtest_holdings(holdings, returns, timing_exposure=series.to_dict())
 
     assert base["success"] and overlaid["success"]

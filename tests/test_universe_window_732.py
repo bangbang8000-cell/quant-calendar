@@ -154,11 +154,27 @@ def test_tc_6_3_index_source_refused_honestly(client, monkeypatch):
 # ─── TC-732-6-4 样本门槛 ────────────────────────────────
 
 
-def test_tc_6_4_gate_blocks_short_start():
+def test_tc_6_4_gate_blocks_when_no_holding_in_range():
+    """v7.33 修订：只有「整段区间都没有持仓」才阻断。
+
+    原判据是「起点比请求晚 15 天以上就 422」。实测在 CI 的短数据环境下，请求
+    1 个月区间时策略 60 日预热本身就让起点晚 20 天 → 短区间回测永远被拒
+    （test_strategy_portfolio 那条 422 就是这么红的）。预热是策略属性，
+    不是数据不足，因此改为只拦「区间内根本没有持仓」。
+    """
+    from api.v1.strategy_research_support import sample_gate
+    h = pd.DataFrame(1.0, index=["20260105", "20260205", "20260305"], columns=["600519.SH"])
+    gate = sample_gate(h, "20250101", "20251231")      # 请求区间整体早于任何持仓
+    assert gate["blocking"], "区间内无持仓必须阻断"
+
+
+def test_tc_6_4_gate_discloses_start_lag_when_partially_covered():
+    """起点晚但在区间内 → 不阻断，披露滞后天数（预热不是数据不足）"""
     from api.v1.strategy_research_support import sample_gate
     h = pd.DataFrame(1.0, index=["20260105", "20260205", "20260305"], columns=["600519.SH"])
     gate = sample_gate(h, "20250101", "20260305")
-    assert gate["blocking"], "起点盖不住必须阻断"
+    assert gate["blocking"] is None
+    assert gate["start_lag_days"] > 0
 
 
 def test_tc_6_4_gate_discloses_end_lag_only():
