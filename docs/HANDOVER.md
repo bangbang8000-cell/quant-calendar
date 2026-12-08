@@ -68,7 +68,9 @@
 | **v6.3.2** | **效率与可靠性** | 日志口径统一 (三路径结构化字段) / 备份校验接入调度 / 健康与新鲜度联动告警 (面板可见) / 日志轮转复核 / 热点 P95 扩展 + 慢查询索引复核 / 体积守门 | v6.3.2 |
 | **v6.3.3** | **智能化收敛与收尾** | AI 降级口径统一 (结构化失败回退纯文本并标注 + 无数据说明缺什么 + 晨晚报口径一致) / AI 观测 (调用次数/耗时/失败率进用量统计 + 比例偏高面板提示) / 文档交接 / 双端回归与发布演练 | v6.3.3 |
 
-当前 master: **v6.3.3** (APP_VERSION **6.3.3**; 6.3.X 三批次全部完成; 见 docs/PRD-6.3.X.md + docs/DEV&TEST-PLAN-6.3.X.md)
+当前 master: **v7.33.0** (APP_VERSION **7.33.0**; 8 择时策略改进与雷达效能联动; 见 docs/PRD-7.33.0-策略迭代与雷达效能联动.md + docs/EVAL-7.33-8择时策略改进评估.md)
+> 前序 v7.32.0 (APP_VERSION 7.32.0; 回测四口径收敛·T+1/涨跌停约束·模块拆分) 见 docs/PRD-7.32.0-*.md
+> 前序 v6.3.3 (APP_VERSION 6.3.3; 智能化收敛) 见 docs/PRD-6.3.X.md
 > 前序 v6.1.0 (APP_VERSION 6.1.0; 治理基座) 见 docs/PRD-6.1.X.md
 > 前序 v5.20 (APP_VERSION 5.10.0; 评估历史/问股历史双栏) 见 docs/PRD-v5.20.md
 > 前序 v5.19 (APP_VERSION 5.9.0; 详情双栏全站统一) 见 docs/PRD-v5.19.md
@@ -76,32 +78,47 @@
 
 ## 3. 环境拓扑与同步
 
-> **本机是开发平台，不是生产运行机**（既有决策）：不做开机自启、不做系统服务化，启动用 `systemd-run` 临时单元或前台进程，WSL 重启后需手动拉起。
+> **部署机已迁出本机**: 现有两台独立 Ubuntu 主机（**非 ubuntu-tce**），生产与开发分别由 systemd `--user` 单元托管，开机自启已启用。本机（Windows 开发机）只做代码与验证。
 
-| 环境 | 路径 | 说明 |
+| 环境 | 主机 / 路径 | 说明 |
 |---|---|---|
-| dev | `/home/evergreen/quant-calendar/quant-calendar-dev` | git 操作点 (:8001, `DEBUG=True`) |
-| ops | `/home/evergreen/quant-calendar/quant-calendar-ops` | 生产配置 (:8000, `DEBUG=False`)，与 dev 同 commit 链 |
-| 测试 venv | `/home/evergreen/quant-calendar/quant-calendar-ops/.venv` | **dev 目录无可用 venv**，pytest/脚本一律用这个（Python 3.11.16） |
-| GitHub | origin: `bangbang8000-cell/quant-calendar` | master 为当前开发线（HEAD 已到 v7.11.0） |
-| 群辉 | synology: `ssh://evergreenzhou@ds1522plus/volume1/homes/evergreenzhou/git/repos/quant-calendar.git` | 用 Tailscale 别名；原 192.168.1.2 已不通 |
+| ops（生产） | `evergreen@100.77.41.66` · `/home/evergreen/dsh-workspace/quant-calendar-ops` | `quant-calendar-ops.service` (:8000, `DEBUG=False`)，**覆盖式解包部署** |
+| dev（开发） | 同上主机 · `/home/evergreen/dsh-workspace/quant-calendar-dev` | `quant-calendar-dev.service` (:8001, `DEBUG=True`)，**git 检出式部署** |
+| 依赖包 | `/home/evergreen/dsh-workspace/qc_ws_pkgs` | 两台实例共用；**无 venv**，靠 `PYTHONPATH` 注入 |
+| 备份存档 | `/home/evergreen/dsh-workspace/quant-calendar-archive/pre-<TS>[-<comp>]` | 每次升级前自动打，含 `.git` 与 `data` 以外全量 |
+| GitHub | origin: `bangbang8000-cell/quant-calendar` | master 为当前开发线（HEAD 已到 v7.33.0） |
+| GitLab | gitlab: `http://10.202.54.53/evergreen/quant-calendar` | 流水线主门禁；`deploy:manual` 需 runner 配 `QC_DEPLOY_DIR` |
+| 群辉 | synology: `ssh://evergreenzhou@ds1522plus/volume1/...` | 用 Tailscale 别名；原 192.168.1.2 已不通 |
 
-同步链（本地两份副本，不经过远端）：
+### 3.1 部署清单（DEPLOY_MANIFEST.json）— v7.33.0 起强制
+
+**问题背景**：ops 是覆盖式解包，部署目录的 `.git HEAD` **不随部署移动**。v7.33.0 上线后实测 `git log -1` 停在 `d6323b2b`(7.31.5)，而 `/api/health` 报 7.33.0 —— 单看 git 会误判线上是旧版。
+
+**机制**：每次升级在部署目录根写 `DEPLOY_MANIFEST.json`（version / git_commit / git_tag / deployed_at / package_sha256 / backup_dir），**线上版本以清单为准，不以 git HEAD 为准**。
 
 ```bash
-# 1) dev 提交
-cd /home/evergreen/quant-calendar/quant-calendar-dev && git add -A && git commit -m "..."
+# 服务器端执行（脚本已入库，勿再用 ~/qc_deploy.sh 手改版）
+bash ~/server_upgrade.sh /tmp/qc-update.tar.gz 7.33.0 ops   # 仓库内 scripts/deploy/server_upgrade.sh
+bash ~/server_upgrade.sh /tmp/qc-update.tar.gz 7.33.0 dev
 
-# 2) ops 对齐（用本地路径 fetch，不走网络）
-cd /home/evergreen/quant-calendar/quant-calendar-ops \
-  && git fetch ../quant-calendar-dev master -q && git reset --hard FETCH_HEAD -q
-git status --short   # 必须为空
-
-# 3) 推远端（需要凭证，可选）
-cd /home/evergreen/quant-calendar/quant-calendar-dev && git push origin master
+# 查线上到底是什么
+cat ~/dsh-workspace/quant-calendar-ops/DEPLOY_MANIFEST.json
+curl -s http://127.0.0.1:8000/api/health
 ```
 
-> 历史上 ops 曾用 `git fetch origin && git reset --hard origin/master`，现改为**从本地 dev 目录 fetch**，避免依赖网络与远端是否已推送。
+### 3.2 双端同步链
+
+```bash
+# 单点事实源：Windows 开发机 → GitLab/GitHub → 服务器
+git push gitlab master && git push gitlab v7.33.0   # GitLab 部分 commit 不建流水线，用 tag 触发
+git push origin master && git push origin v7.33.0   # GitHub Actions: CI + Docker Build
+
+# 制品上传（Git Bash 需 MSYS_NO_PATHCONV=1；sftp subsystem 未启用，走管道）
+tar -czf /tmp/qc-update.tar.gz -C quant-calendar-dev --exclude=.git --exclude=.venv --exclude=data .
+MSYS_NO_PATHCONV=1 ssh evergreen@100.77.41.66 'cat > /tmp/qc-update.tar.gz' < /tmp/qc-update.tar.gz
+```
+
+> 历史遗留：`~/qc_deploy.sh` 为 v7.33.0 上线时的手工版，**未写清单、无 dev 目标**，已被 `scripts/deploy/server_upgrade.sh` 取代（保留在服务器仅作应急）。
 
 ## 4. 文档索引 (docs/ 当前 15 份 + archive)
 
@@ -229,7 +246,8 @@ cd /home/evergreen/quant-calendar/quant-calendar-dev && git push origin master
 2. vite build + 全量回归 + 门禁(令牌/间距/一致性/无内联样式)
 3. commit + tag vX.Y.Z + `git push origin master` + `git push origin vX.Y.Z` + `git push synology master --tags`
 4. (可选) `gh release create vX.Y.Z`(用户授权后)
-5. ops 双副本 ff-only 同步 + 重启 + 双端 curl /api/health 冒烟
+5. 服务器升级：`bash server_upgrade.sh <制品> <版本> ops` → 脚本自动备份/解包/重启/校验/写 `DEPLOY_MANIFEST.json`，版本不符自动回滚
+6. 冒烟：`curl -s http://127.0.0.1:8000/api/health`（version 与 tag 一致）+ `cat DEPLOY_MANIFEST.json`（commit 与 tag 一致）
 
 ### 5.3 已知事项
 - **沙箱**: ~/.local 只读 → 依赖 qc_ws_pkgs + UV_CACHE_DIR 重定向; urllib 502, 验证用 curl

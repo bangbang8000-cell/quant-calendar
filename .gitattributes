@@ -4,3 +4,10 @@ frontend/index.html -text
 frontend/public/manifest.json -text
 frontend/dist/index.html -text
 frontend/dist/manifest.json -text
+
+# shell 脚本必须在 Linux 上可执行：core.autocrlf=true 会把 .sh 检出成 CRLF，
+# 部署到服务器后报 `$'\r': command not found` / `bad interpreter`。
+# 强制 LF 入库与检出（v7.33.0 补：scripts/build.sh 检出即为 CRLF）。
+*.sh text eol=lf
+*.bash text eol=lf
+docker-entrypoint.sh text eol=lf

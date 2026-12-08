@@ -33,4 +33,23 @@ if ! curl -fsS --max-time 10 "$HEALTH_URL" >/dev/null; then
   exit 1
 fi
 
-echo "[deploy] 完成: $PKG"
+# v7.33.0: 写部署清单。制品为覆盖式解包，目录 .git HEAD 不随部署移动，
+# 不落清单就无法回答「线上跑的是哪个 commit」。
+PKG_SHA=$(sha256sum "$PKG" | cut -d' ' -f1)
+cat > "$DEST/DEPLOY_MANIFEST.json" <<JSON
+{
+  "app": "quant-calendar",
+  "component": "ci-manual",
+  "version": "${CI_COMMIT_TAG:-${CI_COMMIT_SHORT_SHA:-unknown}}",
+  "git_commit": "${CI_COMMIT_SHA:-unknown}",
+  "git_ref": "${CI_COMMIT_REF_NAME:-unknown}",
+  "pipeline_id": "${CI_PIPELINE_ID:-unknown}",
+  "deployed_at": "$(date +%Y-%m-%dT%H:%M:%S%:z)",
+  "deployed_by": "gitlab-ci:${GITLAB_USER_LOGIN:-runner}",
+  "package_sha256": "$PKG_SHA",
+  "backup_dir": "$BACKUP",
+  "note": "覆盖式解包部署：本目录 .git HEAD 不代表线上代码，线上版本以本清单为准"
+}
+JSON
+
+echo "[deploy] 完成: $PKG（清单 $DEST/DEPLOY_MANIFEST.json）"
