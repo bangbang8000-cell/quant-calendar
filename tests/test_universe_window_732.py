@@ -186,10 +186,18 @@ def test_tc_6_4_gate_discloses_end_lag_only():
     assert gate["end_short_days"] == 28
 
 
-def test_tc_6_4_gate_empty_holdings():
+def test_tc_6_4_gate_empty_holdings_not_blocking():
+    """空持仓只标记不阻断（v7.33 再修订）。
+
+    判成 422 会把「环境没数据」和「用户参数错」混成一类：CI 不造测试数据，
+    那样每一次回测都会红（GitHub CI 的 test_strategy_portfolio 即由此而来）。
+    空持仓由引擎返回 success=false + "持仓矩阵为空"，前端照样看得见。
+    """
     from api.v1.strategy_research_support import sample_gate
     gate = sample_gate(pd.DataFrame(), "20250101", "20260305")
-    assert gate["blocking"]
+    assert gate["blocking"] is None
+    assert gate.get("empty") is True
+    assert "无持仓" in (gate.get("message") or "")
 
 
 def test_tc_6_4_gate_tolerates_weekend_boundary():

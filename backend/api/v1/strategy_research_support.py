@@ -297,8 +297,13 @@ def sample_gate(holdings, start: str, end: str, tolerance_days: int = 15) -> dic
                 "end_short_days": int, "actual": [s, e]}``
     """
     if holdings is None or getattr(holdings, "empty", True):
-        return {"blocking": "策略在请求区间内无持仓：选股池为空或取数窗口不足"
-                            "（请检查股票池/数据可用性）",
+        # v7.33 再修订：**空持仓不是参数错误**。它是"这段没有信号/池为空/环境无数据"
+        # 的正常结果，历史上（v7.31.5）本就返回 200 + message。判成 422 会让
+        # CI（不造测试数据）和演示环境里每一次回测都变红，也会把"环境没数据"
+        # 和"用户参数错"混成一类。这里只做标记，由引擎返回 success=false + message。
+        return {"blocking": None, "empty": True,
+                "message": "策略在请求区间内无持仓：选股池为空或取数窗口不足"
+                           "（请检查股票池/数据可用性）",
                 "start_lag_days": 0, "end_short_days": 0, "actual": []}
     dates = sorted(_norm_ymd(d) for d in holdings.index)
     actual_start, actual_end = dates[0], dates[-1]
@@ -392,7 +397,11 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
         holdings = st.generate_signals(ctx)
         _gate = sample_gate(holdings, start, end)
         if _gate.get("blocking"):
+            # 只有"有持仓但完全落在请求区间之外"才阻断：那是真正的区间错位
             raise _http_422(_gate["blocking"])
+        if _gate.get("empty"):
+            logger.info('[backtest] %s 在 %s~%s 无持仓: %s', sid, start, end,
+                        _gate.get("message"))
         returns = prices = None
         if is_real:
             try:
