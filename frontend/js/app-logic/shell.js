@@ -271,13 +271,24 @@
                 // 若在 currentUser 声明前注册会触发 TDZ ReferenceError (Cannot access 'currentUser' before initialization)
                 watch(menus, function () { ensureVisiblePage(); });
                 // v3.17.9 (FR-3.17.9): 会话先行恢复 — 主界面首帧即渲染（无需等 onMounted 再恢复登录态）
+                // v7.31.3: 但**先判令牌是否已过期** —— 过期还进主界面会先闪一下、再被首个 401
+                // 踢出并 reload，体验更差。无 expires_at 记录（老会话/存储不可用）时交服务端兜底。
                 (function() {
                     if (typeof localStorage === 'undefined') return;
                     const savedUser = localStorage.getItem('quant_user');
                     const savedToken = localStorage.getItem('quant_token');
-                    if (savedUser && savedToken) {
-                        try { currentUser.value = JSON.parse(savedUser); } catch (e) { /* 解析失败按未登录 */ }
+                    if (!savedUser || !savedToken) return;
+                    const expRaw = localStorage.getItem('quant_token_expires_at');
+                    const coreMod = (typeof window !== 'undefined' && window.__quantModules)
+                        ? window.__quantModules.core : null;
+                    if (expRaw && coreMod && typeof coreMod.isSessionExpired === 'function'
+                        && coreMod.isSessionExpired(expRaw)) {
+                        localStorage.removeItem('quant_user');
+                        localStorage.removeItem('quant_token');
+                        localStorage.removeItem('quant_token_expires_at');
+                        return;
                     }
+                    try { currentUser.value = JSON.parse(savedUser); } catch (e) { /* 解析失败按未登录 */ }
                 })();
 return {
         configChanged, locale, t, changeLanguage, sanitizeHtml, keyClick,

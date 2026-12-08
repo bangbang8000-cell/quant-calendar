@@ -2,8 +2,12 @@
 # 仅声明顶层直接依赖；传递依赖由 uv 解析并锁定到 requirements.lock。
 # 修改依赖后重新生成: uv pip compile --universal requirements.in -o requirements.lock
 
-fastapi>=0.100.0
-uvicorn>=0.23.2
+# v7.31.3: fastapi / uvicorn 加**上界**。原因: 二者发版频繁, 无上界时
+# `gate-lock-drift` 会在上游发版当天就变红(7.31.0 撞 fastapi patch、7.31.3 撞 uvicorn minor),
+# 与代码无关却阻塞发版。上界只挡"自动跳到未验证版本", 不阻碍主动升级 ——
+# 升级时改上界 + 重生成锁文件 + 跑回归即可。
+fastapi>=0.100.0,<0.166
+uvicorn>=0.23.2,<0.57
 pandas>=2.0.0
 numpy>=1.24.0
 requests>=2.28.0

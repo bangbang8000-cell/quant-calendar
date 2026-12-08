@@ -85,6 +85,7 @@
     'login.username': '用户名',
     'login.password': '密码',
     'login.submit': '登 录',
+    'login.remember': '7 天免登录',
     'login.guest': '访客登录',
     'login.footer': '量化选股 · 智能决策 · 让数据说话',
     // 通用

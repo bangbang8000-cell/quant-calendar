@@ -725,6 +725,22 @@
   opacity: 0.65;
 }
 .qc-stock-name > :not(.qc-stock-name-text) { flex: 0 0 auto; }
+/* v7.31.3: 进出池状态徽标与「N 策略」纵向两行（左小列）。
+   动因: 徽标原先挤在名称行, 92px 信息列装不下「4 字名称 56 + gap 4 + 徽标 44 = 104」,
+   名称必然被 text-overflow 截断。移出后名称独占信息列整宽。
+   小列宽仍是 --qc-stock-badge-w, 不占策略网格空间; 行高(--qc-row-h)不变,
+   两行合计约 40px 远小于 72px 内容区, 虚拟滚动 rowH 不受影响。 */
+.qc-stock-tags-badges {
+  flex: 0 0 var(--qc-stock-badge-w);
+  width: var(--qc-stock-badge-w);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
+}
+.qc-stock-tags-badges > * { width: 100%; text-align: center; min-width: 0; }
 /* v7.18 (FR-1101): tags 2行×2列 固定网格 (148px) — 「N 策略」徽章占首格, tag 顺延, 超出 +N */
 /* v7.22 (用户定版 20261125): 「N 策略」计数徽章前置定宽 44px, 策略网格 2行×2列 列优先
    — 1-2 个策略竖排靠左, 右列留空占位; 策略名居中, 纵向 row-gap 6px + tag 上下 padding 2px。
@@ -738,8 +754,9 @@
   min-width: 0;
 }
 .qc-stock-tags .qc-stock-tag.is-count {
-  flex: 0 0 var(--qc-stock-badge-w);
-  width: var(--qc-stock-badge-w);
+  /* v7.31.3: 计数徽章移入纵向小列 —— flex-basis 在 column 方向会作用到高度, 故改 auto + 宽度 100% */
+  flex: 0 0 auto;
+  width: 100%;
   padding: 2px 2px;
   text-align: center;
   /* v7.22 (FR-1): 计数徽章与策略 tag 同阶（12px），消除徽章比 tag 更小的倒挂观感 */
@@ -902,11 +919,15 @@
 .qc-stock-status.is-new { background: var(--state-success-soft-bg); color: var(--state-success-soft-text); }
 .qc-stock-status.is-out { background: var(--qc-muted); color: var(--qc-muted-foreground); }
 /* v7.30.2: 名称行内徽标 — 不压缩名称省略号, 2xs/紧凑内边距保证信息列可容纳 */
-.qc-stock-name .qc-stock-status {
+/* v7.31.3: 徽标已移出名称行, 规则随迁至纵向小列（保持 2xs + 紧凑内边距 + 单行不换行） */
+.qc-stock-tags-badges .qc-stock-status {
   flex: 0 0 auto;
   font-size: var(--qc-font-size-2xs);
   line-height: 1.3;
   padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* v7.30.2: 日历 AI 入池信号 — 页脚内容图标, 完整文案走 tooltip */
 .cal-ai-signal {

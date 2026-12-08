@@ -942,6 +942,15 @@
         .login-btn {
             width: 100%;
         }
+        /* v7.31.3: 「7 天免登录」勾选 —— 与主 CTA 拉开层级，不与输入框抢注意力 */
+        .login-remember {
+            font-size: var(--qc-font-size-sm);
+            color: var(--text-secondary);
+        }
+        .login-remember .el-checkbox__label {
+            font-size: var(--qc-font-size-sm);
+            color: var(--text-secondary);
+        }
         .login-guest-btn {
             margin-top: 8px;
         }

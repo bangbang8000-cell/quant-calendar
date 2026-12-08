@@ -24,7 +24,10 @@ class Settings(BaseSettings):
     # JWT 认证配置
     SECRET_KEY: str = ""  # v1.8: 留空 → 自动生成，或从 .env 读取
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24小时
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24小时（默认，未勾选「7 天免登录」）
+    # v7.31.3: 勾选「7 天免登录」时签发的有效期。不存明文口令，只延长令牌；
+    # 令牌可服务端吊销（登出/改密/黑名单），比把密码写进浏览器安全。
+    REMEMBER_TOKEN_EXPIRE_MINUTES: int = 10080  # 7天
 
     # Tushare API 配置
     # Tushare 数据源配置

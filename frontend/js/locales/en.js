@@ -83,6 +83,7 @@
     'login.username': 'Username',
     'login.password': 'Password',
     'login.submit': 'Log In',
+    'login.remember': 'Stay signed in for 7 days',
     'login.guest': 'Guest Login',
     'login.footer': 'Quant stock picking · Smart decisions · Let data speak',
     // 通用

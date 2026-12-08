@@ -110,6 +110,11 @@
                         </el-input>
                     </el-form-item>
                     <el-form-item>
+                        <!-- v7.31.3: 7 天免登录 —— 只延长令牌有效期，不保存口令；
+                             自动填充交给浏览器密码管理器（输入框已带 autocomplete）。 -->
+                        <el-checkbox v-model="loginForm.remember" class="login-remember">{{ t('login.remember') }}</el-checkbox>
+                    </el-form-item>
+                    <el-form-item>
                         <el-button type="primary" size="large" class="login-btn" @click="handleLogin" :loading="logining">
                             {{ t('login.submit') }}
                         </el-button>

@@ -23,7 +23,16 @@
       const LOGIN_USERNAME_KEY = 'qc_login_username';
       let _savedLoginUser = '';
       try { _savedLoginUser = localStorage.getItem(LOGIN_USERNAME_KEY) || ''; } catch (e) { _savedLoginUser = ''; }
-      const loginForm = ref({ username: _savedLoginUser, password: '' });
+      // v7.31.3: remember = 7 天免登录（默认勾选，本地/内网工具减少每日摩擦）。
+      // 只延长令牌有效期，**不保存口令** —— 自动填充交给浏览器密码管理器（autocomplete）。
+      const LOGIN_REMEMBER_KEY = 'qc_login_remember';
+      let _savedRemember = true;
+      try {
+        const raw = localStorage.getItem(LOGIN_REMEMBER_KEY);
+        if (raw !== null) _savedRemember = raw === '1';
+      } catch (e) { /* 存储不可用则用默认 */ }
+      const loginForm = ref({ username: _savedLoginUser, password: '', remember: _savedRemember });
+      const TOKEN_EXPIRES_KEY = 'quant_token_expires_at';
       const logining = ref(false);
       const guestLogining = ref(false);  // v1.8.0: 访客登录
 
@@ -119,6 +128,14 @@
             currentUser.value = data.user;
             localStorage.setItem('quant_user', JSON.stringify(data.user));
             localStorage.setItem('quant_token', data.data.access_token);
+            // v7.31.3: 记下令牌到期时刻与「7 天免登录」偏好 —— 启动时先本地判过期，
+            // 避免过期后先进主界面、被 401 踢出再 reload 的闪烁。
+            try {
+              if (data.data.expires_at) {
+                localStorage.setItem(TOKEN_EXPIRES_KEY, String(data.data.expires_at));
+              }
+              localStorage.setItem(LOGIN_REMEMBER_KEY, loginForm.value.remember ? '1' : '0');
+            } catch (e) { /* 存储不可用则仅会话生效 */ }
             // 6.6 (T-6.6.5): 登录成功后立即广播 —— 实时行情据此连接（此前整页不刷新则永不连接）
             _notifyAuthChanged(true, data.user && data.user.username);
             // V6.11 (R2-11): 用户记录的 theme 是旧主题名 (如 gold) —— 必须走 applyLegacyTheme,
@@ -174,6 +191,12 @@
             currentUser.value = data.user;
             localStorage.setItem('quant_user', JSON.stringify(data.user));
             localStorage.setItem('quant_token', data.data.access_token);
+            // v7.31.3: 访客不享「7 天免登录」（保持 24h），但仍记到期时刻供启动判过期
+            try {
+              if (data.data.expires_at) {
+                localStorage.setItem(TOKEN_EXPIRES_KEY, String(data.data.expires_at));
+              }
+            } catch (e) { /* 存储不可用则仅会话生效 */ }
             // 6.6 (T-6.6.5): 访客登录同样广播（与 handleLogin 一致）
             _notifyAuthChanged(true, data.user && data.user.username);
             _applyLegacyTheme(data.user.theme || 'gold');
@@ -206,6 +229,8 @@
           // V4.2 (FR-4.2.7): 登出双清凭证 + 断开 WS
           localStorage.removeItem('quant_user');
           localStorage.removeItem('quant_token');
+          // v7.31.3: 到期时刻一并清除（保留用户名与「7 天免登录」偏好，下次登录仍可用）
+          try { localStorage.removeItem(TOKEN_EXPIRES_KEY); } catch (e) {}
           // 6.6 (T-6.6.5): 登出广播 —— 订阅方统一断开并清空报价/状态
           _notifyAuthChanged(false, null);
           // V5.21-fix: 清空组配置 — 避免下一个登录用户沿用上一个用户的菜单可见性

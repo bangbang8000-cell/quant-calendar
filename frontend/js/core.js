@@ -392,10 +392,23 @@
   };
 
   // ─── 注册 ───────────────────────────────────────────
+  // ─── 会话有效期判定 (v7.31.3) ───────────────────────
+  // 令牌到期时刻由 /api/login 返回的 expires_at（Unix 秒）记录在 localStorage。
+  // 启动时先本地判过期：否则会先进主界面、被首个 401 踢出再 reload，闪一下才回登录页。
+  // 返回 false 的两种情况都表示"无法判定已过期"，交回服务端 401 兜底：
+  //   ① 无记录（老版本登录的会话 / 存储不可用）；② 值非法。
+  function isSessionExpired(expiresAtSec, nowMs) {
+    const exp = Number(expiresAtSec);
+    if (!isFinite(exp) || exp <= 0) return false;
+    const now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
+    return exp * 1000 <= now;
+  }
+
   const core = {
     apiFetch,
     withAuthHeaders,
     authHeaders,
+    isSessionExpired,
     getToday, localToday,
     formatDate,
     withTimeout,

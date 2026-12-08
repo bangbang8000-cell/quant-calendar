@@ -15,12 +15,31 @@ from user_manager import user_manager
 
 logger = logging.getLogger(__name__)
 
+def _as_bool(v: Any) -> bool:
+    """把前端可能传来的 true / "true" / 1 / "1" / "on" 统一成布尔；缺省 False。
+
+    v7.31.3: 登录接口的 remember 字段来自 JSON，可能是布尔也可能是字符串
+    （旧前端只传字符串）。这里做一次归一，避免因类型差异静默失效。
+    """
+    if isinstance(v, bool):
+        return v
+    if v is None:
+        return False
+    return str(v).strip().lower() in ('true', '1', 'yes', 'on')
+
+
 router = APIRouter(tags=["用户认证"])
 
 
 @router.post("/login")
-async def login(request: Request, req: Dict[str, str]):
-    """用户登录 - 返回 JWT Token"""
+async def login(request: Request, req: Dict[str, Any]):
+    """用户登录 - 返回 JWT Token
+
+    v7.31.3: 接受可选 `remember`（布尔，或字符串 "true"/"1"）。
+    勾选时签发 7 天令牌，否则 24 小时。**不保存口令** —— 只延长令牌，
+    令牌可服务端吊销，比把密码写进浏览器安全。
+    签名由 Dict[str, str] 放宽为 Dict[str, Any]：否则前端传布尔 `true` 会被 422 拒绝。
+    """
     # 登录接口更严格的速率限制 (V4.1: 经代理链解析真实 IP)
     client_ip = get_client_ip(request)
     if not check_login_rate_limit(client_ip):
@@ -36,7 +55,8 @@ async def login(request: Request, req: Dict[str, str]):
             detail="该账号登录失败次数过多，已临时锁定，请15分钟后再试"
         )
 
-    token = login_user(username, req.get("password", ""))
+    token = login_user(username, req.get("password", ""),
+                       remember=_as_bool(req.get("remember")))
     if token:
         reset_login_fail(username)
         try:

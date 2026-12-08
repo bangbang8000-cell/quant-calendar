@@ -77,6 +77,7 @@
     'login.username': '사용자명',
     'login.password': '비밀번호',
     'login.submit': 'Log In',
+    'login.remember': '7일간 로그인 유지',
     'login.guest': '게스트 로그인',
     'login.footer': 'Quant stock picking · Smart decisions · Let data speak',
     'common.loading': 'Loading...',

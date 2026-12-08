@@ -77,6 +77,7 @@
     'login.username': '用户名',
     'login.password': '密碼',
     'login.submit': '登 錄',
+    'login.remember': '7 天免登錄',
     'login.guest': '访客登錄',
     'login.footer': '量化選股 · 智能决策 · 让數据說话',
     'common.loading': '加載中...',

@@ -147,12 +147,15 @@ async def get_non_guest_user(current_user: Dict[str, Any] = Depends(get_current_
     return current_user
 
 
-def login_user(username: str, password: str) -> Optional[Token]:
+def login_user(username: str, password: str, remember: bool = False) -> Optional[Token]:
     """用户登录，生成 Token
 
     Args:
         username: 用户名
         password: 密码
+        remember: v7.31.3 — 勾选「7 天免登录」时签发长效令牌
+                  （REMEMBER_TOKEN_EXPIRE_MINUTES）；默认沿用 24 小时。
+                  注意这里**只延长令牌有效期，不保存口令**。
 
     Returns:
         Token 对象或 None（验证失败）
@@ -164,7 +167,9 @@ def login_user(username: str, password: str) -> Optional[Token]:
     if not user:
         return None
 
-    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token_expires = timedelta(minutes=(
+        settings.REMEMBER_TOKEN_EXPIRE_MINUTES if remember
+        else settings.ACCESS_TOKEN_EXPIRE_MINUTES))
     access_token = create_access_token(
         data={"sub": username, "role": user.get("role", "user")},
         expires_delta=access_token_expires

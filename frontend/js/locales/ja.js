@@ -77,6 +77,7 @@
     'login.username': 'ユーザー名',
     'login.password': 'パスワード',
     'login.submit': 'Log In',
+    'login.remember': '7日間ログインを保持',
     'login.guest': 'ゲストログイン',
     'login.footer': 'Quant stock picking · Smart decisions · Let data speak',
     'common.loading': 'Loading...',

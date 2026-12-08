@@ -149,15 +149,20 @@ export default {
               <div class="qc-stock-name" :title="item.name || (item.code + '（名称缺失）')">
                 <!-- v7.19 (FR-9): 名称缺失统一渲染 —（不再把代码当名称，也不留空白） -->
                 <span class="qc-stock-name-text" :class="{ 'is-name-missing': !item.name }">{{ item.name || '—' }}</span>
-                <span v-if="item.status === 'new'" class="qc-stock-status is-new">{{ statusText.new }}</span>
-                <span v-else-if="item.status === 'out'" class="qc-stock-status is-out">{{ statusText.out }}</span>
                 <slot name="name-suffix" :item="item" :index="index" />
               </div>
               <span v-if="showConsensus && hasConsensus(item)" class="qc-stock-consensus">{{ pctOf(item) }}% 共识</span>
             </div>
             <!-- v7.18 (用户定版 二次调整): 「N 策略」徽章前置 + 2行×2列策略网格 (列优先, 靠左填充) -->
             <div class="qc-stock-tags">
-              <span v-if="showTagsCount" class="qc-stock-tag is-count" :title="countTitle(item)">{{ strategyCountOf(item) }} 策略</span>
+              <!-- v7.31.3: 进出池状态徽标与「N 策略」**纵向两行**（原先进出池徽标挤在名称行，
+                   92px 信息列装不下「4 字名称 56 + gap 4 + 徽标 44 = 104」，名称必然被省略号截断）。
+                   小列宽度仍是 --qc-stock-badge-w，不占策略网格空间。 -->
+              <span class="qc-stock-tags-badges">
+                <span v-if="item.status === 'new'" class="qc-stock-status is-new">{{ statusText.new }}</span>
+                <span v-else-if="item.status === 'out'" class="qc-stock-status is-out">{{ statusText.out }}</span>
+                <span v-if="showTagsCount" class="qc-stock-tag is-count" :title="countTitle(item)">{{ strategyCountOf(item) }} 策略</span>
+              </span>
               <span class="qc-strat-grid">
                 <span v-for="(c, ci) in tagCells(item)" :key="ci" class="qc-stock-tag" :class="c.cls" :title="c.title || null">{{ c.text }}</span>
               </span>
@@ -212,14 +217,17 @@ export default {
             <div class="qc-stock-name" :title="item.name || (item.code + '（名称缺失）')">
               <!-- v7.19 (FR-9): 名称缺失统一渲染 —（不再把代码当名称，也不留空白） -->
               <span class="qc-stock-name-text" :class="{ 'is-name-missing': !item.name }">{{ item.name || '—' }}</span>
-              <span v-if="item.status === 'new'" class="qc-stock-status is-new">{{ statusText.new }}</span>
-              <span v-else-if="item.status === 'out'" class="qc-stock-status is-out">{{ statusText.out }}</span>
               <slot name="name-suffix" :item="item" :index="i" />
             </div>
             <span v-if="showConsensus && hasConsensus(item)" class="qc-stock-consensus">{{ pctOf(item) }}% 共识</span>
           </div>
           <div class="qc-stock-tags">
-            <span v-if="showTagsCount" class="qc-stock-tag is-count" :title="countTitle(item)">{{ strategyCountOf(item) }} 策略</span>
+            <!-- v7.31.3: 与虚拟分支同一结构 — 状态徽标与「N 策略」纵向两行，名称独占信息列 -->
+            <span class="qc-stock-tags-badges">
+              <span v-if="item.status === 'new'" class="qc-stock-status is-new">{{ statusText.new }}</span>
+              <span v-else-if="item.status === 'out'" class="qc-stock-status is-out">{{ statusText.out }}</span>
+              <span v-if="showTagsCount" class="qc-stock-tag is-count" :title="countTitle(item)">{{ strategyCountOf(item) }} 策略</span>
+            </span>
             <span class="qc-strat-grid">
               <span v-for="(c, ci) in tagCells(item)" :key="ci" class="qc-stock-tag" :class="c.cls" :title="c.title || null">{{ c.text }}</span>
             </span>

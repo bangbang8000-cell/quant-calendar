@@ -328,8 +328,15 @@ def test_v719_stock_row_grid_structure():
     assert ".qc-stock-tag.is-empty" in css, "空策略位应有虚线占位样式 (is-empty)"
     assert css.find(".qc-stock-tag.is-count", tags_idx) > tags_idx, "「N 策略」徽章应有前置定宽样式"
     count_idx = css.find(".qc-stock-tag.is-count", tags_idx)
-    assert "var(--qc-stock-badge-w)" in css[count_idx:count_idx + 400], \
-        "徽章宽度应读 --qc-stock-badge-w 令牌"
+    # v7.31.3: 计数徽章移入纵向小列（状态徽标在上、计数在下）。
+    # column 方向下 flex-basis 会作用到**高度**，故徽章自身改为 width:100%，
+    # 宽度令牌 --qc-stock-badge-w 由父容器 .qc-stock-tags-badges 承载 —— 契约仍是「读令牌定宽」。
+    badge_col_idx = css.find(".qc-stock-tags-badges {")
+    assert badge_col_idx > 0, "应有纵向小列 .qc-stock-tags-badges 定义"
+    assert "var(--qc-stock-badge-w)" in css[badge_col_idx:badge_col_idx + 400], \
+        "小列宽度应读 --qc-stock-badge-w 令牌"
+    assert "width: 100%" in css[count_idx:count_idx + 400], \
+        "计数徽章应吃满小列宽度（不再自带 flex-basis）"
 
 
 def test_fr1101_call_sites_migrated():
