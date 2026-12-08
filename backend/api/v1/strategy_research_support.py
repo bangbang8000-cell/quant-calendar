@@ -9,6 +9,7 @@
 """
 import asyncio
 import logging
+import re
 from typing import Optional
 
 from research_store import save_experiment
@@ -228,6 +229,91 @@ def _strategy_or_404(sid):
         raise HTTPException(status_code=404, detail=f'策略 {sid} 不存在')
 
 
+_CODE_RE = re.compile(r"^\d{6}\.(SH|SZ|BJ)$")
+
+
+def resolve_universe(st, params: dict, body: dict) -> list:
+    """解析选股池（v7.32 FR-10）。
+
+    历史缺陷：``universe_codes`` 参数**传什么都不生效** —— 回测永远用
+    ``st.universe``（策略类里写死的 8 只）或 24 只占位票。用户在界面上改池子，
+    结果一模一样，且没有任何提示。
+
+    优先级：body.universe（显式列表） > params.universe_source=universe 时的
+    universe_codes > 策略自带 universe > 兜底 24 只（并标记 fallback）。
+    """
+    explicit = body.get("universe")
+    if isinstance(explicit, (list, tuple)) and explicit:
+        codes = [str(c).strip() for c in explicit if str(c).strip()]
+        if codes:
+            return codes
+    source = str(params.get("universe_source") or "universe")
+    if source == "index":
+        # v7.32: 指数成分股数据源尚未接入（D3 决定推到 7.34），此处**明确拒绝**
+        # 而不是悄悄回落到自定义池 —— 静默回落正是"结果对不上参数"的根源。
+        raise _http_422(
+            "选股范围=指数成分股 暂未接入（成分股数据源计划 7.34 提供），"
+            "请先改用「自定义股票池」")
+    raw = str(params.get("universe_codes") or "").strip()
+    if raw and source == "universe":
+        codes = [c.strip().upper() for c in re.split(r"[,，;\s]+", raw) if c.strip()]
+        bad = [c for c in codes if not _CODE_RE.match(c)]
+        if bad:
+            raise _http_422(f"股票池含非法代码（应形如 600000.SH）: {', '.join(bad[:5])}")
+        if codes:
+            return codes
+    own = [str(c) for c in (getattr(st, "universe", None) or []) if str(c).strip()]
+    return own or [f"{600000 + i:06d}.SH" for i in range(24)]
+
+
+def _http_422(detail: str):
+    from fastapi import HTTPException
+    return HTTPException(status_code=422, detail=detail)
+
+
+def _norm_ymd(v) -> str:
+    return str(v or "").replace("-", "").replace("/", "")[:8]
+
+
+def sample_gate(holdings, start: str, end: str, tolerance_days: int = 15) -> dict:
+    """样本区间门槛（v7.32 FR-12）。
+
+    历史缺陷：用户选 18 个月，策略内部窗口只有 39 天，界面照跑照显示，只有一句
+    "结论不可信"横幅常亮 —— 门禁形同虚设。
+
+    判据分两半，故意不对称：
+
+    - **起点不足 → 阻断**（422）：区间盖不住，收益与基准不可比，跑出来也是误导；
+    - **终点不足 → 只披露**（``end_short_days``）：行情源天然滞后 T+1~两周，
+      为此拒绝每一次回测只会制造"假红灯"。滞后天数写进结果，让用户自己判断。
+
+    Returns: ``{"blocking": str|None, "end_short_days": int, "actual": [s, e]}``
+    """
+    if holdings is None or getattr(holdings, "empty", True):
+        return {"blocking": "策略在请求区间内无持仓：选股池为空或取数窗口不足"
+                            "（请检查股票池/数据可用性）",
+                "end_short_days": 0, "actual": []}
+    dates = sorted(_norm_ymd(d) for d in holdings.index)
+    actual_start, actual_end = dates[0], dates[-1]
+    from datetime import datetime, timedelta
+    out = {"blocking": None, "end_short_days": 0, "actual": [actual_start, actual_end]}
+    try:
+        tol = timedelta(days=int(tolerance_days))
+        act_s = datetime.strptime(actual_start, "%Y%m%d")
+        act_e = datetime.strptime(actual_end, "%Y%m%d")
+        req_s = datetime.strptime(_norm_ymd(start), "%Y%m%d") + tol
+        req_e = datetime.strptime(_norm_ymd(end), "%Y%m%d")
+    except ValueError:
+        return out
+    if act_s > req_s:
+        out["blocking"] = (f"回测窗口无法覆盖请求起点：请求 {start} 起，"
+                           f"实际仅从 {actual_start} 开始。"
+                           "该策略取数窗口受数据可用性限制，请缩短区间或更换策略")
+    if act_e < req_e:
+        out["end_short_days"] = int((req_e - act_e).days)
+    return out
+
+
 def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
     """单策略回测 (同步实现, 语义与原 async 路由完全一致)
 
@@ -242,7 +328,7 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
     params = st.validate_params(body.get('params') or {})
     try:
         from strategy_sdk.backtest import backtest_holdings
-        universe = list(getattr(st, 'universe', []) or []) or [f'{600000 + i:06d}.SH' for i in range(24)]
+        universe = resolve_universe(st, params, body)
         portal, is_real = _portal_fn(universe=universe)
         if body.get('start_date') and body.get('end_date'):
             start, end = body.get('start_date'), body.get('end_date')
@@ -251,9 +337,16 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
             _dstart, _dend = asyncio.run(default_research_range(months=months))
             end = body.get('end_date') or _dend
             start = body.get('start_date') or _dstart
+        # v7.32 FR-1: 资金/费用统一走 CostProfile 单一档案
+        # （此前资金默认 100 万、滑点默认千 1，而成本模型声明万 5 —— 两套口径并存）
+        from cost_model import CostModel, get_cost_profile
+        try:
+            profile = get_cost_profile(body.get('cost_profile') or 'standard')
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
         _raw_capital = body.get('initial_capital')
         if _raw_capital is None or _raw_capital == '':
-            initial_capital = 1_000_000
+            initial_capital = float(profile.initial_capital)
         else:
             try:
                 initial_capital = float(_raw_capital)
@@ -262,14 +355,35 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
             if initial_capital <= 0:
                 raise HTTPException(status_code=400, detail='initial_capital 必须大于 0')
         try:
-            fee_rate = float(body.get('fee_rate', body.get('commission_rate', 0.0003)))
-            slippage = float(body.get('slippage', 0.001))
+            fee_rate = float(body.get('fee_rate', body.get('commission_rate',
+                                                          profile.config.commission_rate)))
+            slippage = float(body.get('slippage', profile.config.slippage))
         except (TypeError, ValueError):
             raise HTTPException(status_code=400, detail='fee_rate / slippage 必须是数字')
         if fee_rate < 0 or slippage < 0:
             raise HTTPException(status_code=400, detail='fee_rate / slippage 不能为负')
-        ctx = StrategyContext(portal=portal, params=params, as_of=end)
+        # 显式传费率时，落到档案之上（其余字段仍按档案），保证结果里能原样回显
+        _profile_desc = profile.describe()
+        _profile_desc['commission_rate'] = fee_rate
+        _profile_desc['slippage'] = slippage
+        _profile_desc['overrides'] = sorted(
+            k for k in ('commission_rate', 'slippage')
+            if abs(_profile_desc[k] - getattr(profile.config, k)) > 1e-12)
+        cost_model = CostModel(type(profile.config)(
+            commission_rate=fee_rate,
+            stamp_duty_rate=profile.config.stamp_duty_rate,
+            transfer_fee_rate=profile.config.transfer_fee_rate,
+            slippage=slippage,
+            impact=profile.config.impact,
+            min_commission=profile.config.min_commission,
+        ))
+        # v7.32 FR-9/FR-10: 池与取数起点由请求驱动（策略不再自己决定窗口）
+        ctx = StrategyContext(portal=portal, params=params, as_of=end,
+                              universe=universe, start=start)
         holdings = st.generate_signals(ctx)
+        _gate = sample_gate(holdings, start, end)
+        if _gate.get("blocking"):
+            raise _http_422(_gate["blocking"])
         returns = prices = None
         if is_real:
             try:
@@ -282,7 +396,11 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
             holdings, returns=returns, start_date=body.get('start_date'),
             end_date=body.get('end_date'), commission_rate=fee_rate,
             slippage=slippage, prices=prices, initial_capital=initial_capital,
+            cost_model=cost_model,
         )
+        if isinstance(result, dict):
+            # v7.32 FR-1: 成本档案**必须**随结果回显（页面看不到 = 口径在黑箱里）
+            result['cost_profile'] = _profile_desc
         if isinstance(result, dict) and result.get('success', True):
             scale_equity_to_capital(result, initial_capital)
             attach_lookahead_credibility(result, sid)
@@ -291,6 +409,7 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
                 'backtest', sid,
                 {'params': params, 'initial_capital': initial_capital,
                  'commission_rate': fee_rate, 'slippage': slippage,
+                 'cost_profile': _profile_desc,
                  'engine_version': _r.get('engine_version', ''),
                  'execution_mode': _r.get('execution_mode', ''),
                  'adjust_mode': _r.get('adjust_mode', '')},
@@ -301,10 +420,17 @@ def run_backtest_impl(sid: str, body: dict, portal_resolver=None) -> dict:
                  'sharpe_ratio': _r.get('sharpe_ratio'),
                  'win_rate': _r.get('win_rate')},
                 {'result': result})
+        if isinstance(result, dict) and _gate.get("end_short_days"):
+            result.setdefault('warnings', [])
+            result['warnings'].append(
+                f'行情末端滞后 {_gate["end_short_days"]} 天：请求至 {end}，'
+                f'实际数据止于 {_gate["actual"][1]}')
+            result['data_lag_days'] = _gate['end_short_days']
         _bt_symbols = list(holdings.columns) if holdings is not None else []
         used_params = {'initial_capital': initial_capital, 'fee_rate': fee_rate,
                        'slippage': slippage, 'start_date': start, 'end_date': end,
-                       'months': int(body.get('months') or 18)}
+                       'months': int(body.get('months') or 18),
+                       'cost_profile': _profile_desc['name']}
         return {'strategy_id': sid, 'params': params, 'data_degraded': not is_real,
                 'symbol_names': symbol_names(_bt_symbols),
                 'used_params': used_params,
@@ -332,7 +458,7 @@ def run_sweep_impl(sid: str, body: dict, portal_resolver=None) -> dict:
         start = body.get('start_date') or _dstart
         end = body.get('end_date') or _dend
     metric = body.get('metric') or 'annual_return'
-    universe = list(getattr(st, 'universe', []) or []) or [f'{600000 + i:06d}.SH' for i in range(24)]
+    universe = resolve_universe(st, params, body)
     portal, is_real = _portal_fn(universe=universe)
     try:
         from strategy_sdk.sweep import param_sweep

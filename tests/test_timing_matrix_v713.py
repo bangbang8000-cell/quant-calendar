@@ -141,6 +141,7 @@ def test_matrix_symbol_cap(client):
 
 
 def test_matrix_use_prev_day_signal_contract(client):
-    """T+1 口径透传: use_prev_day_signal 默认 True 且在响应中声明"""
+    """v7.32 FR-4: 口径改为「T 日收盘判 → 次日开盘成交」，默认 use_prev_day_signal=False"""
+
     j = client.post("/api/timing/matrix", json={"symbols": ["600000.SH"]}).json()
-    assert j["use_prev_day_signal"] is True
+    assert j["use_prev_day_signal"] is False

@@ -239,6 +239,9 @@
                             total_pnl: r.total_pnl == null ? '' : _fmt2(r.total_pnl),
                             initial_capital: used.initial_capital == null ? null : used.initial_capital,
                             used_range: used.start_date ? (used.start_date + ' ~ ' + used.end_date) : '',
+                            // v7.32 FR-1: 成本口径随结果回传（页面必须能看见，否则口径在黑箱里）
+                            cost_profile: r.cost_profile || null,
+                            data_lag_days: r.data_lag_days || 0,
                             out_sample: r.outsample_total_return === undefined ? '' : _fmt2(r.outsample_total_return),
                             overfit_warning: r.overfit_warning || false,
                             message: r.message || '',

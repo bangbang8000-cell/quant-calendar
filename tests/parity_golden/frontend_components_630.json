@@ -1736,6 +1736,7 @@
       "is-fall",
       "is-success",
       "is-warn",
+      "is-warning",
       "item.date",
       "item.summary.emotion_score",
       "item.summary.money_effect",
@@ -2104,8 +2105,8 @@
       "variants",
       "workbenchTab"
     ],
-    "template_len": 97344,
-    "template_sha": "ebd7f6cbcbc8d58e"
+    "template_len": 98427,
+    "template_sha": "a28ae9510dcefc3a"
   },
   "SetupWizardDialog": {
     "classes": [
@@ -3830,15 +3831,23 @@
   },
   "TimingRadar": {
     "classes": [
+      "''",
+      ":",
+      "?",
+      "S.pnlTone(effBySid[st.id].avg_excess)",
+      "S.pnlTone(effCell(p.row.symbol,",
       "S.pnlTone(perf.total_return)",
+      "S.pnlTone(rowAvgExcess(p.row.symbol))",
       "S.signalClass(p.row.action,",
       "S.signalClass(p.row.signals[st.id].action,",
       "S.signalClass(result.current_signal.action,",
       "S.stateTone(mktState.state)",
       "S.stateTone(t.state)",
       "card-title",
+      "effBySid[st.id]",
       "p.row.signals[st.id].tone)",
       "p.row.tone)",
+      "qc-timing-eff-badge",
       "qc711-agg-chip",
       "qc711-badge",
       "qc711-card",
@@ -3876,7 +3885,8 @@
       "qc711-v",
       "qc711-w160",
       "qc711-w260",
-      "result.current_signal.tone)"
+      "result.current_signal.tone)",
+      "st.id).excess_return)"
     ],
     "directives": [
       "v-else",
@@ -3899,8 +3909,19 @@
       "calendarDate",
       "calendarInherited",
       "cellTitle",
+      "effBySid",
+      "effCell",
+      "effChipText",
+      "effChipTitle",
+      "effDone",
+      "effLoading",
+      "effTitle",
+      "effTotal",
+      "efficacy",
       "error",
       "evaluating",
+      "fmtPP",
+      "loadEfficacy",
       "loadMatrix",
       "loadState",
       "loadStrategies",
@@ -3913,7 +3934,10 @@
       "mktState",
       "perf",
       "points",
+      "renderMode",
       "result",
+      "rowAvgExcess",
+      "rowWinCount",
       "runEvaluate",
       "shortStrategyName",
       "sid",
@@ -3926,8 +3950,8 @@
       "symbol",
       "timeline"
     ],
-    "template_len": 12507,
-    "template_sha": "2e3bd7ee61dd80c2"
+    "template_len": 17092,
+    "template_sha": "1d56cbe924a5143d"
   },
   "TourDialog": {
     "classes": [

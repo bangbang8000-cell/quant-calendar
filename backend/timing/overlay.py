@@ -40,14 +40,45 @@ def apply_timing_overlay(holdings: pd.DataFrame, exposure: float) -> pd.DataFram
     return out * float(exposure)
 
 
-def build_exposure_series(points, dates, default=1.0):
-    """买卖点序列 → 逐日仓位系数 (信号次日生效, 与回测 T-1 口径一致)"""
-    by_date = {str(p["date"]): float(p["exposure"]) for p in points}
-    series = pd.Series(float(default), index=[str(d) for d in dates], dtype=float)
-    for i in range(len(series) - 1):
-        value = by_date.get(str(series.index[i]))
-        if value is not None:
-            series.iloc[i + 1] = value
+def _norm(d) -> str:
+    return str(d).replace('-', '').replace('/', '')[:8]
+
+
+def build_exposure_series(points, dates, default=1.0, shift=1):
+    """买卖点序列 → 逐日仓位系数，**动作一直保持到下一个动作**。
+
+    v7.33 修复：原实现只在"有买卖点的那一天"赋值，其余日期留在 ``default``（满仓）。
+    于是 ``sell`` 只在当天有效，第二天自动满仓 —— 那不是"择时"，是"当天躲一下"。
+    实测症状：顺势宝改成金叉事件买入后，回测结果与状态口径**一个数字都不差**，
+    因为买入点对仓位毫无影响（本来就是满仓）。
+
+    正确语义（与 Overlay 的 ``hold = 不改原决策`` 一致）= 保持上一个动作：
+    卖出后一直是 0，直到出现买入点。
+
+    Args:
+        shift: 位移天数。``1`` = 信号次日生效（旧口径，配合收盘价近似回测）；
+            ``0`` = 不位移，交给撮合层的 T+1 执行（``api_bridge`` 用这个，
+            否则会滞后两次）。
+    """
+    by_date = {}
+    for p in points or []:
+        d = _norm(p.get("date"))
+        if not d:
+            continue
+        try:
+            by_date[d] = max(0.0, min(1.0, float(p.get("exposure", default))))
+        except (TypeError, ValueError):
+            continue
+    idx = [_norm(d) for d in dates]
+    out, cur = [], float(default)
+    for d in idx:
+        if d in by_date:
+            cur = by_date[d]
+        out.append(cur)          # ← 没有新动作就保持上一个动作，这是关键
+    series = pd.Series(out, index=idx, dtype=float)
+    if shift:
+        series = series.shift(int(shift))
+        series.iloc[:int(shift)] = float(default)
     return series
 
 

@@ -2,7 +2,7 @@
 // 产物口径: 8 个择时策略只输出 TimingSignal -> 仓位系数, 不产持仓矩阵、不进选股日历。
 // 本面板为只读研究视图: 不写库、不生成持仓, 仅在页脚双写该契约, 避免误读为选股信号。
 (function () {
-  const { ref, computed, onMounted } = Vue;
+  const { ref, computed, onMounted, watch } = Vue;
   const S = () => window.__quantModules.v711;
 
   window.__quantComponents = window.__quantComponents || {};
@@ -50,7 +50,7 @@
               <div v-if="result.degraded" class="qc711-degraded-warn">⚠ 真实行情不可用, 当前为模拟信号, 仅供研究参考, 不构成投资建议。</div>
               <div class="qc711-note">{{ result.current_signal.message || '—' }}</div>
             </template>
-            <div v-else class="qc711-empty">选择策略后点「评估信号」；信号次日生效（T+1 口径）。</div>
+            <div v-else class="qc711-empty">选择策略后点「评估信号」；截至今日收盘判信号，次日 09:30 开盘价成交（T+1 口径）。</div>
           </div>
 
           <!-- 市场状态 -->
@@ -88,6 +88,11 @@
               </span>
             </div>
             <div class="qc711-toolbar">
+              <!-- v7.33 FR-5: 雷达从"当前快照"扩到"历史效能"——后者直接调共用回测引擎 -->
+              <el-radio-group v-model="renderMode" size="mini">
+                <el-radio-button value="signal">当前信号</el-radio-button>
+                <el-radio-button value="efficacy">近12个月效能</el-radio-button>
+              </el-radio-group>
               <el-radio-group v-model="matrixSource" size="mini" @change="loadMatrix">
                 <el-radio-button value="watchlist">自选股</el-radio-button>
                 <el-radio-button value="calendar">日历新增</el-radio-button>
@@ -112,10 +117,18 @@
               <span v-else>自选股为空 — 在自选股列表添加标的后, 矩阵会自动加载并计算全部择时信号。</span>
             </div>
             <template v-else>
-              <div class="qc711-matrix-aggregate">
+              <div class="qc711-matrix-aggregate" v-if="renderMode === 'signal'">
                 <span v-for="st in matrix.strategies" :key="'agg-' + st.id" class="qc711-agg-chip"
                       :title="'该策略在自选股上的共识: ' + aggText(st.id)">
                   {{ st.name }} <b>{{ aggText(st.id) }}</b>
+                </span>
+              </div>
+              <!-- v7.33 FR-6: 效能模式下 chip 直接给"过了几个门禁"，不粉饰 -->
+              <div class="qc711-matrix-aggregate" v-else>
+                <span v-for="st in matrix.strategies" :key="'eff-' + st.id" class="qc711-agg-chip"
+                      :title="effChipTitle(st.id)">
+                  {{ st.name }}
+                  <b :class="effBySid[st.id] ? S.pnlTone(effBySid[st.id].avg_excess) : ''">{{ effChipText(st.id) }}</b>
                 </span>
               </div>
               <div class="qc711-matrix-tools">
@@ -123,10 +136,25 @@
                   <el-radio-button value="exposure">按平均仓位</el-radio-button>
                   <el-radio-button value="symbol">按代码</el-radio-button>
                 </el-radio-group>
-                <el-checkbox v-model="matrixOnlySignaled" size="mini">仅看有信号（仓位 > 0）</el-checkbox>
+                <el-checkbox v-if="renderMode === 'signal'" v-model="matrixOnlySignaled" size="mini">仅看有信号（仓位 > 0）</el-checkbox>
                 <span class="qc711-dim">共 {{ matrixRows.length }} / {{ matrix.rows.length }} 只</span>
+                <template v-if="renderMode === 'efficacy'">
+                  <span class="qc711-dim">已算 {{ effDone }} / {{ effTotal }} 列</span>
+                  <el-button size="mini" :loading="effLoading" @click="loadEfficacy(true)">
+                    <qc-icon name="refresh" :size="12" /> {{ effLoading ? '计算中' : '重算效能' }}
+                  </el-button>
+                  <span class="qc711-dim">单列约 15~30 秒（逐格跑真实回测），算完按列就地显示</span>
+                  <span v-if="matrix.rows.length > 12" class="qc711-dim">
+                    效能只算前 12 只（与后端上限一致），其余行显示「…」
+                  </span>
+                </template>
               </div>
-              <div class="qc711-note">
+              <div class="qc711-note" v-if="renderMode === 'efficacy'">
+                单元格 = 该策略在该标的上近 12 个月的附加超额（策略收益 − 买入持有，单位 pp）。
+                走共用回测引擎：T 日收盘判 → 次日 09:30 开盘成交、含佣金/印花/过户费/滑点/冲击、涨停不可买跌停不可卖。
+                判定门槛：超额 ≥ +3pp 且成交 ≥ 4 笔才算「有效」；样本不足半年或 0 笔成交记「未检验」，不记「无效」。
+              </div>
+              <div class="qc711-note" v-else>
                 {{ matrix.legend }}
                 <span v-if="simulatedWarn">⚠ 数据源含模拟数据（真实行情不可用），信号仅供研究参考。</span>
                 <span v-else>Overlay 契约不变：矩阵只承载仓位系数，不产持仓、不进日历。</span>
@@ -148,17 +176,57 @@
                   <!-- v7.19 (T3.4): 表头横排简称 + hover 全名（全称会让 8 列一起换行/撑爆） -->
                   <template #header>
                     <span class="qc711-matrix-th" :title="st.name">{{ shortStrategyName(st.name) }}</span>
+                    <div v-if="renderMode === 'efficacy' && effBySid[st.id]" class="qc-timing-eff-badge"
+                         :class="S.pnlTone(effBySid[st.id].avg_excess)"
+                         :title="effChipTitle(st.id)">
+                      {{ effBySid[st.id].avg_excess == null ? '—' : fmtPP(effBySid[st.id].avg_excess) }}
+                      <span class="qc711-dim">·{{ effBySid[st.id].effective }}/{{ effBySid[st.id].evaluated }}</span>
+                    </div>
                   </template>
                   <template #default="p">
-                    <div v-if="p.row.signals && p.row.signals[st.id]" class="qc711-cell"
-                         :title="cellTitle(st, p.row.signals[st.id])">
-                      <span :class="S.signalClass(p.row.signals[st.id].action, p.row.signals[st.id].tone)">{{ p.row.signals[st.id].display }}</span>
-                    </div>
-                    <span v-else class="qc711-dim">—</span>
+                    <template v-if="renderMode === 'efficacy'">
+                      <div class="qc711-cell" :title="effTitle(p.row.symbol, st.id)">
+                        <span v-if="!effCell(p.row.symbol, st.id)" class="qc711-dim">…</span>
+                        <span v-else-if="!effCell(p.row.symbol, st.id).available" class="qc711-dim">—</span>
+                        <span v-else :class="S.pnlTone(effCell(p.row.symbol, st.id).excess_return)">
+                          {{ fmtPP(effCell(p.row.symbol, st.id).excess_return) }}
+                        </span>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <div v-if="p.row.signals && p.row.signals[st.id]" class="qc711-cell"
+                           :title="cellTitle(st, p.row.signals[st.id])">
+                        <span :class="S.signalClass(p.row.signals[st.id].action, p.row.signals[st.id].tone)">{{ p.row.signals[st.id].display }}</span>
+                      </div>
+                      <span v-else class="qc711-dim">—</span>
+                    </template>
                   </template>
                 </el-table-column>
-                <el-table-column label="平均仓位" width="76" align="center">
+                <el-table-column v-if="renderMode === 'signal'" label="平均仓位" width="76" align="center">
                   <template #default="p">{{ S.pct(p.row.avg_exposure, 0) }}</template>
+                </el-table-column>
+                <!-- v7.33 FR-5: 效能模式的行汇总 = 该标的被几个策略跑赢 + 平均超额 -->
+                <el-table-column v-if="renderMode === 'efficacy'" label="平均超额" width="86" align="center">
+                  <template #default="p">
+                    <span :class="S.pnlTone(rowAvgExcess(p.row.symbol))">{{ fmtPP(rowAvgExcess(p.row.symbol)) }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column v-if="renderMode === 'efficacy'" label="跑赢" width="66" align="center">
+                  <template #default="p">
+                    <span :title="'超额 ≥ +3pp 的策略数 / 已评估策略数'">{{ rowWinCount(p.row.symbol) }}</span>
+                  </template>
+                </el-table-column>
+                <!-- v7.32 FR-11: hold 与 buy 的仓位同为 100%，只看平均仓位会把
+                     "3 个策略没信号"显示成"3 个策略满仓" — 故单列看多/无信号 -->
+                <el-table-column v-if="renderMode === 'signal'" label="看多" width="66" align="center">
+                  <template #default="p">
+                    <span :title="'看多策略数 / 策略总数'">{{ p.row.bullish_count == null ? '—' : (p.row.bullish_count + '/' + matrix.strategies.length) }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column v-if="renderMode === 'signal'" label="无信号" width="70" align="center">
+                  <template #default="p">
+                    <span class="qc711-dim" :title="'该标的未触发任何信号的策略数（这些策略的仓位系数虽为 100%，但不代表看多）'">{{ p.row.no_signal_count == null ? '—' : p.row.no_signal_count }}</span>
+                  </template>
                 </el-table-column>
               </el-table>
             </template>
@@ -236,7 +304,7 @@
       // v7.16 FR-5: 时间戳展示 (北京时间)
       const signalAsOf = computed(() => {
         const a = result.value && result.value.as_of;
-        return a ? ('信号截至 ' + a + (result.value.use_prev_day_signal ? '（基于上一交易日）' : '')) : '—';
+        return a ? ('信号截至 ' + a + (result.value.use_prev_day_signal ? '（基于上一交易日）' : '（截至当日收盘，次日开盘执行）')) : '—';
       });
       const signalGeneratedAt = computed(() => {
         const g = result.value && result.value.generated_at;
@@ -291,6 +359,115 @@
       // v7.16 FR-9: 数据源 tab — watchlist(自选股) / calendar(日历新增)
       const matrixSource = ref('watchlist');
 
+      // ── v7.33 FR-5/FR-6: 近12个月效能（走共用回测引擎，不是前端估算） ──
+      const renderMode = ref('signal');          // signal | efficacy
+      const efficacy = ref({});                  // { symbol: { sid: cell } }
+      const effBySid = ref({});                  // { sid: {avg_excess, effective, ...} }
+      const effLoading = ref(false);
+      const effDone = ref(0);
+      const effTotal = ref(0);
+
+      function effCell(symbol, sid) {
+        const row = efficacy.value[symbol];
+        return (row && row[sid]) || null;
+      }
+      // 超额单位是 pp（百分点），保留 1 位就够；0.05pp 的差别没有决策意义
+      function fmtPP(v) {
+        const n = Number(v);
+        if (v === null || v === undefined || !isFinite(n)) return '—';
+        return (n > 0 ? '+' : '') + n.toFixed(1);
+      }
+      function effTitle(symbol, sid) {
+        const c = effCell(symbol, sid);
+        if (!c) return '尚未计算（点上方「重算效能」，按列渐进出数）';
+        if (!c.available) return '不可评估：' + (c.reason || '—');
+        return [
+          c.name ? (c.name + ' ' + symbol) : symbol,
+          '区间 ' + c.start + ' ~ ' + c.end + '（' + (c.days || 0) + ' 个交易日）',
+          '策略收益 ' + fmtPP(c.total_return) + '%',
+          '买入持有 ' + fmtPP(c.buy_hold_return) + '%',
+          '附加超额 ' + fmtPP(c.excess_return) + 'pp',
+          '成交 ' + (c.trade_count || 0) + ' 笔 · 最大回撤 ' + fmtPP(c.max_drawdown) + '%',
+          '判定：' + ({ effective: '有效', neutral: '噪声带内', ineffective: '无效', insufficient: '未检验' }[c.verdict] || c.verdict) + '（' + (c.reason || '') + '）'
+        ].join('\n');
+      }
+      function effChipText(sid) {
+        const b = effBySid.value[sid];
+        if (!b) return '排队中';
+        if (b.avg_excess == null) return '无可用样本';
+        return fmtPP(b.avg_excess) + 'pp · 有效 ' + b.effective + '/' + b.evaluated;
+      }
+      function effChipTitle(sid) {
+        const b = effBySid.value[sid];
+        if (!b) return '尚未计算';
+        return [
+          '池均附加超额 ' + fmtPP(b.avg_excess) + 'pp（' + b.evaluated + ' 只可评估）',
+          '过门禁 ' + b.effective + ' 只 · 噪声带 ' + b.neutral + ' 只 · 无效 ' + b.ineffective + ' 只 · 未检验 ' + b.insufficient + ' 只',
+          '平均成交 ' + (b.avg_trades == null ? '—' : b.avg_trades) + ' 笔',
+          '门槛：超额 ≥ +3pp 且成交 ≥ 4 笔'
+        ].join('\n');
+      }
+      function _rowCells(symbol) {
+        const row = efficacy.value[symbol] || {};
+        return Object.keys(row).map(k => row[k]).filter(c => c && c.available && c.excess_return != null);
+      }
+      function rowAvgExcess(symbol) {
+        const cs = _rowCells(symbol);
+        if (!cs.length) return null;
+        return cs.reduce((a, c) => a + Number(c.excess_return), 0) / cs.length;
+      }
+      function rowWinCount(symbol) {
+        const cs = _rowCells(symbol);
+        if (!cs.length) return '—';
+        return cs.filter(c => c.verdict === 'effective').length + '/' + cs.length;
+      }
+
+      // 按策略逐列请求：单列 12 标的约 15~30 秒，一次全要会超时
+      async function loadEfficacy(force) {
+        const m = matrix.value;
+        const SYM_CAP = 12;   // 与后端 _EFFICACY_MAX_SYMBOLS 一致
+        const syms = ((m && m.rows) || []).map(r => r.symbol).filter(Boolean).slice(0, SYM_CAP);
+        const sids = ((m && m.strategies) || []).map(x => x.id);
+        if (!syms.length || !sids.length) return;
+        if (effLoading.value) return;
+        if (!force && effTotal.value && effDone.value === effTotal.value) return;
+        effLoading.value = true;
+        effDone.value = 0;
+        effTotal.value = sids.length;
+        const acc = {};
+        Object.keys(efficacy.value).forEach(k => { acc[k] = Object.assign({}, efficacy.value[k]); });
+        const by = {};
+        for (const sid of sids) {
+          try {
+            const j = await S_().post('/api/timing/efficacy', {
+              symbols: syms, sids: [sid], months: 12, cost_profile: 'standard',
+            });
+            (j.cells || []).forEach(c => {
+              acc[c.symbol] = acc[c.symbol] || {};
+              acc[c.symbol][c.sid] = c;
+            });
+            if (j.by_sid && j.by_sid[sid]) by[sid] = j.by_sid[sid];
+            effBySid.value = Object.assign({}, by);
+          } catch (e) {
+            // 单列失败不阻塞其余列，也不静默：记到 by 里显示"失败"
+            by[sid] = { avg_excess: null, effective: 0, ineffective: 0, neutral: 0,
+                        insufficient: 0, evaluated: 0, avg_trades: null };
+            effBySid.value = Object.assign({}, by);
+            ElementPlus.ElMessage.warning('效能列 ' + sid + ' 计算失败：' + S_().errText(e));
+          }
+          effDone.value += 1;
+          efficacy.value = Object.assign({}, acc);
+          if (effDone.value === effTotal.value) {
+            efficacy.value = acc;
+          }
+        }
+        effLoading.value = false;
+      }
+
+      watch(renderMode, function (v) {
+        if (v === 'efficacy') loadEfficacy(false);
+      });
+
       // 策略简称：去括号/后缀, 4 字封顶, 全名走 title
       function shortStrategyName(name) {
         // 直接 slice(0,4) 会切出「布林带择」「顺势宝(」这种半截词, 更难读。
@@ -310,7 +487,14 @@
             return Object.keys(sig).some(function (k) { return sig[k] && sig[k].exposure > 0; });
           });
         }
-        if (matrixSortMode.value === 'symbol') {
+        if (renderMode.value === 'efficacy') {
+          rows.sort(function (a, b) {
+            var ae = rowAvgExcess(a.symbol), be = rowAvgExcess(b.symbol);
+            if (ae === null) return 1;
+            if (be === null) return -1;
+            return be - ae;
+          });
+        } else if (matrixSortMode.value === 'symbol') {
           rows.sort(function (a, b) { return String(a.symbol) < String(b.symbol) ? -1 : 1; });
         } else {
           rows.sort(function (a, b) {
@@ -346,7 +530,11 @@
           .sort((a, b) => counts[b] - counts[a])
           .slice(0, 2)
           .map(a => (labels[a] || S_().actionLabel(a)) + '×' + counts[a]);
-        return parts.length ? parts.join('/') : '—';
+        const extra = [];
+        if (agg.bullish_pct != null) extra.push('看多 ' + Math.round(agg.bullish_pct * 100) + '%');
+        if (agg.no_signal_count) extra.push('无信号 ' + agg.no_signal_count);
+        const base = parts.length ? parts.join('/') : '—';
+        return extra.length ? base + ' · ' + extra.join(' · ') : base;
       }
       // v7.21: tooltip 复用后端下发的统一 display
       function cellTitle(st, cell) {
@@ -360,6 +548,11 @@
         matrixLoading.value = true;
         matrixError.value = '';
         calendarInherited.value = false;
+        // 换池子必须清效能：旧标的的效能留在表上就是错位数据
+        efficacy.value = {};
+        effBySid.value = {};
+        effDone.value = 0;
+        effTotal.value = 0;
         try {
           if (matrixSource.value === 'calendar') {
             // v7.16 FR-9: 先取日历新增股票, 再传 symbols 给矩阵 (后端零改动)
@@ -404,6 +597,9 @@
         loadStrategies, runEvaluate, loadState,
         matrix, matrixLoading, matrixError, simulatedWarn, aggText, cellTitle, loadMatrix,
         matrixSource, calendarDate, calendarInherited,
+        renderMode, efficacy, effBySid, effLoading, effDone, effTotal,
+        effCell, effTitle, effChipText, effChipTitle, fmtPP,
+        rowAvgExcess, rowWinCount, loadEfficacy,
         signalAsOf, signalGeneratedAt,
       };
     },

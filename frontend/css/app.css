@@ -9260,6 +9260,21 @@ body.qc-split-resizing * {
   white-space: nowrap;
   font-size: var(--qc-font-size-2xs);
 }
+/* v7.33 FR-5: 效能模式列头第二行 —— 池均超额 + 过门禁数。
+   放在列头而不是新开一列，是因为 8 个策略列已经把宽度吃满；
+   数字本身带涨跌色（正红负绿，A 股口径），不额外引入新色板。 */
+.qc-timing-eff-badge {
+  display: block;
+  font-size: var(--qc-font-size-2xs);
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+  opacity: 0.95;
+}
+.qc-timing-eff-badge .qc711-dim {
+  /* 字号必须走令牌（门禁 test_type_scale / typography_scale_620 禁止裸 px） */
+  font-size: var(--qc-font-size-2xs);
+  opacity: 0.75;
+}
 /* v7.27 (FR-1): 标的列单行 — 代码 + 名称同行，名称超长省略并带 title 全名；
    单元格统一 nowrap + 收紧左右 padding，给 8 个策略列留出宽度。 */
 .qc711-matrix-table .cell {

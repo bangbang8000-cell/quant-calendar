@@ -11,7 +11,7 @@
 import numpy as np
 import pandas as pd
 
-from timing.base import TimingSignal, TimingStrategy, _signal_bar
+from timing.base import TimingSignal, TimingStrategy, _signal_bar, signal_pos
 
 
 def _rsi(close: pd.Series, period: int = 14) -> pd.Series:
@@ -40,7 +40,7 @@ def _boll(close: pd.Series, period: int, mult: float):
 class BollingerTiming(TimingStrategy):
     id = "bollinger"
     name = "布林带择时"
-    def evaluate(self, df, use_prev_day_signal=True, params=None):
+    def evaluate(self, df, use_prev_day_signal=False, params=None):
         p = self._params(params)
         d = self._ascending(df)
         period, mult, buf = int(p.get("period", 20)), float(p.get("multiplier", 2.0)), float(p.get("buy_buffer", 0.02))
@@ -66,7 +66,7 @@ class BollingerTiming(TimingStrategy):
 class RSITiming(TimingStrategy):
     id = "rsi"
     name = "RSI择时"
-    def evaluate(self, df, use_prev_day_signal=True, params=None):
+    def evaluate(self, df, use_prev_day_signal=False, params=None):
         p = self._params(params)
         d = self._ascending(df)
         period = int(p.get("period", 14))
@@ -86,65 +86,150 @@ class RSITiming(TimingStrategy):
 class SupportTiming(TimingStrategy):
     id = "support"
     name = "支撑位择时"
-    def evaluate(self, df, use_prev_day_signal=True, params=None):
+
+    def evaluate(self, df, use_prev_day_signal=False, params=None):
+        """支撑位：回踩支撑买、跌破支撑卖（v7.32 FR-5 重做）
+
+        历史缺陷（EVAL-7.32 §3.2）：支撑取「近 window 日最低价」，但窗口右端
+        包含了信号 bar 自己 → 支撑 = min(…, 今日最低) ≤ 今日最低 ≤ 今日收盘，
+        而卖条件是 ``price < support * 0.98``，等价于要求「收盘比今日自己的最低价
+        还低 2%」，**数学上永不成立**。实测：2 年 133~213 次买入、**0 次卖出**、
+        换手 0.00、仓位恒 1.0 —— 界面却显示有买卖点。
+
+        修法（不是简单切口径）：支撑改为**信号 bar 之前的闭合窗口快照**
+        （``iloc[pos-window:pos]``），卖条件改为**固定破位阈值**（默认 0，
+        即跌破快照支撑就卖）。这样支撑不会因当日创新低而下移，
+        buy（回踩）与 sell（破位）也互斥。
+        """
         p = self._params(params)
         d = self._ascending(df)
         window = int(p.get("lookback", 20))
-        bar = _signal_bar(d, use_prev_day_signal)
-        if bar.empty:
+        cooldown = int(p.get("cooldown", 10))
+        recover = float(p.get("recover", 0.05))
+        pos = signal_pos(d, use_prev_day_signal)
+        if pos < 1:
             return TimingSignal(message="数据不足")
-        # 支撑=近window日最低价; 价格回踩支撑附近买, 跌破支撑卖
-        idx = d.index[-1] if use_prev_day_signal else len(d) - 1
-        hist = d.iloc[max(0, idx - window):idx]
-        support = float(hist["low"].min()) if len(hist) else float(bar["low"])
+        bar = _signal_bar(d, use_prev_day_signal)
+        # 闭合窗口：严格不含信号 bar，支撑是"过去的低点"，不随当日新低下移
+        hist = d.iloc[max(0, pos - window):pos]
+        if hist.empty:
+            return TimingSignal(message="数据不足")
+        support = float(hist["low"].min())
+        if not support > 0:
+            return TimingSignal(message="数据不足")
         price = float(bar["close"])
         buf = float(p.get("buffer", 0.03))
-        if price <= support * (1 + buf) and price >= support * 0.98:
-            return TimingSignal("buy", 0.6, 1.0, support=support, message="回踩支撑")
-        if price < support * 0.98:
-            return TimingSignal("sell", 0.8, 0.0, support=support, message="跌破支撑")
-        return TimingSignal("hold", 0.0, 1.0, support=support)
+        break_buf = float(p.get("break_buffer", 0.0))
+
+        # v7.33 FR-4: 破位后冷静期。
+        # 支撑取的是滚动窗口最低价，**破位当天这根大阴线会把支撑一起拉低**，
+        # 于是次日"价格 < 新支撑*1.03"又成立 → 刚刚止损又买回，来回打水漂。
+        # 所以要用「破位前的支撑」（把冷却期排除在窗口外）来判断"最近是否破过位"，
+        # 破过就必须先收复 ref*(1+recover) 才允许再买。
+        _ref_end = max(0, pos - cooldown)
+        ref_hist = d.iloc[max(0, _ref_end - window):_ref_end]
+        ref_support = float(ref_hist["low"].min()) if len(ref_hist) else support
+        recent_close = d["close"].iloc[max(0, pos - cooldown):pos]
+        broke_recently = bool((recent_close < ref_support).any()) if len(recent_close) and ref_support > 0 else False
+
+        if price < support * (1 - break_buf):
+            return TimingSignal("sell", 0.8, 0.0, support=round(support, 2),
+                                indicators={"support": round(support, 2), "price": round(price, 2),
+                                            "broke_recently": broke_recently},
+                                message="跌破支撑")
+        if price <= support * (1 + buf) and price >= support * (1 - break_buf):
+            if broke_recently and price < ref_support * (1 + recover):
+                return TimingSignal("hold", 0.0, 1.0, support=round(support, 2),
+                                    indicators={"support": round(support, 2),
+                                                "ref_support": round(ref_support, 2),
+                                                "price": round(price, 2),
+                                                "broke_recently": True},
+                                    message="破位冷静期（需收复 %.1f）" % (ref_support * (1 + recover)))
+            strength = round(min(1.0, (support * (1 + buf) - price)
+                                 / max(support * buf, 1e-9)), 4)
+            return TimingSignal("buy", max(0.2, 0.6 * strength), 1.0, support=round(support, 2),
+                                indicators={"support": round(support, 2), "price": round(price, 2),
+                                            "broke_recently": broke_recently},
+                                message="回踩支撑")
+        return TimingSignal("hold", 0.0, 1.0, support=round(support, 2),
+                            indicators={"support": round(support, 2), "price": round(price, 2),
+                                        "broke_recently": broke_recently})
 
 
 class TurtleTiming(TimingStrategy):
     id = "turtle"
     name = "海龟择时"
-    def evaluate(self, df, use_prev_day_signal=True, params=None):
+    def evaluate(self, df, use_prev_day_signal=False, params=None):
         return _turtle_core(self, df, use_prev_day_signal, params, low=False, plus=False)
 
 
 class LowTurtleTiming(TimingStrategy):
     id = "low_turtle"
     name = "低位海龟"
-    def evaluate(self, df, use_prev_day_signal=True, params=None):
+    def evaluate(self, df, use_prev_day_signal=False, params=None):
         return _turtle_core(self, df, use_prev_day_signal, params, low=True, plus=False)
 
 
 class TurtlePlusTiming(TimingStrategy):
     id = "turtle_plus"
     name = "海龟plus"
-    def evaluate(self, df, use_prev_day_signal=True, params=None):
+    def evaluate(self, df, use_prev_day_signal=False, params=None):
         return _turtle_core(self, df, use_prev_day_signal, params, low=False, plus=True)
 
 
 def _turtle_core(st, df, use_prev, params, low, plus):
-    """海龟族核心: 唐奇安通道突破入场, ATR 加仓, 反向通道离场"""
+    """海龟族核心: 唐奇安通道突破入场, ATR 加仓, 通道/ATR 离场
+
+    v7.33 的结论是**维持原口径**，但把 ATR 接进风控并留成开关：
+
+    1. 原实现 ``atr_v`` 只用来算 ``strength``（一个展示值），完全没参与买卖判定
+       —— 这仍是缺陷，现已接入吊灯离场 ``近 n_out 日最高 − k*ATR``。
+    2. 但把它**设为默认是被实测否决的**：12 标的 2 年配对检验，吊灯离场比原通道
+       离场**平均差 6.2pp、10/12 标的不如原来**（样本内 −5.0 / 样本外 −1.1）。
+       原因是本样本（2025-2026 大盘蓝筹）里"快离场"起的是减仓作用，不是止损。
+
+    所以默认仍是 ``exit_mode='channel'`` + ``n_exit=5/6``；``'atr'`` / ``'both'``
+    是**可选实验档**。改默认前必须重跑 ``scripts/diag_7_33/_ab_v733.py``：
+    12 标的 × 样本内外 × 配对比较，不接受"换个样本就更好"。
+    """
     p = st._params(params)
     d = st._ascending(df)
     n_in = int(p.get("n_entry", 10 if not low else 1))
-    n_out = int(p.get("n_exit", 5 if not low else 6))
+    # v7.33 实测否决：曾把默认改成 max(2*n_in,10)（"离场通道不得窄于入场"），
+    # 12 标的 2 年配对检验 **10/12 更差、均值 −6.2pp**（样本内 −5.0 / 样本外 −1.1）。
+    # 原判断"74 笔成交=churn"来自一个引擎缺陷（暴露不保持，见 overlay.py），
+    # 修好之后海龟本来就只有 22 笔/2 年，并不高换手。故维持原口径，ATR 只作开关。
+    _exit_default = 6 if low else 5
+    n_out = int(p.get("n_exit", _exit_default))
     atr_p = int(p.get("atr_period", 10 if not low else 12))
-    if len(d) < max(n_in, n_out, atr_p) + 1:
+    k_atr = float(p.get("exit_atr", 2.5))
+    if len(d) < max(n_in, n_out, atr_p, 20) + 1:
         return TimingSignal(message="数据不足")
-    idx = d.index[-1] if use_prev else len(d) - 1
+    idx = signal_pos(d, use_prev)
     bar = _signal_bar(d, use_prev)  # _turtle_core 内参数名为 use_prev
     entry_high = float(d["high"].iloc[max(0, idx - n_in):idx].max())  # 前n_in日最高(不含当日)
-    exit_low = float(d["low"].iloc[max(0, idx - n_out):idx].min())
-    atr_v = float(_atr(d, atr_p).iloc[idx]) if not pd.isna(_atr(d, atr_p).iloc[idx]) else 0.0
+    win = d.iloc[max(0, idx - n_out):idx]
+    exit_low = float(win["low"].min()) if len(win) else float(bar["low"])
+    recent_high = float(win["high"].max()) if len(win) else float(bar["high"])
+    atr_s = _atr(d, atr_p)
+    atr_v = float(atr_s.iloc[idx]) if not pd.isna(atr_s.iloc[idx]) else 0.0
     price = float(bar["close"])
-    # 离场优先(跌破短期通道低点)
-    if price < exit_low:
-        return TimingSignal("sell", 0.8, 0.0, support=exit_low, message="跌破海龟离场通道")
+
+    exit_mode = str(p.get("exit_mode", "channel"))   # v7.33: 默认维持通道离场，ATR 为可选
+    chandelier = recent_high - k_atr * atr_v if atr_v > 0 else exit_low
+    if exit_mode == "channel":
+        exit_line = exit_low
+    elif exit_mode == "both":
+        exit_line = min(chandelier, exit_low)   # 两者都破才走 → 更宽的离场
+    else:
+        exit_line = chandelier
+    # 离场优先
+    if price < exit_line:
+        return TimingSignal("sell", 0.8, 0.0, support=round(exit_line, 2),
+                            indicators={"exit_line": round(exit_line, 2),
+                                        "exit_low": round(exit_low, 2),
+                                        "atr": round(atr_v, 3), "exit_mode": exit_mode},
+                            message="跌破海龟离场线(%s)" % exit_mode)
     # 入场(突破n_in日高点); low 变体额外要求不高于MA20(低位)
     if price > entry_high:
         if low and "close" in d.columns:
@@ -162,7 +247,7 @@ def _turtle_core(st, df, use_prev, params, low, plus):
 class UptrendPullbackTiming(TimingStrategy):
     id = "uptrend_pullback"
     name = "趋势回调缩量"
-    def evaluate(self, df, use_prev_day_signal=True, params=None):
+    def evaluate(self, df, use_prev_day_signal=False, params=None):
         p = self._params(params)
         d = self._ascending(df)
         ma_n = int(p.get("ma_period", 20))
@@ -170,7 +255,7 @@ class UptrendPullbackTiming(TimingStrategy):
         bar = _signal_bar(d, use_prev_day_signal)
         if bar.empty or len(d) < ma_n + 1:
             return TimingSignal(message="数据不足")
-        idx = d.index[-1] if use_prev_day_signal else len(d) - 1
+        idx = signal_pos(d, use_prev_day_signal)
         ma = float(d["close"].iloc[idx - ma_n + 1:idx + 1].mean())
         vol_now = float(bar["volume"])
         vol_avg = float(d["volume"].iloc[max(0, idx - 5):idx].mean())
@@ -186,7 +271,21 @@ class UptrendPullbackTiming(TimingStrategy):
 class ShunShiBaoTiming(TimingStrategy):
     id = "macd_bollinger"
     name = "顺势宝(MACD+布林)"
-    def evaluate(self, df, use_prev_day_signal=True, params=None):
+
+    def evaluate(self, df, use_prev_day_signal=False, params=None):
+        """MACD + 布林：**金叉事件买入**，空头破中轨卖出（v7.33 FR-2）
+
+        历史缺陷（EVAL-7.33 §3 C3）：买入条件是 ``dif > dea`` —— 那是**状态**
+        不是**事件**。462 个交易日里 337 天（73%）都满足，于是"信号"等于
+        "每天都在喊买"，换手 40 笔全靠成本堆出来（毛 +4.0pp，净 −1.5pp）。
+        真正的金叉一年只有 5~10 次。
+
+        修法：买入改判**当日金叉**（前一日 dif ≤ dea 且当日 dif > dea）；
+        卖出保留状态判定（``dif < dea`` 且跌破中轨）——离场用状态是对的，
+        否则死叉那天没卖成，要等下一次死叉才能走。
+
+        ``entry_mode='state'`` 可回退到旧行为（仅供对比实验）。
+        """
         p = self._params(params)
         d = self._ascending(df)
         period, mult = int(p.get("period", 20)), float(p.get("multiplier", 2.0))
@@ -196,13 +295,30 @@ class ShunShiBaoTiming(TimingStrategy):
         es = d["close"].ewm(span=26, adjust=False).mean()
         d["dif"] = ef - es
         d["dea"] = d["dif"].ewm(span=9, adjust=False).mean()
+        pos = signal_pos(d, use_prev_day_signal)
         bar = _signal_bar(d, use_prev_day_signal)
-        if bar.empty or pd.isna(bar.get("mid")):
+        if bar.empty or pd.isna(bar.get("mid")) or pos < 1:
             return TimingSignal(message="数据不足")
         price = float(bar["close"])
-        macd_up = float(bar["dif"]) > float(bar["dea"])
-        if macd_up and price > float(bar["mid"]) and price <= float(bar["up"]):
-            return TimingSignal("buy", 0.7, 1.0, message="MACD多头+站中轨")
-        if not macd_up and price < float(bar["mid"]):
-            return TimingSignal("sell", 0.7, 0.0, message="MACD空头+破中轨")
+        dif, dea = float(bar["dif"]), float(bar["dea"])
+        diff_p = float(d["dif"].iloc[pos - 1])
+        dea_p = float(d["dea"].iloc[pos - 1])
+        golden_cross = diff_p <= dea_p and dif > dea
+        dead_cross = diff_p >= dea_p and dif < dea
+        macd_up = dif > dea
+
+        entry_mode = str(p.get("entry_mode", "event"))
+        can_buy = golden_cross if entry_mode == "event" else macd_up
+        if can_buy and price > float(bar["mid"]) and price <= float(bar["up"]):
+            msg = "MACD金叉+站中轨" if entry_mode == "event" else "MACD多头+站中轨"
+            return TimingSignal("buy", 0.7, 1.0,
+                                indicators={"dif": round(dif, 4), "dea": round(dea, 4),
+                                            "golden_cross": bool(golden_cross)},
+                                message=msg)
+        # 卖出仍用状态：死叉当日 + 破中轨，或空头趋势中跌破中轨 2%
+        if (dead_cross and price < float(bar["mid"])) or (
+                not macd_up and price < float(bar["mid"]) * 0.98):
+            return TimingSignal("sell", 0.7, 0.0,
+                                indicators={"dif": round(dif, 4), "dea": round(dea, 4)},
+                                message="MACD死叉+破中轨")
         return TimingSignal("hold", 0.0, 1.0)

@@ -13,7 +13,7 @@
 | FR | 需求 | 实现 | 状态 |
 |---|---|---|---|
 | FR-7.5-1 | 8 个择时策略统一契约 + 仓位 Overlay | `backend/timing/base.py` 定义 `TimingSignal`/`TimingStrategy`；`strategies.py` 实现布林/RSI/支撑/海龟/低位海龟/海龟plus/趋势回调缩量/顺势宝 8 策略；`overlay.py` 输出 0–1 仓位系数 | ✅ |
-| FR-7.5-1（落地） | Overlay 注入回测、共用单一引擎 | `strategy_sdk/backtest.py::backtest_holdings` 新增 `timing_exposure` 参数；`build_exposure_series` 实现"信号次日生效"；不新增执行引擎 | ✅ |
+| FR-7.5-1（落地） | Overlay 注入回测、共用单一引擎 | `strategy_sdk/backtest.py::backtest_holdings` 新增 `timing_exposure` 参数；`build_exposure_series` 实现"信号次日生效"；不新增执行引擎 | ⚠️ **原标 ✅，v7.32 实测改判**：形参存在、`build_exposure_series` 存在，但注入代码写在 `if prices:` 分支**之后**，而该分支提前 `return` —— 生产路径（带价格面板的 T+1 撮合）传与不传 `timing_exposure` 结果都是同一个数（实测 3.27% vs 3.27%），且无 warning。**v7.32 FR-7 已修**：注入上移到函数入口并回显 `timing_applied`，见 `tests/test_engine_unified_732.py::test_tc_5_1_timing_exposure_applied_on_t1_path`。 |
 | FR-7.5-2 | 择时研究 API | `api/v1/timing_api.py`：`GET /api/timing/strategies`、`POST /api/timing/evaluate`（买卖点序列 + 研究预览绩效）、`POST /api/timing/state`；逐日切片只用 `[:i+1]` 防前视。前端子页属 y.2 | ✅（后端） |
 | FR-7.5-3 | HMM 四状态 + 迁移概率 + 历史时间轴 | `market_state.py`：`GaussianHMM` 优先（hmmlearn 0.3.3 锁定），依赖缺失/样本退化降级启发式；四状态语义一致，数据不足诚实 `unknown` | ✅ |
 | FR-7.5-4 | ADX 档位 + 市场温度 | `adx_tier`（clear/emerging/ranging）、`market_temperature`（0–100）→ `exposure_cap` / `temperature_exposure` | ✅ |

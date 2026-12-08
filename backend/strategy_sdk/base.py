@@ -158,16 +158,37 @@ class StrategyContext:
     """策略执行上下文: 数据门户 + 参数 + 评估日"""
 
     def __init__(self, portal: DataPortal, params: Dict[str, Any], as_of: str,
-                 max_workers: int = 1):
+                 max_workers: int = 1, universe: Optional[List[str]] = None,
+                 start: Optional[str] = None):
         self.portal = portal
         self.params = params
         self.as_of = as_of          # YYYY-MM-DD, 信号只可用 <= as_of 的数据
         self.max_workers = max_workers   # v3.21: 全池取数并发度(默认1串行)
+        # v7.32 FR-9/FR-10: 选股池与取数起点由**请求**驱动，不再由各策略硬编码
+        self.universe = list(universe) if universe else None
+        self.start = str(start) if start else None
 
-    def panel(self, fields: List[str], start: str, universe: Optional[List[str]] = None) -> pd.DataFrame:
-        """取数(自动限制 end=as_of, 防前视); 全池模式并发取数"""
-        return self.portal.get_panel(fields, start, self.as_of, universe,
-                                     max_workers=self.max_workers)
+    def panel(self, fields: List[str], start: str = None,
+              universe: Optional[List[str]] = None) -> pd.DataFrame:
+        """取数(自动限制 end=as_of, 防前视)。
+
+        v7.32 FR-9（窗口）：策略传的 ``start`` 是它自己的指标窗口（120~400 日），
+        历史实现里这个值**盖住了**用户请求的区间 —— 实测多因子请求 18 个月只得
+        39 个交易日，于是 ``annual_return`` 恒 null、"结论不可信"横幅永久亮着。
+        现改为：请求区间更早时取更早者（``min``），用户选多长就真跑多长。
+        区间头部若干日会被指标预热消耗，这是正常代价，已在 PRD §3 声明。
+
+        v7.32 FR-10（池）：``universe`` 缺省取 ``self.universe`` —— 历史实现里
+        12/16 个策略调 ``ctx.panel`` 不传池，而 DataPortal 见到空池直接返回
+        空 DataFrame，于是这些策略的回测**恒空、从不报错**。
+        """
+        effective_start = str(start) if start else None
+        if self.start:
+            effective_start = (min(effective_start, self.start)
+                               if effective_start else self.start)
+        effective_universe = universe if universe else self.universe
+        return self.portal.get_panel(fields, effective_start, self.as_of,
+                                     effective_universe, max_workers=self.max_workers)
 
 
 # ---------- 策略基类 ----------
@@ -196,9 +217,12 @@ class BaseStrategy(ABC):
             merged[spec.key] = spec.validate(raw)
         return merged
 
-    def context(self, portal: 'DataPortal', params: Dict[str, Any], as_of: str) -> StrategyContext:
+    def context(self, portal: 'DataPortal', params: Dict[str, Any], as_of: str,
+                universe: Optional[List[str]] = None,
+                start: Optional[str] = None) -> StrategyContext:
         """便捷构造执行上下文(参数自动校验并入默认)"""
-        return StrategyContext(portal=portal, params=self.validate_params(params), as_of=as_of)
+        return StrategyContext(portal=portal, params=self.validate_params(params),
+                               as_of=as_of, universe=universe, start=start)
 
     # ---- 信号 ----
 

@@ -30,6 +30,8 @@ class ExecutionConfig:
     slippage: float = 0.0005
     impact: float = 0.0003
     min_commission: float = 5.0
+    # v7.32 FR-1: 过户费（沪深 A 股 成交额 0.001%，双边）
+    transfer_fee_rate: float = 0.00001
     lot_size: int = 100
     star_lot_size: int = 200
     max_defer_days: int = MAX_DEFER_DAYS
@@ -43,6 +45,7 @@ class ExecutionConfig:
             slippage=self.slippage,
             impact=self.impact,
             min_commission=self.min_commission,
+            transfer_fee_rate=self.transfer_fee_rate,
         ))
 
 
@@ -109,6 +112,23 @@ def _bar_limits(code: str, bar: dict) -> tuple:
         return None, None
     pct = limit_pct(code, bool(bar.get('is_st')))
     return round(prev * (1 + pct), 2), round(prev * (1 - pct), 2)
+
+
+def _constraint_unknown(bar: dict) -> bool:
+    """该 bar 的交易约束（停牌/ST/涨跌停）是否**不可知**。
+
+    v7.32 FR-3: 判据是"缺失即未知"，不是"显式标了 unknown 才算未知"。
+    宁可对外报覆盖率不足，也不能默认约束已校验。
+    """
+    if not bar:
+        return True
+    src = bar.get('constraint_source')
+    if src in (None, '', 'unknown'):
+        return True
+    # 有来源标识但没有前收，涨跌停价依然算不出来 → 依然未知
+    if _num(bar.get('prev_close')) is None and _num(bar.get('limit_up')) is None:
+        return True
+    return False
 
 
 def _is_suspended(bar: dict) -> bool:
@@ -204,12 +224,19 @@ def run_execution(signal_weights: Dict[str, Dict[str, float]],
 
     # v7.31 (FR-A5): PIT 停牌/ST 约束覆盖率（缺失如实警示，不默认 False）
     _total_bars = sum(len(s) for s in (bars or {}).values())
+    # v7.32 FR-3: 覆盖率必须按「缺失也算未知」统计。
+    # v7.31 这里只认 =='unknown'，而 panel_to_returns_and_prices 产出的 bar
+    # **根本没有 constraint_source 字段**（值为 None），于是 0 条命中 → 覆盖率
+    # 上报 1.0，等于对外宣称"所有约束都校验过了"。现改为 None/''/'unknown' 全计未知。
     _unknown_bars = sum(1 for s in (bars or {}).values() for b in s.values()
-                        if b.get('constraint_source') == 'unknown')
+                        if _constraint_unknown(b))
     res.constraint_coverage = (1.0 - _unknown_bars / _total_bars) if _total_bars else 0.0
     if _unknown_bars:
         res.warnings.append(
-            f'PIT 停牌/ST 标记缺失: {_unknown_bars}/{_total_bars} 条 bar 约束未知')
+            f'PIT 停牌/ST 标记缺失: {_unknown_bars}/{_total_bars} 条 bar 约束未知'
+            f'（覆盖率 {res.constraint_coverage:.2%}，涨跌停/停牌约束可能未生效）')
+    elif not _total_bars:
+        res.warnings.append('无行情 bar，交易约束覆盖率未知（按 0 处理，不是 100%）')
 
     if trading_dates is None:
         dates_set = set()
@@ -399,6 +426,22 @@ def panel_to_returns_and_prices(panel) -> tuple:
     """v7.24 FR-2: 行情面板(date×symbol) → (收益矩阵, prices 字典)。
 
     prices 键为 YYYYMMDD，供 run_execution 直接使用；面板为空返回 (None, None)。
+
+    v7.32 FR-2（**关键修复**）：本函数 v7.31 只产出 OHLC 四个字段，而撮合层判
+    涨停/跌停要 ``prev_close``（或 ``limit_up``/``limit_down``）—— 字段缺席 →
+    ``_bar_limits`` 恒返回 (None, None) → 一字涨停照样买入。实测：面板第 2 天
+    open=high=low=close=涨停价，仍成交 9000 股。
+
+    现按 ``load_qfq_bars`` 的字段契约补齐：
+      - ``prev_close``：同标的前一交易日收盘（**按标的 groupby，不跨标的错位**）
+      - ``limit_up`` / ``limit_down``：由 prev_close × 涨跌停幅度（主板10%/双创20%/
+        北交所30%/ST 5%）
+      - ``suspended`` / ``is_st`` / ``amount``：面板若有同名列则透传
+      - ``constraint_source``：``'panel_pit'``（面板自带停牌/ST 列）／
+        ``'panel_derived'``（仅由 OHLC 推导涨跌停）／``'unknown'``（连前收都没有）
+
+    ``constraint_source='unknown'`` 会让 ``run_execution`` 的约束覆盖率 < 1 并出
+    warning —— 这是有意的：覆盖率低是**事实披露**，不是错误。
     """
     if panel is None or getattr(panel, 'empty', True):
         return None, None
@@ -407,14 +450,42 @@ def panel_to_returns_and_prices(panel) -> tuple:
     df['symbol'] = df['symbol'].astype(str)
     returns = df.pivot_table(index='date', columns='symbol',
                              values='close').sort_index().pct_change()
+
+    has_susp_col = 'suspended' in df.columns or 'is_suspended' in df.columns
+    has_st_col = 'is_st' in df.columns or 'st' in df.columns
+    has_amount = 'amount' in df.columns or 'turnover' in df.columns
+
+    # 同标的前一交易日收盘（先按 symbol+date 排序，避免面板乱序导致错位）
+    df = df.sort_values(['symbol', 'date'])
+    df['_prev_close'] = df.groupby('symbol', sort=False)['close'].shift(1)
+
     prices: Dict[str, Dict[str, dict]] = {}
     for row in df.to_dict('records'):
         code, date = str(row.get('symbol') or ''), str(row.get('date') or '')
         if not code or not date:
             continue
-        prices.setdefault(code, {})[date] = {
+        prev_close = _num(row.get('_prev_close'))
+        is_st = bool(row.get('is_st', row.get('st', False)) or False)
+        bar = {
             'open': row.get('open'), 'close': row.get('close'),
-            'high': row.get('high'), 'low': row.get('low')}
+            'high': row.get('high'), 'low': row.get('low'),
+            'prev_close': prev_close,
+        }
+        if prev_close is not None and prev_close > 0:
+            pct = limit_pct(code, is_st)
+            bar['limit_up'] = round(prev_close * (1 + pct), 2)
+            bar['limit_down'] = round(prev_close * (1 - pct), 2)
+            bar['constraint_source'] = 'panel_pit' if (has_susp_col or has_st_col) else 'panel_derived'
+        else:
+            # 首个交易日（无前收）→ 涨跌停价算不出来，如实标 unknown
+            bar['constraint_source'] = 'unknown'
+        if has_susp_col:
+            bar['suspended'] = bool(row.get('suspended', row.get('is_suspended', False)) or False)
+        if has_st_col:
+            bar['is_st'] = is_st
+        if has_amount:
+            bar['amount'] = row.get('amount', row.get('turnover'))
+        prices.setdefault(code, {})[date] = bar
     return returns, prices
 
 

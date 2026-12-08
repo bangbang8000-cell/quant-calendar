@@ -91,5 +91,17 @@ def evaluate_backtest_credibility(result: Dict) -> Dict:
         reasons.append('有效交易日不足')
     if checks.get('lookahead_passed') is False:
         reasons.append(r.get('lookahead_reason') or '未通过未来函数检查')
+    # v7.32 (FR-3): 约束覆盖率**软**检查 —— 缺失是事实披露，不是致命错误，
+    # 因此只记 warning 与 checks，不进 blocking_reasons（避免把"数据缺字段"
+    # 说成"策略不可信"，但也绝不允许它静默 100%）。
+    _cov = r.get('constraint_coverage')
+    _warnings = list(r.get('warnings') or [])
+    if _cov is not None:
+        _cov = float(_cov)
+        checks['constraint_coverage_ok'] = _cov >= 0.999
+        if _cov < 0.999:
+            _warnings.append(
+                '交易约束覆盖率 %.2f%% < 100%%：涨跌停/停牌可能未全部生效，'
+                '该结论对成交假设敏感' % (_cov * 100))
     return {'credible': not reasons, 'blocking_reasons': reasons, 'checks': checks,
-            'warnings': list(r.get('warnings') or [])}
+            'warnings': _warnings}

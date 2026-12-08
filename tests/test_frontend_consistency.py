@@ -573,8 +573,12 @@ def test_factor_ic_wiring():
     assert '@router.get("/factor-ic")' in api, "后端应提供 GET /api/market/factor-ic"
     be = _read_backend("factor_ic.py")
     for fn in ("spearman_corr", "compute_cross_section_ic", "evaluate_ic_series", "build_factor_ic_report"):
+        # v7.32-T1 拆分后这些名字由 factor_ic.py re-export，仍在本文可查
         assert fn in be, f"factor_ic.py 应提供 {fn}"
-    assert "'有效'" in be and "'失效'" in be and "'不稳定'" in be, "应含三档标注"
+    # v7.32-T1: 窗口级 IC 统计与「有效/失效/不稳定」三档标注已拆到 factor_ic_windows.py
+    # （factor_ic.py 707 行顶在门禁线上）。判定仍成立：标注必须存在于实现所在模块。
+    win = _read_backend("factor_ic_windows.py")
+    assert "'有效'" in win and "'失效'" in win and "'不稳定'" in win, "应含三档标注"
     src = _read("js/components/dialogs/stock-detail.js")
     assert "factorIc" in src and "loadFactorIc" in src, "个股详情应接入因子有效性"
     assert "/api/market/factor-ic" in src, "应调用 /api/market/factor-ic"

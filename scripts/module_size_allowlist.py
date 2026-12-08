@@ -27,10 +27,9 @@ PENDING_SPLIT = {
     # v7.29: 回测页新增多选批量/任务进度/日期自动后超限, 待拆任务 v7.29-T1
     # (按「视图/状态/取数」三段拆分: 回测取数+轮询可独立成 workspace-backtest.js)
     'frontend/js/app-logic/workspace.js': 'v7.29-T1',
-    # v7.31: A 线计算口径修复(真实敏感性重跑/分层等权期序列/基准复利年化/撮合真实约束/
-    # 成本模型贯穿/口径版本落库)使 both 超限; 待拆任务 v7.32-T1
-    # (回测取数+撮合可独立成 backtest_execution 的兄弟模块; factor_ic 的多窗口/衰减
-    #  取数可独立成 factor_ic_windows.py)。
-    'backend/backtest.py': 'v7.32-T1',
-    'backend/factor_ic.py': 'v7.32-T1',
+    # v7.31: A 线计算口径修复使 backend/backtest.py(798) 与 backend/factor_ic.py(707) 超限；
+    # v7.32-T1 已完成拆分并**按纪律移除条目**（反向门禁生效，两文件不得再超 700 行）：
+    #   backtest.py     → backtest_metrics.py（纯指标） + backtest_loader.py（取数/区间解析）
+    #   factor_ic.py    → factor_ic_windows.py（窗口级 IC 统计 + 多重检验）
+    # 若将来再度超限，请重新登记并写清"为什么这一版允许它超限"。
 }

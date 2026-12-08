@@ -51,8 +51,16 @@ class TestTradeCost:
 
     def test_total_decomposition(self):
         c = CostModel().compute_trade(100000, is_buy=False)
+        # v7.32 FR-1: 成本五项（佣金/印花/滑点/冲击 + 过户费），过户费双边
         assert c.total == pytest.approx(
-            c.commission + c.stamp_duty + c.slippage + c.impact)
+            c.commission + c.stamp_duty + c.slippage + c.impact + c.transfer_fee)
+
+    def test_transfer_fee_both_sides(self):
+        """v7.32 FR-1: 过户费 万0.1 双边 —— 买入也收，且金额 = 成交额 × 费率"""
+        buy = CostModel().compute_trade(100000, is_buy=True)
+        sell = CostModel().compute_trade(100000, is_buy=False)
+        assert buy.transfer_fee == pytest.approx(1.0)   # 10万 × 万0.1
+        assert sell.transfer_fee == pytest.approx(1.0)  # 卖出同额
 
     def test_total_rate(self):
         c = CostModel().compute_trade(100000, is_buy=True)
@@ -61,17 +69,19 @@ class TestTradeCost:
 
 class TestCostModel:
     def test_turnover_rate(self):
-        """换手率 T 的成本率 = 佣金+滑点+冲击 + 印花税/2 (买卖各半)"""
+        """换手率 T 的成本率 = 佣金+滑点+冲击+过户费 + 印花税/2 (买卖各半)"""
         m = CostModel(DEFAULT_CONFIG)
         expect = (DEFAULT_CONFIG.commission_rate + DEFAULT_CONFIG.slippage
-                  + DEFAULT_CONFIG.impact + DEFAULT_CONFIG.stamp_duty_rate / 2)
+                  + DEFAULT_CONFIG.impact + DEFAULT_CONFIG.transfer_fee_rate
+                  + DEFAULT_CONFIG.stamp_duty_rate / 2)
         assert m.turnover_rate() == pytest.approx(expect)
 
     def test_round_trip_rate(self):
-        """100% 换手单边成本率 = 2×佣金 + 印花税 + 2×滑点 + 2×冲击"""
+        """100% 换手单边成本率 = 2×佣金 + 印花税 + 2×滑点 + 2×冲击 + 2×过户费"""
         m = CostModel(DEFAULT_CONFIG)
         expect = (2 * DEFAULT_CONFIG.commission_rate + DEFAULT_CONFIG.stamp_duty_rate
-                  + 2 * DEFAULT_CONFIG.slippage + 2 * DEFAULT_CONFIG.impact)
+                  + 2 * DEFAULT_CONFIG.slippage + 2 * DEFAULT_CONFIG.impact
+                  + 2 * DEFAULT_CONFIG.transfer_fee_rate)
         assert m.round_trip_rate() == pytest.approx(expect)
 
     def test_pluggable_custom_config(self):

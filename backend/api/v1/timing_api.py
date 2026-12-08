@@ -5,6 +5,8 @@
 - GET  /api/timing/strategies  8 策略清单 + Overlay 仓位映射
 - POST /api/timing/evaluate    买卖点序列 + 研究预览绩效 (不产矩阵)
 - POST /api/timing/state       市场状态 + 迁移概率 + 历史时间轴
+- POST /api/timing/matrix      自选股 × 策略的**当前**信号矩阵
+- POST /api/timing/efficacy    自选股 × 策略的**近 N 个月效能**（v7.33，逐格跑真实回测）
 
 择时只输出仓位系数注入 generate_signals, 共用单一回测引擎; 不进日历。
 评估写入 research_experiments(timing / market_state), 失败静默不阻塞。
@@ -148,33 +150,25 @@ def _record(etype, subject, params, date_range, summary, result):
         logger.warning("[research_store] %s 实验记录跳过: %s", etype, e)
 
 
-def _simple_performance(asc: pd.DataFrame, points: List[Dict]) -> Dict[str, Any]:
-    """研究预览绩效: 信号次日生效, 按 exposure 加权净值 (最终以共用回测引擎为准)"""
-    if len(asc) < 2 or "close" not in asc.columns:
-        return {"total_return": 0.0, "note": "数据不足"}
-    close = pd.to_numeric(asc["close"], errors="coerce").reset_index(drop=True)
-    rets = close.pct_change().fillna(0.0).tolist()
-    by_date: Dict[str, float] = {}
-    for p in points:
-        by_date[p["date"]] = float(p["exposure"])
-    exposure, pending, equity, peak, max_dd = 1.0, None, 1.0, 1.0, 0.0
-    for i, r in enumerate(rets):
-        if pending is not None:
-            exposure = pending
-            pending = None
-        equity *= (1.0 + exposure * float(r))
-        peak = max(peak, equity)
-        max_dd = max(max_dd, (peak - equity) / peak)
-        # 当日收盘产生信号, 次日生效
-        sig = by_date.get(str(asc["date"].iloc[i]))
-        if sig is not None:
-            pending = sig
-    return {
-        "total_return": round(equity - 1.0, 4),
-        "max_drawdown": round(max_dd, 4),
-        "trade_count": len(points),
-        "note": "研究预览口径: 信号次日生效; 最终绩效以共用回测引擎为准",
-    }
+def _performance(asc: pd.DataFrame, points: List[Dict], sid: str,
+                 symbol: str, initial_capital=None, profile_name: str = "standard") -> Dict[str, Any]:
+    """择时绩效：**直接走共用回测引擎**（v7.32 FR-8）。
+
+    v7.31 及以前这里是自建的 ``_simple_performance``：单标的、收盘价平移、
+    **零成本**、无基准、不校验涨跌停 —— 与"回测"这个词不符。顺势宝在那套口径下
+    预览 +0.73%，计成本后 −2.91%（成本是毛收益的 5 倍）。现统一由
+    ``timing.api_bridge.run_timing_backtest`` 调 ``backtest_holdings`` 出数，
+    并附带买入持有基准与超额收益，避免"这点收益是策略给的还是市场给的"说不清。
+    """
+    from timing.api_bridge import run_timing_backtest
+    try:
+        perf = run_timing_backtest(asc, points, sid, symbol=symbol,
+                                   initial_capital=initial_capital,
+                                   profile_name=profile_name)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[timing] 共用引擎绩效计算失败: %s", e)
+        return {"available": False, "note": f"绩效计算失败: {e}"}
+    return perf
 
 
 @router.get("/strategies")
@@ -182,17 +176,20 @@ async def timing_strategies(_: Dict = Depends(get_non_guest_user)):
     """8 个择时策略清单 + Overlay 仓位映射 (不产持仓矩阵)"""
     from timing.overlay import _EXPOSURE
     from timing.registry import list_timing
+    from timing.gates import gate_spec
     strategies = list_timing()
     return {
         "strategies": strategies,
         "count": len(strategies),
+        # v7.33 FR-3: 门槛是策略级属性（RSI 默认关），页面需要能解释
+        "trend_gate": {s["id"]: gate_spec(s["id"]) for s in strategies},
         "exposure_mapping": _EXPOSURE,
         "output_contract": "TimingSignal -> Overlay 仓位系数; 不产持仓矩阵, 不进日历",
     }
 
 
 @router.post("/evaluate")
-async def timing_evaluate(payload: Dict[str, Any], _: Dict = Depends(get_non_guest_user)):
+def timing_evaluate(payload: Dict[str, Any], _: Dict = Depends(get_non_guest_user)):
     """逐日评估择时信号 → 买卖点序列 + 研究预览绩效 (Overlay 口径)"""
     sid = payload.get("sid") or payload.get("strategy_id")
     if not sid:
@@ -207,14 +204,18 @@ async def timing_evaluate(payload: Dict[str, Any], _: Dict = Depends(get_non_gue
     if not _bars_sufficient(df):
         raise HTTPException(status_code=422, detail="K线数据不足或 OHLC 字段缺失/全空, 无法评估择时")
     asc = _ascending(df)
-    use_prev = bool(payload.get("use_prev_day_signal", True))
+    # v7.32 FR-4: 默认 T 日收盘判 → 次日开盘成交（原默认 True 会再滞后一个交易日）
+    use_prev = bool(payload.get("use_prev_day_signal", False))
     params = payload.get("params")
     warmup = max(int(payload.get("warmup", 30)), 0)
 
     # 逐日切片: 第 i 日只用 [:i+1] 的数据, 杜绝整段前视
+    # v7.33 FR-3: 生产唯一入口 = 策略评估 + 入场门槛后处理（单一实现，不在各策略里各写一份）
+    from timing import gates as timing_gates
     points: List[Dict] = []
     for i in range(warmup, len(asc)):
-        sig = st.evaluate(asc.iloc[:i + 1].copy(), use_prev_day_signal=use_prev, params=params)
+        sig = timing_gates.evaluate(st, str(sid), asc.iloc[:i + 1],
+                                    use_prev_day_signal=use_prev, params=params)
         if sig.action in _TRADE_ACTIONS:
             disp = signal_display(sig)  # v7.20: 策略判断与展示文案同源
             points.append({
@@ -230,9 +231,11 @@ async def timing_evaluate(payload: Dict[str, Any], _: Dict = Depends(get_non_gue
             })
 
     from timing.overlay import signal_to_exposure
-    current = st.evaluate(asc, use_prev_day_signal=use_prev, params=params)
+    current = timing_gates.evaluate(st, str(sid), asc, use_prev_day_signal=use_prev, params=params)
     exposure = signal_to_exposure(current)
-    perf = _simple_performance(asc, points)
+    perf = _performance(asc, points, str(sid), str(payload.get("symbol") or "000001.SH"),
+                        initial_capital=payload.get("initial_capital"),
+                        profile_name=str(payload.get("cost_profile") or "standard"))
     result = {
         "sid": sid, "name": st.name, "data_source": source,
         "use_prev_day_signal": use_prev,
@@ -258,7 +261,7 @@ async def timing_evaluate(payload: Dict[str, Any], _: Dict = Depends(get_non_gue
 
 
 @router.post("/state")
-async def timing_state(payload: Dict[str, Any], _: Dict = Depends(get_non_guest_user)):
+def timing_state(payload: Dict[str, Any], _: Dict = Depends(get_non_guest_user)):
     """市场状态: 四状态 + 迁移概率 + 历史时间轴 + 温度/ADX 仓位上限"""
     df, source = _resolve_bars(payload)
     if df is None or df.empty or "close" not in df.columns:
@@ -321,12 +324,19 @@ def _signal_cell(sig) -> Dict[str, Any]:
 
     保留 action/strength/exposure/message 原字段, 不改变 overlay 契约;
     附加 label/tone/strength_band/meaning/exposure_note 供界面直读。
+
+    v7.32 FR-11: 额外给 ``is_no_signal`` / ``is_bullish`` —— 因为 ``hold`` 与
+    ``buy`` 的 exposure **都是 1.0**（"无信号不改原决策"），只报平均仓位会把
+    "3 个策略恒 hold"显示成"3 个策略 100% 仓位"，等于用数字撒谎。
     """
-    return signal_display(sig)
+    cell = signal_display(sig)
+    cell["is_no_signal"] = cell.get("action") == "hold"
+    cell["is_bullish"] = cell.get("action") in ("buy", "add")
+    return cell
 
 
 @router.post("/matrix")
-async def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_guest_user)):
+def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_guest_user)):
     """自选股 × 择时策略矩阵 (v7.13)
 
     - symbols 缺省时自动加载当前用户自选股 (watchlist), 也可显式传入
@@ -334,10 +344,12 @@ async def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_gu
     - 仍是 Overlay 契约: 单元格只承载仓位系数, 不产持仓矩阵、不进日历
     - 单只标的数据失败不阻塞整表 (行内 honest error)
     """
+    from timing import gates as timing_gates
     from timing.overlay import signal_to_exposure
     from timing.registry import TIMING_REGISTRY, get_timing
 
-    use_prev = bool(payload.get("use_prev_day_signal", True))
+    # v7.32 FR-4: 默认 T 日收盘判 → 次日开盘成交（原默认 True 会再滞后一个交易日）
+    use_prev = bool(payload.get("use_prev_day_signal", False))
     params = payload.get("params")
 
     symbols = [str(s).strip() for s in (payload.get("symbols") or []) if str(s).strip()]
@@ -379,16 +391,22 @@ async def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_gu
             exposures: List[float] = []
             for meta in strategies:
                 st = get_timing(meta["id"])
-                sig = st.evaluate(asc, use_prev_day_signal=use_prev, params=params)
+                sig = timing_gates.evaluate(st, meta["id"], asc,
+                                            use_prev_day_signal=use_prev, params=params)
                 cells[meta["id"]] = _signal_cell(sig)
                 exposures.append(float(signal_to_exposure(sig)))
             date_ranges.append(_date_range(asc))
+            _bull = sum(1 for c in cells.values() if c.get("is_bullish"))
             matrix_rows.append({
                 "symbol": sym,
                 "name": by_code.get(sym) or _stock_name(sym),
                 "data_source": source,
                 "signals": cells,
                 "avg_exposure": round(sum(exposures) / len(exposures), 4) if exposures else None,
+                # v7.32 FR-11: 该标的被多少个策略看多 / 无信号
+                "bullish_count": _bull,
+                "bullish_exposure": round(_bull / len(cells), 4) if cells else None,
+                "no_signal_count": sum(1 for c in cells.values() if c.get("is_no_signal")),
                 "error": None,
             })
         except Exception as e:
@@ -407,11 +425,17 @@ async def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_gu
             if cell:
                 acts[cell["action"]] = acts.get(cell["action"], 0) + 1
                 exps.append(float(cell["exposure"]))
+        _no_signal = acts.get("hold", 0)
+        _bullish = acts.get("buy", 0) + acts.get("add", 0)
         aggregate[meta["id"]] = {
             "action_counts": acts,
             "action_labels": {a: action_display(a)["label"] for a in acts},  # v7.20
             "action_tones": {a: action_display(a)["tone"] for a in acts},
             "avg_exposure": round(sum(exps) / len(exps), 4) if exps else None,
+            # v7.32 FR-11: 平均仓位无法区分"看多"与"没信号"，单列两项
+            "no_signal_count": _no_signal,
+            "bullish_count": _bullish,
+            "bullish_pct": round(_bullish / len(matrix_rows), 4) if matrix_rows else None,
         }
 
     all_dates = sorted({d for dr in date_ranges for d in dr})
@@ -441,3 +465,81 @@ async def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_gu
             all_dates, {"symbol_count": len(matrix_rows), "error_count": result["error_count"]},
             {"rows": matrix_rows, "aggregate": aggregate})
     return result
+
+# ─── v7.33 FR-5: 雷达 × 回测效能（每个单元格 = 该策略该标的近 N 个月真实回测） ───
+_EFFICACY_MAX_SYMBOLS = 12
+
+
+def _efficacy_symbols(payload: Dict[str, Any], user: Dict) -> tuple:
+    """标的解析：显式 symbols 优先，否则当前用户自选股（与矩阵同口径）。"""
+    symbols = [str(s).strip() for s in (payload.get("symbols") or []) if str(s).strip()]
+    from_watchlist = not symbols
+    rows_meta: List[Dict[str, str]] = []
+    if from_watchlist:
+        rows_meta = _watchlist_symbols(str(user.get("username") or ""))
+        if not rows_meta:
+            raise HTTPException(status_code=422, detail="自选股为空, 请先在自选股列表添加标的")
+        symbols = [m["code"] for m in rows_meta]
+    requested = len(symbols)
+    symbols = symbols[:_EFFICACY_MAX_SYMBOLS]
+    return symbols, from_watchlist, rows_meta, requested
+
+
+@router.post("/efficacy")
+def timing_efficacy(payload: Dict[str, Any], user: Dict = Depends(get_non_guest_user)):
+    """择时雷达的「近 N 个月效能」：**逐格跑真实回测**（v7.33 FR-5/FR-6）
+
+    与 ``/matrix`` 的区别：matrix 回答"今天什么信号"，本接口回答"这个策略在这个
+    标的上最近 N 个月到底有没有用"。后者必须走共用引擎（T+1 开盘价 + 五项成本 +
+    涨跌停约束 + 买入持有基准），否则"有效"两个字没有依据。
+
+    - ``sids`` 缺省 = 全部 8 个策略；**建议按策略逐列请求**（单列 12 标的约 15~30 秒）
+    - ``months`` 缺省 12，夹在 1~36
+    - 结果带进程内缓存（TTL 6h，键含 as_of），同一交易日重复打开是秒开
+    """
+    from timing.efficacy import compute_symbols
+    from timing.registry import TIMING_REGISTRY, get_timing
+
+    symbols, from_watchlist, rows_meta, requested = _efficacy_symbols(payload, user)
+    months = max(1, min(int(payload.get("months") or 12), 36))
+    sids = [str(s).strip() for s in (payload.get("sids") or []) if str(s).strip()]
+    if not sids:
+        sids = list(TIMING_REGISTRY.keys())
+    for sid in sids:
+        if sid not in TIMING_REGISTRY:
+            raise HTTPException(status_code=404, detail=f"未知择时策略: {sid}")
+
+    profile = str(payload.get("cost_profile") or "standard")
+    params = payload.get("params")
+    # warmup 需要额外历史：MA60 + 布林 + MACD 都要预热，否则前 60 根全 hold
+    lookback_days = months * 31 + 220
+
+    def _resolver(sym: str):
+        from datetime import date as _date
+        from timeutil import cst_today
+        end = str(cst_today())
+        start = (_date.fromisoformat(end) - timedelta(days=lookback_days)).isoformat()
+        return _resolve_bars({"symbol": sym, "start_date": start, "end_date": end})
+
+    try:
+        data = compute_symbols(symbols, sids, months=months, params=params,
+                               profile_name=profile, resolver=_resolver,
+                               use_cache=bool(payload.get("use_cache", True)))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    by_code = {m["code"]: m["name"] for m in rows_meta}
+    for c in data["cells"]:
+        c["name"] = by_code.get(c["symbol"]) or _stock_name(c["symbol"])
+    data.update({
+        "from_watchlist": from_watchlist,
+        "requested_count": requested,
+        "truncated": requested > len(symbols),
+        "max_symbols": _EFFICACY_MAX_SYMBOLS,
+        "overlay_only": True,
+        "generated_at": _signal_meta(None, ",".join(data["data_sources"] or []))["generated_at"],
+    })
+    # 不写 research_experiments：效能是**带缓存的只读视图**，不是研究实验。
+    # 前端按策略逐列请求（一次 8 条），写库会把实验表冲成噪声，而它本身可随时重算。
+    return data
+

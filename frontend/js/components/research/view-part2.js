@@ -114,7 +114,19 @@ window.__quantModules.researchPage.part2 = `                            </div>
                         <div class="text-sm-tertiary-mt8" v-if="backtestResult && backtestResult.used_range">
                             本次回测口径：区间 {{ backtestResult.used_range }} · 初始资金
                             {{ backtestResult.initial_capital != null ? fmtNum(backtestResult.initial_capital) : '—' }} 元
-                            · 费率 0.03% · 滑点 0.1%
+                            <!-- v7.32 FR-1: 费用逐项来自后端 cost_profile，不再前端硬编码（原写死"费率0.03%/滑点0.1%"，与模型实际值不符） -->
+                            <template v-if="backtestResult.cost_profile">
+                                · 档位 {{ backtestResult.cost_profile.name }}
+                                · 佣金 {{ fmtPct(backtestResult.cost_profile.commission_rate * 100, 3) }}
+                                · 印花 {{ fmtPct(backtestResult.cost_profile.stamp_duty_rate * 100, 3) }}（仅卖）
+                                · 过户 {{ fmtPct(backtestResult.cost_profile.transfer_fee_rate * 100, 4) }}
+                                · 滑点 {{ fmtPct(backtestResult.cost_profile.slippage * 100, 3) }}
+                                · 冲击 {{ fmtPct(backtestResult.cost_profile.impact * 100, 3) }}
+                                · 往返成本 <b>{{ fmtPct(backtestResult.cost_profile.round_trip_rate * 100, 3) }}</b>
+                            </template>
+                            <span v-if="backtestResult.data_lag_days" class="qc-chip is-warning">
+                                行情末端滞后 {{ backtestResult.data_lag_days }} 天
+                            </span>
                         </div>
                         <!-- v7.14 (FR-3): 数据降级持久警示条 (不可作为研究结论) -->
                         <div v-if="backtestDegraded" class="qr-degraded-banner" role="alert">

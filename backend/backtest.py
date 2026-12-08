@@ -7,7 +7,6 @@
 from typing import Dict, List, Optional, Tuple, Any
 from dataclasses import dataclass, field
 import logging
-import math
 
 from data_parser import parser
 
@@ -42,6 +41,8 @@ class BacktestResult:
     # v7.31 (FR-A5/A10): 约束与幸存者覆盖率（None=未知，不得当作 0 或 1）
     constraint_coverage: float = 0.0
     survivorship_coverage: Optional[float] = None
+    # v7.32 (FR-1): 资金/费用口径原样回显（页面看不到 = 口径在黑箱里）
+    cost_profile: Dict[str, Any] = field(default_factory=dict)
 
     # 风险指标
     max_drawdown: float = 0.0  # 最大回撤
@@ -79,259 +80,35 @@ class BacktestResult:
     message: str = ""
 
 
-# ==================== 回测真实性 (FR-3.18.8 / T8) ====================
-
-OUT_SAMPLE_RATIO = 0.2        # 后 20% 交易日为样本外
-SENSITIVITY_PCTS = (-0.2, -0.1, 0.1, 0.2)  # 核心参数 ±10% / ±20% 扰动
-OUTSAMPLE_RETURN_RATIO = 0.7  # 样本外收益 < 样本内 70% → 疑似过拟合
-SENSITIVITY_SPREAD_RATIO = 0.5  # 参数扰动收益极差 > |基准| 50% → 过度敏感
-
-# v7.24 FR-1: 回测最小样本门槛（用户决策：18 个自然月且 ≥360 有效交易日）
-TRADING_DAYS_PER_MONTH = 20.0
-MIN_SAMPLE_MONTHS = 18
-MIN_SAMPLE_DAYS = 360
-
-
-def split_insample_outsample(daily_returns, out_ratio: float = OUT_SAMPLE_RATIO):
-    """按位置切分样本内/样本外 (默认后 20% 交易日为样本外)"""
-    daily_returns = list(daily_returns)
-    n = len(daily_returns)
-    if n == 0:
-        return [], []
-    cut = int(n * (1 - out_ratio))
-    cut = max(1, min(cut, n - 1))
-    return daily_returns[:cut], daily_returns[cut:]
-
-
-def compute_profit_factor(daily_returns, initial_capital: float = 1.0) -> float:
-    """金额口径 profit_factor (v7.4 FR-7.4-5, 移植 KHunter 严谨口径)。
-
-    PF = 盈利交易总金额 / 亏损交易总金额绝对值。按净值曲线的逐笔盈亏(金额)计算,
-    而非简单胜率统计; 无亏损时返回 +inf, 无盈利时返回 0.0。
-    """
-    gains, losses = 0.0, 0.0
-    equity = float(initial_capital)
-    for r in daily_returns:
-        if r is None:
-            continue
-        pnl = equity * float(r)  # 该笔盈亏金额(以期初净值计)
-        equity *= (1 + float(r))
-        if pnl > 0:
-            gains += pnl
-        elif pnl < 0:
-            losses += abs(pnl)
-    if losses == 0:
-        return float('inf') if gains > 0 else 0.0
-    return round(gains / losses, 4)
-
-
-def kelly_fraction(win_rate: float, avg_win: float, avg_loss: float,
-                   fraction: float = 0.5) -> float:
-    """Kelly 建议仓位 (v7.4 FR-7.4-5, 移植 KHunter)。
-
-    f* = W - (1-W)/R, R = 平均盈利/平均亏损; fraction=0.5 为半 Kelly(保守)。
-    返回 [0, 1] 区间内的建议仓位, 参数非法返回 0(不造数)。
-    """
-    try:
-        w = float(win_rate)
-        aw, al = abs(float(avg_win)), abs(float(avg_loss))
-        if not (0 <= w <= 1) or al <= 0 or aw <= 0:
-            return 0.0
-        r = aw / al
-        f = w - (1 - w) / r
-        f = max(0.0, min(1.0, f)) * float(fraction)
-        return round(max(0.0, min(1.0, f)), 4)
-    except (ValueError, TypeError):
-        return 0.0
-
-
-def compute_period_metrics(daily_returns, annual_trading_days: int = 252,
-                           risk_free_rate: float = 0.03, dates=None,
-                           require_min_sample: bool = False,
-                           min_sample_months: float = MIN_SAMPLE_MONTHS,
-                           min_sample_days: int = MIN_SAMPLE_DAYS) -> Dict:
-    """由日收益率序列计算绩效指标（v7.24 FR-1：复利口径 + 样本门槛）。
-
-    - total_return 一律按净值复利：期末净值 / 期初净值 - 1，禁止日收益算术和。
-    - annual_return 使用复利净值与实际区间跨度；``require_min_sample=True`` 时
-      样本不足（跨度 <18 自然月或有效交易日 <360）返回 ``None`` 并给出去因。
-    - 默认 ``require_min_sample=False`` 保留旧调用方（因子分层/滚动评估等）语义。
-    """
-    rets = [float(r) for r in daily_returns if r is not None]
-    n = len(rets)
-    sample_months = _sample_months(dates, n)
-    if n == 0:
-        return {'total_return': 0.0, 'annual_return': None if require_min_sample else 0.0,
-                'max_drawdown': 0.0, 'volatility': 0.0, 'sharpe_ratio': 0.0,
-                'win_rate': 0.0, 'total_days': 0, 'sample_months': 0.0,
-                'annual_return_reason': '无有效交易日' if require_min_sample else '',
-                'annual_return_anomaly': False}
-    equity, peak, max_dd = 1.0, 1.0, 0.0
-    for r in rets:
-        equity *= (1 + r)
-        peak = max(peak, equity)
-        max_dd = min(max_dd, (equity - peak) / peak)
-    total = equity - 1.0
-    samples_ok = sample_months >= min_sample_months and n >= min_sample_days
-    years = n / float(annual_trading_days) if annual_trading_days else 0.0
-    annual_reason = ''
-    annual = None
-    annual_anomaly = False
-    try:
-        annual = math.exp(math.log(equity) / years) - 1 if years > 0 and equity > 0 else 0.0
-    except (OverflowError, ValueError):
-        annual = None
-        annual_reason = '年化数值溢出（收益异常），请核查样本与成交约束'
-    if annual is not None and abs(annual) > 10:  # >1000%
-        annual_anomaly = True
-        annual_reason = '年化超过 1000%，请核查样本、成本与成交约束'
-    if require_min_sample and not samples_ok:
-        annual = None
-        annual_reason = '样本不足（<18个月）'
-    # v7.31 (FR-A8): 均值口径修正 —— 用算术平均日收益, 不用"复利总收益 / 天数"
-    mean = sum(rets) / n
-    std = (sum((r - mean) ** 2 for r in rets) / n) ** 0.5 if n > 1 else 0.0
-    vol = std * (annual_trading_days ** 0.5)
-    rf_daily = risk_free_rate / annual_trading_days
-    sharpe = ((mean - rf_daily) / std * (annual_trading_days ** 0.5)) if (n > 1 and std > 0) else 0.0
-    # v7.31 (FR-A8): Sortino —— 下行标准差 (目标收益 = 无风险日收益)
-    downside = [min(r - rf_daily, 0.0) for r in rets]
-    dd_std = (sum(d * d for d in downside) / n) ** 0.5 if n > 0 else 0.0
-    sortino = ((mean - rf_daily) / dd_std * (annual_trading_days ** 0.5)) if (n > 1 and dd_std > 0) else 0.0
-    win = sum(1 for r in rets if r > 0) / n * 100
-    return {'total_return': round(total * 100, 2),
-            'annual_return': None if annual is None else round(annual * 100, 2),
-            'max_drawdown': round(max_dd * 100, 2), 'volatility': round(vol * 100, 2),
-            'sharpe_ratio': round(sharpe, 2), 'sortino_ratio': round(sortino, 2),
-            'win_rate': round(win, 2),
-            'total_days': n, 'sample_months': sample_months,
-            'annual_return_reason': annual_reason,
-            'annual_return_anomaly': annual_anomaly}
-
-
-def _sample_months(dates, n: int) -> float:
-    """样本跨度（自然月）：有日期用首尾日期差，否则按 20 交易日/月估算。"""
-    if dates and len(dates) >= 2:
-        try:
-            first = _parse_ymd(dates[0])
-            last = _parse_ymd(dates[-1])
-            if first and last and last >= first:
-                return round((last - first).days / 30.4375, 2)
-        except Exception:  # noqa: BLE001
-            logger.debug('样本跨度解析失败，回退交易日估算', exc_info=True)
-    return round(n / TRADING_DAYS_PER_MONTH, 2)
-
-
-def _parse_ymd(value):
-    from datetime import date as _date
-    s = str(value or '').strip().replace('-', '').replace('/', '')[:8]
-    if len(s) != 8 or not s.isdigit():
-        return None
-    try:
-        return _date(int(s[:4]), int(s[4:6]), int(s[6:8]))
-    except ValueError:
-        return None
-
-
-def sensitivity_analysis(base_value, evaluate, pcts=SENSITIVITY_PCTS) -> Dict:
-    """对核心参数 ±pcts 扰动, 返回 {base, variants, min, max, spread_ratio}
-
-    evaluate(pct) -> 扰动后指标值 (如总收益率); 数据不可用返回 None。
-    """
-    variants = {}
-    for pct in pcts:
-        try:
-            variants[pct] = evaluate(pct)
-        except Exception:
-            variants[pct] = None
-    values = [v for v in variants.values() if v is not None]
-    lo = min(values) if values else None
-    hi = max(values) if values else None
-    spread_ratio = None
-    if base_value is not None and values and abs(base_value) > 1e-9:
-        spread_ratio = abs(hi - lo) / abs(base_value)
-    return {'base': base_value, 'variants': variants, 'min': lo, 'max': hi, 'spread_ratio': spread_ratio}
-
-
-def overfitting_assessment(in_metrics, out_metrics, sensitivity) -> Dict:
-    """样本外收益显著低于样本内 或 参数过度敏感 → {overfit, reason} (FR-3.18.8)"""
-    reasons = []
-    in_ret = (in_metrics or {}).get('total_return', 0.0)
-    out_ret = (out_metrics or {}).get('total_return', 0.0)
-    if in_ret > 0 and out_ret < in_ret * OUTSAMPLE_RETURN_RATIO:
-        reasons.append(f"样本外收益({out_ret}%)显著低于样本内({in_ret}%)")
-    if sensitivity and sensitivity.get('spread_ratio') is not None and sensitivity['spread_ratio'] > SENSITIVITY_SPREAD_RATIO:
-        reasons.append(f"核心参数扰动收益极差过大(spread={sensitivity['spread_ratio']:.2f})")
-    return {'overfit': bool(reasons), 'reason': '；'.join(reasons)}
-
-
-def attach_overfitting_analysis(result: 'BacktestResult', out_ratio: float = OUT_SAMPLE_RATIO,
-                               evaluate=None) -> 'BacktestResult':
-    """在回测结果上计算样本内/外收益 + 参数敏感性 + 过拟合警示 (FR-3.18.8)。
-
-    v7.31 (FR-A1): 参数敏感性必须由 ``evaluate(pct) -> 指标值`` **真实重跑**得出。
-    - ``evaluate`` 缺省时不再线性缩放伪造, 而是标记 ``available=False`` 并给出原因;
-    - ``evaluate`` 返回 None 表示该扰动点数据不可用, 由 sensitivity_analysis 跳过,
-      不补 0、不参与极差。
-    """
-    ins, outs = split_insample_outsample(result.daily_returns, out_ratio)
-    result.insample_total_return = compute_period_metrics(ins)['total_return']
-    result.outsample_total_return = compute_period_metrics(outs)['total_return']
-    result.out_sample_ratio = out_ratio
-    base_ret = float(result.total_return or 0.0)
-
-    if evaluate is None:
-        result.parameter_sensitivity = {
-            'base': base_ret, 'variants': {}, 'min': None, 'max': None,
-            'spread_ratio': None, 'available': False,
-            'legacy_linear_approximation': False,
-            'reason': '未注入参数重跑函数，敏感性不可计算（不再用线性缩放伪造）',
-        }
-    else:
-        result.parameter_sensitivity = sensitivity_analysis(base_ret, evaluate)
-        result.parameter_sensitivity['available'] = True
-        result.parameter_sensitivity['legacy_linear_approximation'] = False
-        if not result.parameter_sensitivity.get('variants'):
-            result.parameter_sensitivity['reason'] = '所有扰动点数据不可用'
-
-    assess = overfitting_assessment(
-        {'total_return': result.insample_total_return},
-        {'total_return': result.outsample_total_return},
-        result.parameter_sensitivity,
-    )
-    result.overfit_warning = assess['overfit']
-    result.overfit_reason = assess['reason']
-    return result
-
-
-def _normalize_date(value) -> str:
-    """统一为 YYYYMMDD 字符串。"""
-    return str(value or '').replace('-', '').replace('/', '')[:8]
-
-
-def _resolve_start_date(requested, all_dates):
-    """v7.31 (FR-A7): 取 >= requested 的第一个交易日; 超出末端返回 None。
-
-    用 bisect 而非 ``index()``, 避免"日期不存在 → 抛错被吞 → 静默从最早日开始"。
-    """
-    import bisect
-    d = _normalize_date(requested)
-    if not d or not all_dates:
-        return None
-    normed = [_normalize_date(x) for x in all_dates]
-    i = bisect.bisect_left(normed, d)
-    return all_dates[i] if i < len(normed) else None
-
-
-def _resolve_end_date(requested, all_dates):
-    """v7.31 (FR-A7): 取 <= requested 的最后一个交易日; 早于起点返回 None。"""
-    import bisect
-    d = _normalize_date(requested)
-    if not d or not all_dates:
-        return None
-    normed = [_normalize_date(x) for x in all_dates]
-    i = bisect.bisect_right(normed, d) - 1
-    return all_dates[i] if i >= 0 else None
+# ─── v7.32-T1（M0）: 指标层与区间解析已拆出 ───
+# 本模块保留引擎与结果结构；纯函数指标在 backtest_metrics，取数/区间在 backtest_loader。
+# 下面 re-export 保证 "from backtest import compute_period_metrics"（存量 12 处调用）不改一行。
+from backtest_metrics import (  # noqa: E402,F401
+    OUT_SAMPLE_RATIO,
+    OUTSAMPLE_RETURN_RATIO,
+    SENSITIVITY_PCTS,
+    SENSITIVITY_SPREAD_RATIO,
+    TRADING_DAYS_PER_MONTH,
+    MIN_SAMPLE_MONTHS,
+    MIN_SAMPLE_DAYS,
+    _parse_ymd,
+    _sample_months,
+    attach_overfitting_analysis,
+    compute_max_drawdown,
+    compute_monthly_returns,
+    compute_period_metrics,
+    compute_profit_factor,
+    kelly_fraction,
+    overfitting_assessment,
+    sensitivity_analysis,
+    split_insample_outsample,
+)
+from backtest_loader import (  # noqa: E402,F401
+    _normalize_date,
+    _resolve_end_date,
+    _resolve_start_date,
+    build_signal_weights,
+)
 
 
 class BacktestEngine:
@@ -349,9 +126,9 @@ class BacktestEngine:
         strategy_id: str,
         start_date: Optional[str] = None,
         end_date: Optional[str] = None,
-        initial_capital: float = 100000.0,
+        initial_capital: float = None,
         commission_rate: float = 0.0003,  # 万分之三手续费
-        slippage: float = 0.001,  # 千分之一滑点
+        slippage: float = 0.0005,  # 万五滑点（v7.32 FR-1：与成本模型声明值归一）
         cost_model=None  # V5.0.2: 可插拔成本模型 (覆盖 commission_rate/slippage)
     ) -> BacktestResult:
         """
@@ -368,6 +145,10 @@ class BacktestEngine:
         Returns:
             BacktestResult 回测结果对象
         """
+        # v7.32 FR-1: 资金默认值统一取 CostProfile（此前这里是 10 万，其余路径 100 万）
+        if initial_capital is None:
+            from cost_model import DEFAULT_INITIAL_CAPITAL
+            initial_capital = float(DEFAULT_INITIAL_CAPITAL)
         result = BacktestResult(
             strategy_id=strategy_id,
             start_date=start_date or "",
@@ -436,25 +217,7 @@ class BacktestEngine:
             from backtest_execution import (ExecutionConfig, load_qfq_bars,
                                             run_execution)
 
-            def _norm(d):
-                return str(d).replace('-', '').replace('/', '')[:8]
-
-            signal_weights = {}
-            codes = set()
-            for date in backtest_dates:
-                holdings = parser.get_holdings_by_date(date)
-                today_stocks = []
-                for sid, data in (holdings or {}).items():
-                    if strategy_id in sid or sid in strategy_id:
-                        raw = data.get("stocks", [])
-                        today_stocks = [s.get("code") if isinstance(s, dict) else s
-                                        for s in raw]
-                        today_stocks = [c for c in today_stocks if c]
-                        break
-                if today_stocks:
-                    weight = 1.0 / len(today_stocks)
-                    signal_weights[_norm(date)] = {c: weight for c in today_stocks}
-                    codes.update(today_stocks)
+            signal_weights, codes = build_signal_weights(parser, strategy_id, backtest_dates)
 
             if not codes:
                 result.success = False
@@ -477,13 +240,27 @@ class BacktestEngine:
                     slippage=getattr(_cc, 'slippage', slippage),
                     impact=getattr(_cc, 'impact', 0.0003),
                     min_commission=getattr(_cc, 'min_commission', 5.0),
+                    transfer_fee_rate=getattr(_cc, 'transfer_fee_rate', 0.00001),
                 )
                 result.cost_model_version = getattr(cost_model, 'version', '') or 'cost_model_v2'
             else:
                 cfg = ExecutionConfig(initial_capital=float(initial_capital or 1.0),
                                       commission_rate=commission_rate,
                                       slippage=slippage)
-                result.cost_model_version = 'default_v7.31'
+                result.cost_model_version = 'default_v7.32'
+            # v7.32 FR-1: 无论走哪条分支，结果里都要能读回这套口径
+            result.cost_profile = {
+                'name': 'legacy_engine',
+                'initial_capital': float(initial_capital or 0.0),
+                'commission_rate': cfg.commission_rate,
+                'stamp_duty_rate': cfg.stamp_duty_rate,
+                'transfer_fee_rate': cfg.transfer_fee_rate,
+                'slippage': cfg.slippage,
+                'impact': cfg.impact,
+                'min_commission': cfg.min_commission,
+                'round_trip_rate': round(cfg.cost_model().round_trip_rate(), 6),
+                'turnover_rate': round(cfg.cost_model().turnover_rate(), 6),
+            }
             exec_res = run_execution(signal_weights, bars, cfg)
             if not exec_res.success:
                 result.success = False
@@ -643,82 +420,22 @@ class BacktestEngine:
         }
 
     def _calculate_max_drawdown(self, equity_curve: List[Dict]) -> Tuple[float, int]:
-        """计算最大回撤和回撤持续天数
-
-        Returns:
-            (最大回撤百分比, 最大回撤持续天数)
-        """
-        if not equity_curve:
-            return 0.0, 0
-
-        peak = 0
-        max_dd = 0
-        dd_start = 0
-        max_dd_duration = 0
-
-        for i, item in enumerate(equity_curve):
-            equity = item['equity']
-            if equity > peak:
-                peak = equity
-                dd_start = i
-
-            drawdown = (peak - equity) / peak * 100
-            if drawdown > max_dd:
-                max_dd = drawdown
-                max_dd_duration = i - dd_start
-
-        return round(max_dd, 2), max_dd_duration
+        """计算最大回撤和回撤持续天数（v7.32-T1：委托 backtest_metrics）"""
+        return compute_max_drawdown(equity_curve)
 
     def _calculate_monthly_returns(self, equity_curve: List[Dict]) -> Dict[str, float]:
-        """计算月度收益率"""
-        monthly = {}
-
-        if len(equity_curve) < 2:
-            return monthly
-
-        # 按月分组
-        month_data = {}
-        for item in equity_curve:
-            date = item['date']
-            month = date[:7]  # YYYY-MM
-            if month not in month_data:
-                month_data[month] = []
-            month_data[month].append(item['equity'])
-
-        # 计算月度收益率
-        prev_equity = None
-        for month in sorted(month_data.keys()):
-            equities = month_data[month]
-            if prev_equity is None:
-                prev_equity = equities[0]
-
-            month_return = (equities[-1] - prev_equity) / prev_equity * 100
-            monthly[month] = round(month_return, 2)
-            prev_equity = equities[-1]
-
-        return monthly
+        """计算月度收益率（v7.32-T1：委托 backtest_metrics）"""
+        return compute_monthly_returns(equity_curve)
 
     def _next_trading_day(self, date: str, all_dates: List[str]) -> Optional[str]:
-        """查找下一个交易日"""
-        try:
-            idx = all_dates.index(date)
-            if idx + 1 < len(all_dates):
-                return all_dates[idx + 1]
-        except ValueError:
-            logging.getLogger(__name__).warning("操作异常 (v3.4.0-T8)")
-            pass
-        return None
+        """查找下一个交易日（v7.32-T1：委托 backtest_loader）"""
+        from backtest_loader import next_trading_day
+        return next_trading_day(date, all_dates)
 
     def _prev_trading_day(self, date: str, all_dates: List[str]) -> Optional[str]:
-        """查找上一个交易日"""
-        try:
-            idx = all_dates.index(date)
-            if idx > 0:
-                return all_dates[idx - 1]
-        except ValueError:
-            logging.getLogger(__name__).warning("操作异常 (v3.4.0-T8)")
-            pass
-        return None
+        """查找上一个交易日（v7.32-T1：委托 backtest_loader）"""
+        from backtest_loader import prev_trading_day
+        return prev_trading_day(date, all_dates)
 
     def get_backtest_summary(self, result: BacktestResult) -> Dict[str, Any]:
         """获取回测摘要（用于前端展示）"""
@@ -742,6 +459,7 @@ class BacktestEngine:
             'execution_mode': getattr(result, 'execution_mode', 'T+1_open'),
             'warnings': list(getattr(result, 'warnings', []) or []),
             'constraint_coverage': getattr(result, 'constraint_coverage', 0.0),
+            'cost_profile': getattr(result, 'cost_profile', {}) or {},
             'survivorship_coverage': getattr(result, 'survivorship_coverage', None),
 
             # 风险指标
