@@ -302,7 +302,7 @@ def sample_gate(holdings, start: str, end: str, tolerance_days: int = 15) -> dic
                 "start_lag_days": 0, "end_short_days": 0, "actual": []}
     dates = sorted(_norm_ymd(d) for d in holdings.index)
     actual_start, actual_end = dates[0], dates[-1]
-    from datetime import datetime, timedelta
+    from datetime import datetime
     out = {"blocking": None, "start_lag_days": 0, "end_short_days": 0,
            "actual": [actual_start, actual_end]}
     try:
