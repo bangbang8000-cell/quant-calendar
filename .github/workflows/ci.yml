@@ -233,6 +233,20 @@ jobs:
           EXIT_CODE=$?
           kill $SERVER_PID 2>/dev/null || true
           exit $EXIT_CODE
+      # v7.31.4: 指标卡「同行等高」闸门 —— 视觉回归只出 diff 报告(人眼判断), 抓不到
+      # 「某一格比同排高一行」这种结构性缺陷; 这里直接量 getBoundingClientRect 断言。
+      - name: 指标卡同行等高闸门
+        run: |
+          python -m uvicorn main_new:app --app-dir backend --host 127.0.0.1 --port 8002 &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8002/ >/dev/null && break
+            sleep 1
+          done
+          python tests/e2e/stat_row_gate.py --base-url http://127.0.0.1:8002 --json tests/e2e/reports/stat_row.json
+          EXIT_CODE=$?
+          kill $SERVER_PID 2>/dev/null || true
+          exit $EXIT_CODE
       - name: 上传 diff 报告工件
         if: always()
         uses: actions/upload-artifact@v4

@@ -2170,10 +2170,13 @@ html[data-theme-mode="research-light"] .qc-work-area-content {
             /* v7.29.1 (全站空间治理): 内容驱动列宽 — 指标卡不再被 1fr 拉满整行 */
             grid-template-columns: repeat(auto-fit, minmax(148px, 168px));
             justify-content: start;
-            align-items: start;
+            /* v7.31.4: 行内等高 —— 原来 start 会让带副行/角标的卡片比同排高出一行,
+               用户实测 79px vs 104px。列宽仍由内容决定, 只把行内拉到同高。 */
+            align-items: stretch;
             gap: var(--qc-card-gap);
             margin-bottom: var(--qc-section-gap);
         }
+        .dashboard-grid > .qc-stat { height: 100%; }
         .stat-card {
             background: var(--bg-card);
             /* V6.5 (PRD-6.5): 去除毛玻璃 — 背景实底 */
@@ -2360,14 +2363,18 @@ html[data-theme-mode="research-light"] .qc-work-area-content {
             padding: 4px 8px;
             border-radius: var(--qc-radius-medium);
             font-weight: var(--font-semibold);
+            white-space: nowrap;
         }
+        /* v7.31.4: 涨跌语义按中国口径 —— 涨=红/跌=绿。原来用 success(绿)/danger(红),
+           与同页「池变动」「今日一屏」的 --market-up/down 相反, 同一指标两种颜色。
+           底色用 color-mix 由同一色值派生, 深浅主题自动跟随。 */
         .stat-trend.up {
-            background: var(--badge-success-bg);
-            color: var(--success-text);
+            background: color-mix(in srgb, var(--market-up-text) 12%, transparent);
+            color: var(--market-up-text);
         }
         .stat-trend.down {
-            background: var(--badge-danger-bg);
-            color: var(--danger-text);
+            background: color-mix(in srgb, var(--market-down-text) 12%, transparent);
+            color: var(--market-down-text);
         }
         .stat-trend.flat {
             background: var(--bg-hover);
@@ -9585,6 +9592,18 @@ body.qc-split-resizing * {
   color: var(--brand-soft-text);
 }
 .qc-stat__content { min-width: 0; display: flex; flex-direction: column; gap: 0; }
+/* v7.31.4: 数值行 —— 数值 / 涨跌 / #meta 角标同排, 保证「带角标」与「不带角标」
+   的指标卡行数一致(此前角标独占一行, 同排卡片高度 79px vs 104px)。 */
+.qc-stat__main {
+  display: flex;
+  align-items: baseline;
+  /* 允许角标在极窄卡片里折到第二行(而不是溢出卡片) —— 折行后高度由栅格拉伸兜住,
+     不会出现「这一格比同排高、同排却没跟上」的情况。 */
+  flex-wrap: wrap;
+  column-gap: var(--qc-space-1);
+  row-gap: var(--qc-space-1);
+  min-width: 0;
+}
 .qc-stat__label {
   font-size: var(--qc-role-caption-size);
   font-weight: var(--qc-role-caption-weight);
@@ -9600,7 +9619,7 @@ body.qc-split-resizing * {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.qc-stat__delta { font-size: var(--qc-role-caption-size); font-variant-numeric: tabular-nums; }
+.qc-stat__delta { font-size: var(--qc-role-caption-size); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .qc-stat__delta.is-up { color: var(--market-up-text); }
 .qc-stat__delta.is-down { color: var(--market-down-text); }
 .qc-stat__delta.is-flat { color: var(--text-tertiary); }
@@ -9774,14 +9793,17 @@ body.qc-split-resizing * {
 .qc-page-actions .el-button { transition: background-color var(--qc-motion-fast) var(--qc-motion-ease), border-color var(--qc-motion-fast) var(--qc-motion-ease); }
 
 /* v7.29 (DS2 M3): 指标卡行 — 内容驱动列宽, 不拉伸短文本 */
+/* v7.31.4: 但「同一行」内必须等高 —— 指标卡行装的全是指标卡, 内容长短(带不带副行)
+   不应让格子高低不齐; 列宽仍由内容决定, 只是行内拉伸到最高那张。 */
 .qc-stat-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(132px, 168px));
   justify-content: start;
-  align-items: start;
+  align-items: stretch;
   gap: var(--qc-card-gap);
   margin-bottom: var(--qc-section-gap);
 }
+.qc-stat-row > .qc-stat { height: 100%; }
 .qc-stat.is-tone-success .qc-stat__value { color: var(--state-success-text); }
 .qc-stat.is-tone-warning .qc-stat__value { color: var(--state-warning-text); }
 .qc-stat.is-tone-danger .qc-stat__value { color: var(--state-danger-text); }
@@ -9812,10 +9834,12 @@ body.qc-split-resizing * {
 .qc-badge.is-warn { background: var(--state-warning-tint); border-color: var(--state-warning-solid); color: var(--text-primary); }
 .qc-mt12 { margin-top: var(--qc-space-3); }
 
-/* v7.29.1 (全站空间治理): 卡片栅格按内容高度对齐 — 短卡片不再被最高兄弟拉伸 */
-.dashboard-grid, .stats-grid, .characteristics-grid, .allocation-grid,
+/* v7.29.1 (全站空间治理): 卡片栅格按内容高度对齐 — 短卡片不再被最高兄弟拉伸。
+   v7.31.4: 指标卡行(.qc-stat-row / .dashboard-grid)从本名单移出 —— 它们装的是同类指标卡,
+   行内必须等高, 见上方 .qc-stat-row 与 themes-market.css 的 .dashboard-grid。 */
+.stats-grid, .characteristics-grid, .allocation-grid,
 .market-grid, .pulse-grid, .lab-grid, .eval-track-grid,
-.market-review-index-grid, .market-review-sector-grid, .qc-stat-row { align-items: start; }
+.market-review-index-grid, .market-review-sector-grid { align-items: start; }
 
 /* v7.29.1: 加载骨架只保留 3 行示意 — 消除单卡片 300px+ 的纯骨架空白 */
 .qc-state-panel.qc-state-loading .qc-skeleton-row:nth-child(n+4) { display: none; }

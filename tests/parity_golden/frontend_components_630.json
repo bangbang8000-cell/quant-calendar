@@ -1832,7 +1832,6 @@
       "selectedReviewDate",
       "split-divider",
       "src.unavailable",
-      "stat-icon",
       "stat-label",
       "stat-value",
       "strategy-detail",
@@ -1844,7 +1843,6 @@
       "strategy-run-status",
       "strategy-runs",
       "strategy-tag",
-      "success",
       "sweep-research",
       "sweep-row",
       "sweep-table",
@@ -2106,8 +2104,8 @@
       "variants",
       "workbenchTab"
     ],
-    "template_len": 97354,
-    "template_sha": "d42b58171f7cd51b"
+    "template_len": 97344,
+    "template_sha": "ebd7f6cbcbc8d58e"
   },
   "SetupWizardDialog": {
     "classes": [
@@ -2949,7 +2947,6 @@
       "execSuccessClass",
       "execVisibleClass",
       "f.level",
-      "flex-baseline-gap-8",
       "flex-between",
       "flex-between-mb12",
       "flex-between-mb16",
@@ -3058,6 +3055,8 @@
       "qc-bt-quick",
       "qc-disclaimer",
       "qc-page-tools",
+      "qc-stat__label",
+      "qc-stat__value",
       "qc711-note",
       "r.success",
       "r.visible",
@@ -3067,13 +3066,10 @@
       "skeleton",
       "skeleton-card",
       "stat-fill-5",
-      "stat-icon",
-      "stat-label",
       "stat-label-40",
       "stat-sub",
       "stat-track-10",
       "stat-trend",
-      "stat-value",
       "stat-value-35",
       "stat-value-36",
       "stats.last_status",
@@ -3089,7 +3085,6 @@
       "strategy-tag",
       "strategy-tag-pill",
       "strategy-title-bar",
-      "success",
       "t.action",
       "table-container",
       "text-base-secondary",
@@ -3265,8 +3260,8 @@
       "todayText",
       "tradingStatus"
     ],
-    "template_len": 62585,
-    "template_sha": "25e074f169d310d2"
+    "template_len": 62494,
+    "template_sha": "1455df55db92a21b"
   },
   "StrategyBoard": {
     "classes": [

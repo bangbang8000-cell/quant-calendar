@@ -2,6 +2,7 @@
   <!--
     v7.31 (FR-B2): StatCard 契约组件
     - 默认插槽存在时渲染自定义内容（承接历史手写 .stat-card 结构，避免"为了契约而重写业务"）
+    - #meta 具名插槽: 渲染在数值同一行的短内容(趋势胶囊/状态点)，不新增行高
     - tone 统一映射语义令牌: info/success/warning/danger/brand(+兼容 gold/info-border 等历史自由类名)
     - 根元素自动继承 $attrs，class/@click/tabindex 等原生能力不受影响
   -->
@@ -16,12 +17,18 @@
     </span>
     <div class="qc-stat__content">
       <!--
-        渲染顺序固定: 数值 → 涨跌 → 标签 → 附加插槽。
+        渲染顺序固定: (数值 + 涨跌 + meta 插槽) 同排 → 标签 → 默认插槽。
         v7.31 B2 修订: 早期实现用插槽整体替换内容，导致「有插槽就吞掉 value/label」，
         迁移后出现「有数字没标签」。现改为属性优先 + 插槽追加。
+        v7.31.4 修订: 涨跌/角标改与数值同排 —— 原来它们是独立 flex 行, 谁带了角标
+        谁就比同排指标卡高一行(实测 79px vs 104px), 栅格 align-items:start 下肉眼可见。
+        需要「与数值同一行」的短内容(趋势胶囊/状态点)走 #meta 具名插槽, 不再占用新行。
       -->
-      <span v-if="hasValue" class="qc-stat__value">{{ displayValue }}</span>
-      <span v-if="hasDelta" class="qc-stat__delta" :class="deltaClass">{{ deltaText }}</span>
+      <span v-if="hasValue || hasDelta || $slots.meta" class="qc-stat__main">
+        <span v-if="hasValue" class="qc-stat__value">{{ displayValue }}</span>
+        <span v-if="hasDelta" class="qc-stat__delta" :class="deltaClass">{{ deltaText }}</span>
+        <slot name="meta"></slot>
+      </span>
       <span v-if="label" class="qc-stat__label" :title="label">{{ label }}</span>
       <slot></slot>
     </div>

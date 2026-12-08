@@ -1784,6 +1784,18 @@
   color: var(--brand-soft-text);
 }
 .qc-stat__content { min-width: 0; display: flex; flex-direction: column; gap: 0; }
+/* v7.31.4: 数值行 —— 数值 / 涨跌 / #meta 角标同排, 保证「带角标」与「不带角标」
+   的指标卡行数一致(此前角标独占一行, 同排卡片高度 79px vs 104px)。 */
+.qc-stat__main {
+  display: flex;
+  align-items: baseline;
+  /* 允许角标在极窄卡片里折到第二行(而不是溢出卡片) —— 折行后高度由栅格拉伸兜住,
+     不会出现「这一格比同排高、同排却没跟上」的情况。 */
+  flex-wrap: wrap;
+  column-gap: var(--qc-space-1);
+  row-gap: var(--qc-space-1);
+  min-width: 0;
+}
 .qc-stat__label {
   font-size: var(--qc-role-caption-size);
   font-weight: var(--qc-role-caption-weight);
@@ -1799,7 +1811,7 @@
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.qc-stat__delta { font-size: var(--qc-role-caption-size); font-variant-numeric: tabular-nums; }
+.qc-stat__delta { font-size: var(--qc-role-caption-size); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .qc-stat__delta.is-up { color: var(--market-up-text); }
 .qc-stat__delta.is-down { color: var(--market-down-text); }
 .qc-stat__delta.is-flat { color: var(--text-tertiary); }
@@ -1973,14 +1985,17 @@
 .qc-page-actions .el-button { transition: background-color var(--qc-motion-fast) var(--qc-motion-ease), border-color var(--qc-motion-fast) var(--qc-motion-ease); }
 
 /* v7.29 (DS2 M3): 指标卡行 — 内容驱动列宽, 不拉伸短文本 */
+/* v7.31.4: 但「同一行」内必须等高 —— 指标卡行装的全是指标卡, 内容长短(带不带副行)
+   不应让格子高低不齐; 列宽仍由内容决定, 只是行内拉伸到最高那张。 */
 .qc-stat-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(132px, 168px));
   justify-content: start;
-  align-items: start;
+  align-items: stretch;
   gap: var(--qc-card-gap);
   margin-bottom: var(--qc-section-gap);
 }
+.qc-stat-row > .qc-stat { height: 100%; }
 .qc-stat.is-tone-success .qc-stat__value { color: var(--state-success-text); }
 .qc-stat.is-tone-warning .qc-stat__value { color: var(--state-warning-text); }
 .qc-stat.is-tone-danger .qc-stat__value { color: var(--state-danger-text); }
@@ -2011,10 +2026,12 @@
 .qc-badge.is-warn { background: var(--state-warning-tint); border-color: var(--state-warning-solid); color: var(--text-primary); }
 .qc-mt12 { margin-top: var(--qc-space-3); }
 
-/* v7.29.1 (全站空间治理): 卡片栅格按内容高度对齐 — 短卡片不再被最高兄弟拉伸 */
-.dashboard-grid, .stats-grid, .characteristics-grid, .allocation-grid,
+/* v7.29.1 (全站空间治理): 卡片栅格按内容高度对齐 — 短卡片不再被最高兄弟拉伸。
+   v7.31.4: 指标卡行(.qc-stat-row / .dashboard-grid)从本名单移出 —— 它们装的是同类指标卡,
+   行内必须等高, 见上方 .qc-stat-row 与 themes-market.css 的 .dashboard-grid。 */
+.stats-grid, .characteristics-grid, .allocation-grid,
 .market-grid, .pulse-grid, .lab-grid, .eval-track-grid,
-.market-review-index-grid, .market-review-sector-grid, .qc-stat-row { align-items: start; }
+.market-review-index-grid, .market-review-sector-grid { align-items: start; }
 
 /* v7.29.1: 加载骨架只保留 3 行示意 — 消除单卡片 300px+ 的纯骨架空白 */
 .qc-state-panel.qc-state-loading .qc-skeleton-row:nth-child(n+4) { display: none; }

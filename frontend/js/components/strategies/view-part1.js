@@ -76,10 +76,7 @@ window.__quantModules.strategiesPage.part1 = `
                         <qc-stat-card tone="info" icon="calendar" :value="dashboardData.stats?.total_trading_days || 0" :label="t('strategies.tradingDays')"></qc-stat-card>
                         <qc-stat-card tone="success" icon="trending-up" :value="dashboardData.stats?.total_stocks_covered || 0" :label="t('strategies.coveredStocks')"></qc-stat-card>
                         <qc-stat-card tone="gold" icon="target" :value="dashboardData.stats?.strategy_count || 0" :label="t('strategies.strategyCount')"></qc-stat-card>
-                        <qc-stat-card tone="warning" icon="sparkles" :value="currentPoolSize" :label="t('strategies.currentPool')"><div class="flex-baseline-gap-8">
-                                    
-                                    <span v-if="poolChangeBadge" :class="poolChangeBadge.dir" class="stat-trend">{{ poolChangeBadge.text }}</span>
-                                </div></qc-stat-card>
+                        <qc-stat-card tone="warning" icon="sparkles" :value="currentPoolSize" :label="t('strategies.currentPool')"><template #meta><span v-if="poolChangeBadge" :class="poolChangeBadge.dir" class="stat-trend">{{ poolChangeBadge.text }}</span></template></qc-stat-card>
                     </div>
 
                     <!-- 子页: 策略总览 -->

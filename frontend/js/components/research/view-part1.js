@@ -122,7 +122,7 @@ window.__quantModules.researchPage.part1 = `
                         <template v-else>
                             <div id="qr-run" class="flex-wrap mb-4">
                                 <qc-stat-card icon="flask-conical" :value="strategies.length" label="策略总数"></qc-stat-card>
-                                <qc-stat-card :value="activeStrategy ? activeStrategy.name : '—'" label="当前策略"><div class="stat-icon success"><span class="qc-status-dot is-success"></span></div></qc-stat-card>
+                                <qc-stat-card :value="activeStrategy ? activeStrategy.name : '—'" label="当前策略"><template #meta><span class="qc-status-dot is-success"></span></template></qc-stat-card>
                             </div>
                             <!-- 策略列表: 卡片 + 选择 -->
                             <div class="flex-wrap-gap-12-mb16-c">

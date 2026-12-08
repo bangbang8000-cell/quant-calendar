@@ -283,8 +283,8 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                         <div v-if="execSummary" class="dashboard-grid">
                             <qc-stat-card tone="info" icon="clipboard-list" :value="execSummary.total" label="总执行次数"></qc-stat-card>
                             <qc-stat-card tone="success" icon="check" :value="execSummary.success_count" label="成功次数"></qc-stat-card>
-                            <qc-stat-card tone="warning" icon="trending-up"><div class="stat-value" :class="execSuccessClass">{{ execSummary.success_rate || 0 }}%</div>
-<div class="stat-label">成功率</div></qc-stat-card>
+                            <qc-stat-card tone="warning" icon="trending-up"><div class="qc-stat__value" :class="execSuccessClass">{{ execSummary.success_rate || 0 }}%</div>
+<div class="qc-stat__label">成功率</div></qc-stat-card>
                             <qc-stat-card tone="gold" icon="calendar" :value="Object.keys(execSummary.daily_trend || {}).length" label="覆盖天数"></qc-stat-card>
                         </div>
 
@@ -316,10 +316,10 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                             <div class="card-title"><qc-icon name="calendar" :size="14" /> {{ t('exec.resultTitle') }}</div>
                             <div class="dashboard-grid">
                                 <qc-stat-card tone="warning" variant="textual" icon="calendar-days" :value="execCountdownText" :label="t('exec.countdown')"><div class="stat-sub" v-if="execNextRunText">下次自动更新 {{ execNextRunText }}</div></qc-stat-card>
-                                <qc-stat-card tone="success" variant="textual" :value="execPhaseText" :label="t('exec.statusTitle')"><div class="stat-icon success"><qc-icon :name="execStatusIcon" :size="18" /></div></qc-stat-card>
+                                <qc-stat-card tone="success" variant="textual" :value="execPhaseText" :label="t('exec.statusTitle')"><template #meta><qc-icon :name="execStatusIcon" :size="14" class="color-success" /></template></qc-stat-card>
                                 <qc-stat-card tone="info" variant="textual" icon="package" :value="execLastDate" :label="t('exec.lastRun')"></qc-stat-card>
-                                <qc-stat-card tone="gold" size="compact" icon="eye"><div class="stat-value" :class="execVisibleClass">{{ execVisibleText }}</div>
-<div class="stat-label">{{ t('exec.dayTotal') }}</div></qc-stat-card>
+                                <qc-stat-card tone="gold" size="compact" icon="eye"><div class="qc-stat__value" :class="execVisibleClass">{{ execVisibleText }}</div>
+<div class="qc-stat__label">{{ t('exec.dayTotal') }}</div></qc-stat-card>
                             </div>
                             <div class="card-title mt-2">{{ t('exec.planTitle') }}</div>
                             <div class="strategy-item" v-for="p in execPlan" :key="p.sid">

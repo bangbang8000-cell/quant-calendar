@@ -348,10 +348,13 @@
             /* v7.29.1 (全站空间治理): 内容驱动列宽 — 指标卡不再被 1fr 拉满整行 */
             grid-template-columns: repeat(auto-fit, minmax(148px, 168px));
             justify-content: start;
-            align-items: start;
+            /* v7.31.4: 行内等高 —— 原来 start 会让带副行/角标的卡片比同排高出一行,
+               用户实测 79px vs 104px。列宽仍由内容决定, 只把行内拉到同高。 */
+            align-items: stretch;
             gap: var(--qc-card-gap);
             margin-bottom: var(--qc-section-gap);
         }
+        .dashboard-grid > .qc-stat { height: 100%; }
         .stat-card {
             background: var(--bg-card);
             /* V6.5 (PRD-6.5): 去除毛玻璃 — 背景实底 */
@@ -538,14 +541,18 @@
             padding: 4px 8px;
             border-radius: var(--qc-radius-medium);
             font-weight: var(--font-semibold);
+            white-space: nowrap;
         }
+        /* v7.31.4: 涨跌语义按中国口径 —— 涨=红/跌=绿。原来用 success(绿)/danger(红),
+           与同页「池变动」「今日一屏」的 --market-up/down 相反, 同一指标两种颜色。
+           底色用 color-mix 由同一色值派生, 深浅主题自动跟随。 */
         .stat-trend.up {
-            background: var(--badge-success-bg);
-            color: var(--success-text);
+            background: color-mix(in srgb, var(--market-up-text) 12%, transparent);
+            color: var(--market-up-text);
         }
         .stat-trend.down {
-            background: var(--badge-danger-bg);
-            color: var(--danger-text);
+            background: color-mix(in srgb, var(--market-down-text) 12%, transparent);
+            color: var(--market-down-text);
         }
         .stat-trend.flat {
             background: var(--bg-hover);

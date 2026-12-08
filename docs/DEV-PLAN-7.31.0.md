@@ -312,3 +312,40 @@ Stage 0（基线）────────────────────�
 1. **发版前必须在本地跑 layer2 全量**（`pytest tests/ -m "not e2e and not network"`），定向回归不能替代——结构门禁（指纹/键数/行数/静默异常/注册表）恰恰不在改动面附近。
 2. **打 tag 前把 layer1 四项都本地跑**：锁漂移、ruff、版本纪律、dist-sync（注意 `gate-dist-sync` 内含 `npm ci`，Windows 下会超时，改跑 `git diff --exit-code` 判据）。
 3. `requirements.in` 无上界 → 锁文件门禁会随上游 patch 发版变红，属**周期性**问题，需在发布节奏里预留"刷新锁文件"一步。
+
+---
+
+## 11. 7.31.4 补丁：指标卡栅格同行等高（2026-12-08）
+
+> 来源：用户报障「策略概览 → 概览」第四格（93 当前在池股票 ↑48）比同排高一行。
+> 评估见 `docs/EVAL-7.31.4-指标卡栅格等高.md`。
+
+### 11.1 WBS
+
+| 编号 | 工作项 | 产物 | 验收命令 |
+|---|---|---|---|
+| T-7.31.4-1 | StatCard 增 `.qc-stat__main` + `#meta` 插槽，`delta` 与数值同排 | `frontend/src/components/common/StatCard.vue` | `node frontend/scripts/validate_templates_731.js` → 39 模板 0 错 |
+| T-7.31.4-2 | 指标卡栅格 `align-items: stretch` + `.qc-stat{height:100%}`；从 v7.29.1 的 `start` 名单移出 | `frontend/css/components.css`、`themes-market.css` | `python frontend/scripts/build_css.py --check` |
+| T-7.31.4-3 | 4 处内联角标改 `#meta`（策略概览趋势胶囊 / 执行看板状态图标 / 研究页状态点） | `strategies/view-part1.js`、`strategies/view-part2.js`、`research/view-part1.js` | 闸门 `stat_row_gate.py` |
+| T-7.31.4-4 | 执行看板旧 `.stat-value/.stat-label` 归一为契约类（字号与兄弟卡一致） | `strategies/view-part2.js` | 同上 |
+| T-7.31.4-5 | 趋势胶囊涨跌色改 `--market-up/down-text`（涨=红） | `themes-market.css` | 实测 `rgb(198,40,40)` |
+| T-7.31.4-6 | 新增「同行等高」闸门并接入 GitHub Actions `e2e-visual` | `tests/e2e/stat_row_gate.py`、`.github/workflows/ci.yml` | `python tests/e2e/stat_row_gate.py` |
+| T-7.31.4-7 | 组件指纹基准重建（有意变更） | `tests/parity_golden/frontend_components_630.json` | `QC_PARITY_REGEN=1 pytest tests/test_behavior_parity_630.py` |
+
+### 11.2 实测结果
+
+| 页面 | 修复前 | 修复后 |
+|---|---|---|
+| 策略概览 KPI 四卡 | `[79,79,79,104]` | `[80,80,80,80]` |
+| 执行看板「执行结果」四卡 | 高度不等（卡1 多副行 / 卡2 多图标行） | `[92,92,92,92]` |
+| 日历「股票池」四卡 | `[38,38,38,38]` | 不变（未受影响的对照组） |
+| 短线复盘两行 | `[90×5]`、`[90×3]` | 不变 |
+| 智能评估六卡 | `[79×6]` | 不变 |
+
+### 11.3 本地全量回归的 3 条「假红灯」（写清楚，免得下次又当回归）
+
+| 失败项 | 真因 | 性质 |
+|---|---|---|
+| `test_p2_v712::test_seed_extract_strategy` / `test_seed_run_publishes_and_is_idempotent` | `ValueError: path is on mount 'C:', start on mount 'D:'` —— `os.path.relpath` 跨盘符，**Windows 本地专有** | 环境，CI(Linux) 不受影响 |
+| `test_terminology_unified::test_no_pinggu_leftover_in_active_sources` | `data/groups.json` 里残留「评股」；`data/` 被 `.gitignore` 忽略（`git check-ignore` 已证），属本地运行期数据漂移 | 本地数据，非代码 |
+| `test_behavior_parity_630::test_frontend_component_fingerprints_unchanged` | 本轮有意改模板 | 已 `QC_PARITY_REGEN=1` 重建基准（diff 仅删 `stat-icon/success/flex-baseline-gap-8` 三个类名与两个 sha） |
