@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
-cd "$QC_CI_ROOT"
-
-# 依赖锁漂移校验：跳过文件头 3 行（头部注释含 -o 输出路径，与编译目标不同）
-qc_log "requirements.lock / requirements-dev.lock 漂移校验"
-qc_require uv
-# 必须先删旧临时文件：uv pip compile 会把已存在的 -o 目标当作约束，
-# 复用 /tmp 旧文件会导致门禁"假通过"（本地绿、CI 红）。
-rm -f /tmp/qc-check-runtime.lock /tmp/qc-check-dev.lock
-uv pip compile --universal --python-version 3.11 requirements.in -o /tmp/qc-check-runtime.lock
-diff -u <(tail -n +4 requirements.lock) <(tail -n +4 /tmp/qc-check-runtime.lock)
-uv pip compile --universal --python-version 3.11 -c requirements.lock requirements-dev.in -o /tmp/qc-check-dev.lock
-diff -u <(tail -n +4 requirements-dev.lock) <(tail -n +4 /tmp/qc-check-dev.lock)
-echo "依赖锁无漂移"
+# v7.31.4 (2026-12-08): 消除「同一门禁两套实现」的双源漂移。
+#
+# 事故：GitHub 跑本文件（scripts/ci），GitLab 跑 scripts/gitlab/gate-lock-drift.sh。
+#   · scripts/ci 版：整文件逐行 diff（含版本号），上游发一个 patch（akshare 1.20.74→1.20.75）就红；
+#   · scripts/gitlab 版：只比对包名集合 + 以锁文件为约束（v7.31.1 修的就是这类随机红）。
+# 结果：同一个 commit，GitLab 342/343 全绿、GitHub layer1 红，且红的原因与产品改动无关。
+#
+# 现改为单一来源：逻辑只在 scripts/gitlab/gate-lock-drift.sh 里，本文件只做转发。
+# 以后调门禁口径请改 gitlab 版，两平台自动一致。
+exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/gitlab/gate-lock-drift.sh"
