@@ -37,7 +37,7 @@
     <!-- v3.11 (FR-3.11.2): 对话框组件（逻辑移至 components/dialogs/，index 仅留挂载点） -->
     <!-- v3.17.11 (FR-3.17.11.1): App 逻辑层按域拆分 — 拆分域工厂（须早于 app-logic.js 装配） -->
     <!-- V4.3 (方案A): 构建入口 — 全部业务 JS 由 vite 打包为单一 chunk, 首屏缓存哈希破坏 -->
-<script type="module" crossorigin src="/assets/index-Cpj6PDVn.js"></script>
+<script type="module" crossorigin src="/assets/index-BXx98QrZ.js"></script>
 <link rel="modulepreload" crossorigin href="/assets/vendor-vue-C_pVD_qU.js">
 <link rel="modulepreload" crossorigin href="/assets/vendor-ep-gaGe0CNY.js">
 <link rel="modulepreload" crossorigin href="/assets/vendor-lucide-BR0fGNY-.js">
@@ -112,6 +112,11 @@
                                 </svg>
                             </template>
                         </el-input>
+                    </el-form-item>
+                    <el-form-item>
+                        <!-- v7.31.3: 7 天免登录 —— 只延长令牌有效期，不保存口令；
+                             自动填充交给浏览器密码管理器（输入框已带 autocomplete）。 -->
+                        <el-checkbox v-model="loginForm.remember" class="login-remember">{{ t('login.remember') }}</el-checkbox>
                     </el-form-item>
                     <el-form-item>
                         <el-button type="primary" size="large" class="login-btn" @click="handleLogin" :loading="logining">
