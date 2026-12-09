@@ -4,10 +4,12 @@
 set -e
 TAG="$1"
 if [ -z "$TAG" ]; then echo "用法: scripts/push.sh <tag>"; exit 1; fi
-cd "$(dirname "$0")/.."
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+OPS_DIR="${OPS_DIR:-$(dirname "$ROOT")/quant-calendar-ops}"
+cd "$ROOT"
 git tag "$TAG"
 git -c http.proxy= -c https.proxy= push origin master
 git -c http.proxy= -c https.proxy= push origin "$TAG"
-cd /home/evergreen/dsh-workspace/quant-calendar-ops
+cd "$OPS_DIR"
 git fetch origin > /dev/null 2>&1 && git reset --hard origin/master
-echo "SYNC-DONE $(git -C "$(dirname "$0")/.." log --oneline -1)"
+echo "SYNC-DONE $(git -C "$ROOT" log --oneline -1)"
