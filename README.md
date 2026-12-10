@@ -9,7 +9,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
     <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="python">
     <img src="https://img.shields.io/badge/vue-3.x-42b883" alt="vue">
-    <img src="https://img.shields.io/badge/tests-4829%20passed-success" alt="tests">
+    <img src="https://img.shields.io/badge/tests-5318%20passed-success" alt="tests">
     <a href="https://github.com/bangbang8000-cell/quant-calendar/stargazers"><img src="https://img.shields.io/github/stars/bangbang8000-cell/quant-calendar?style=social" alt="stars"></a>
   </p>
 </p>
@@ -37,14 +37,14 @@
 
 把「今天该看什么」做成一个日历：**宏观周期 → 策略选股 → AI 评估 → 短线复盘 → 研究验证**，全部本地跑、数据可追溯、口径写在页面上。
 
-自 v6.7 起接入同花顺（Fuyao）数据平台，形成一条完整的数据产品线（v6.7 → v7.3），当前开发版本 **v7.30.2**。
+自 v6.7 起接入同花顺（Fuyao）数据平台，形成一条完整的数据产品线（v6.7 → v7.3），当前开发版本 **v7.33.0**（UI 迭代 v7.38 / R7）。
 
 | 维度 | 现状 |
 |---|---|
 | 数据源 | 四源热备 `sxsc_tushare → tushare → akshare → fuyao`，任一家挂掉自动降级 |
 | 数据底座 | 本地 DuckDB 全市场面板：**10,368,988 行 / 5,577 只 / 10 年日 K + 复权因子** |
 | 行业覆盖 | 同花顺行业 **320/320 全覆盖**，5/20/60 日横截面相对强度 |
-| 质量门禁 | **4293 项测试全绿**、GitHub CI 8/8 绿、ruff、体积预算、静默异常、PIT 防未来函数审计、零 Fuyao 演练 |
+| 质量门禁 | **5318 项测试全绿**、GitLab CI 14/14 绿（GitHub Actions 发布流水线由 `v*` tag 触发）、ruff、体积预算、静默异常、PIT 防未来函数审计、零 Fuyao 演练 |
 
 ## QQ 交流群
 
@@ -214,7 +214,7 @@ flowchart LR
 
 | 门禁 | 内容 |
 |---|---|
-| 单元/集成测试 | `pytest -m "not e2e"` → **4293 passed / 1 skipped / 0 failed** |
+| 单元/集成测试 | `pytest -m "not e2e"` → **5318 passed / 3 skipped / 2 xfailed / 0 failed** |
 | 代码风格 | `ruff check`（新增文件 0 告警） |
 | 结构门禁 | 单文件 ≤700 行、前端源码体积预算、静默异常分级 |
 | 前端门禁 | 一致性 / 令牌无硬编码 / 未定义类 / 组件对拍快照 |
@@ -291,6 +291,7 @@ quant-calendar/
 | GitHub Actions 红了怎么查、门禁有哪些 | [Wiki: CI 与门禁](docs/wiki/12-CI与门禁.md) |
 | 完整版本历史 | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
 | 每个版本怎么验收的（含实测数据） | [docs/ACCEPTANCE-v7.3.0.md](docs/ACCEPTANCE-v7.3.0.md) 等 |
+| UI 间距优化测试报告（R7） | [docs/TEST-REPORT-v7.38-UI-R7.md](docs/TEST-REPORT-v7.38-UI-R7.md) |
 
 ---
 
@@ -298,6 +299,7 @@ quant-calendar/
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| **v7.38 (UI-R7)** | 2026-12 | 全站留白与间距规范化（APP_VERSION 维持 7.33.0）：small 表格 cell 8→12px、首列 20–21→29–30px 且 14 页无横向滚动；短线/市场复盘卡片 12→16px；左栏日期列表 16px（修复选中态左跳）；评估历史 87→69px；`focus-row` 行距 4→8px；择时矩阵 chips 行距 4→8px、chip 4/12px、图例与契约分行，卡片 314→344px。另含 R6 美林时钟四卡与详情弹框重排。测试 25/25 通过，详见 [测试报告](docs/TEST-REPORT-v7.38-UI-R7.md) |
 | **v7.33.0** | 2026-12 | **当前开发版本** — 择时口径统一 + 策略迭代 + 雷达效能联动：①**修「卖出后自动满仓」**（暴露必须保持到下一个动作，原实现只改"有买卖点的日期"，导致改策略逻辑回测数字一位不差、成交笔数虚高、过滤买点凭空生出躲跌收益）；②统一资金/费用/约束（过户费万0.1双边、滑点千1归一为万5、涨停不可买跌停不可卖、覆盖率"缺失即未知"）；③择时绩效改走共用引擎（删零成本的 `_simple_performance`）；④回测窗口由请求驱动（39天→383天）、选股池 `universe_codes` 真正生效；⑤策略迭代：顺势宝买点改金叉**事件**（笔数 −40%、回撤 −6pp，收益持平）、支撑位破位冷静期（超额 −10.95→−7.28、笔数 37→19）；**撤回两条被实测否决的改动**（海龟 ATR 吊灯默认、MA60 门槛默认开——门槛样本内全正、样本外全负）；⑥雷达新增「近12个月效能」模式（每格 = 该策略该标的真实回测超额，走同一引擎，判定门槛服务端单点、0笔成交记"未检验"而非"无效"）。范围回归 310 项 / 全量见 CI；详见 docs/PRD-7.33.0、EVAL-7.33（含 §9 修订）|
 | **v7.31.5** | 2026-12 | 修 CI 门禁双源：GitHub 的锁漂移门禁仍是旧「整文件逐行 diff」版，上游发个 patch（akshare 1.20.74→1.20.75）就红，与 GitLab 的「只比包名集合」版结论相反；现改为转发到 `scripts/gitlab/gate-lock-drift.sh`（单一来源），两平台口径一致 |
 | **v7.31.4** | 2026-12 | 指标卡栅格「同行等高」：修「策略概览 → 概览」第 4 张卡（93 当前在池股票 ↑48）比同排高 25px（根因：角标走默认插槽独占一行 + 组件全纵向堆叠 + 指标卡栅格 `align-items: start` 无人兜底）；StatCard 增 `.qc-stat__main` 行与 `#meta` 插槽，指标卡栅格改 `stretch`，4 处内联角标改 `#meta`；顺带修趋势胶囊「涨=绿」与全站「涨=红」相反；新增同行等高闸门 `tests/e2e/stat_row_gate.py` |
