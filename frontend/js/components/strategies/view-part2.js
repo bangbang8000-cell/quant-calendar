@@ -228,7 +228,8 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                                         <tbody>
                                             <tr v-for="row in btStrategyMetricsRows" :key="row.name">
                                                 <td>{{ row.name }}</td>
-                                                <td v-for="m in row.metrics" :key="m.key">{{ m.value }}{{ m.suffix }}</td>
+                                                <!-- v7.37 (R4 / R4-20): 空值统一显示 —, 不出现空列或 undefined -->
+                                                <td v-for="m in row.metrics" :key="m.key">{{ (m.value == null || m.value === '') ? '—' : (m.value + (m.suffix || '')) }}</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -389,12 +390,12 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                                 <div class="text-sm-tertiary-mt8">调度任务尚未运行，或所选时间段内无记录</div>
                             </div>
                             <div v-else class="table-container">
-                                <table class="bt-trades-table">
+                                <table class="bt-trades-table exec-history-table">
                                     <thead>
                                         <tr><th>时间</th><th>任务</th><th>状态</th><th>详情</th></tr>
                                     </thead>
                                     <tbody>
-                                        <tr v-for="(r, i) in execHistory" :key="i">
+                                        <tr v-for="(r, i) in execPaged" :key="i">
                                             <td class="text-sm-mono">{{ r.ts }}</td>
                                             <td><span class="strategy-tag">{{ r.task }}</span></td>
                                             <td><span :class="r.success ? 'status-current' : 'status-out'">{{ r.success ? '成功' : '失败' }}</span></td>
@@ -402,6 +403,12 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                                         </tr>
                                     </tbody>
                                 </table>
+                                <!-- v7.37 (R5 / 打磨): 执行历史分页, 50/页 -->
+                                <div class="qc-pager" v-if="execPageCount > 1">
+                                    <el-button size="small" :disabled="execPage <= 1" @click="setExecPage(execPage - 1)">上一页</el-button>
+                                    <span class="text-sm-secondary">第 {{ execPage }} / {{ execPageCount }} 页 · 共 {{ execHistory.length }} 条</span>
+                                    <el-button size="small" :disabled="execPage >= execPageCount" @click="setExecPage(execPage + 1)">下一页</el-button>
+                                </div>
                             </div>
                             <!-- v7.11 (FR-7.11-5): 执行计划面板 — 消费 /api/execution/plans* (v7.8 交付域的前端入口) -->
                             <qc-exec-plans></qc-exec-plans>

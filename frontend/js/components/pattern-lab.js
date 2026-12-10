@@ -137,6 +137,15 @@
           </template>
           <div v-else class="qc711-empty">输入候选代码后开始匹配；结果按总分降序。</div>
         </div>
+        <!-- v7.37 (R4 / R4-10): 使用说明区块 -->
+        <div class="qc-page-note">
+          <div class="qc-page-note-title"><qc-icon name="info" :size="14" /> 使用说明</div>
+          <ul class="qc-page-note-list">
+            <li>先在「案例库」新建或选用案例；未选用时后端默认取最近 50 个案例参与匹配。</li>
+            <li>候选池支持自选股 / 日历新增 / 全市场 TopN / 手工输入；数据不足的候选不计分，不造假分。</li>
+            <li>结果为相似度与四维 breakdown，只做研究参考，不产持仓矩阵、不进日历。</li>
+          </ul>
+        </div>
         </qc-page-shell>
       </div>
     `,

@@ -266,7 +266,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                             title="该数据未启用" :desc="industryReason"
                             action-text="重试" @action="loadIndustryStrength(true)"></qc-state-panel>
                         <div v-else class="table-container">
-                            <el-table :data="(industry && industry.rows) || []" size="small" max-height="360">
+                            <el-table :data="industryVisibleRows" size="small" max-height="360">
                                 <el-table-column prop="name" label="行业" min-width="120"></el-table-column>
                                 <el-table-column label="相对强度(20日)" width="140" align="right"><template #default="s"><span class="num-tabular" :class="riseFall((s.row.rel || {}).rel_20)">{{ fmtPct((s.row.rel || {}).rel_20) }}</span></template></el-table-column>
                                 <el-table-column label="加速度" width="110" align="right"><template #default="s">{{ fmtPct(s.row.acceleration) }}</template></el-table-column>
@@ -274,6 +274,12 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                                 <el-table-column label="排名" width="80" align="right"><template #default="s">{{ s.row.rank_20 == null ? '—' : s.row.rank_20 }}</template></el-table-column>
                                 <el-table-column label="排名变化" width="100" align="right"><template #default="s">{{ s.row.rank_change == null ? '—' : s.row.rank_change }}</template></el-table-column>
                             </el-table>
+                            <!-- v7.36 (R3 / PERF): 默认 20 行, 其余按需展开 -->
+                            <div class="flex-center mt-2" v-if="industry && industry.rows && industry.rows.length > 20">
+                                <el-button size="small" text @click="industryShowAll = !industryShowAll">
+                                    {{ industryShowAll ? '收起，只看前 20' : '展开全部 ' + industry.rows.length + ' 行' }}
+                                </el-button>
+                            </div>
                             <div class="text-xs-tertiary mt-2" v-if="industry && industry.meta">口径：{{ industry.meta.caliber }}；{{ industry.meta.disclaimer }}</div>
                         </div>
                     </div>

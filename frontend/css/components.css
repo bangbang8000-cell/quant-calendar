@@ -898,6 +898,96 @@
   min-height: var(--qc-op-hit);
   border-radius: var(--qc-radius-small);
 }
+/* v7.34 (R1 / SHL-07): 星标视觉保持 13px, 命中区扩大到桌面 32 / 移动 44 */
+.watch-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: var(--qc-radius-small);
+}
+@media (max-width: 768px) {
+  .watch-star { min-width: 44px; min-height: 44px; }
+}
+/* 操作槽内的星标被 .qc-stock-actions .gold-link 的 20px 热区覆盖 —— 提高特异性,
+   并用伪元素外扩命中区 (桌面 32 / 移动 44), 不改变列宽与视觉尺寸。 */
+.qc-stock-actions .watch-star { position: relative; }
+.qc-stock-actions .watch-star::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+@media (max-width: 768px) {
+  .qc-stock-actions .watch-star::after { inset: -12px; }
+}
+/* v7.34 (R1 / D2-04): 短线复盘页辅助字号 12 → 13 —— 该页 12px 文本节点最多,
+   在页面作用域内提升一档, 不改变全局「辅助 12」的角色定义。 */
+.shortterm-page-root { --qc-font-size-xs: 13px; }
+/* v7.38 (R7): 全站内容留白规范化 — small 表格 cell 12 / 短线卡片 16 / 矩阵左侧 16 */
+.el-table--small .el-table__cell .cell {
+    padding-left: var(--qc-space-3);
+    padding-right: var(--qc-space-3);
+}
+.shortterm-page-root .card { padding: var(--qc-space-4); }
+.market-review-card { padding: var(--qc-space-4); }
+.qc711-matrix-card { padding-left: var(--qc-space-4); }
+@media (max-width: 768px) {
+    .el-table--small .el-table__cell .cell {
+        padding-left: var(--qc-space-2);
+        padding-right: var(--qc-space-2);
+    }
+    .shortterm-page-root .card { padding: var(--qc-space-3); }
+    .market-review-card { padding: var(--qc-space-3); }
+}
+/* v7.37 (R4 / R4-17): 短线复盘表格数据文本下限 (Element Plus 小号表格默认偏小) */
+.shortterm-page-root .el-table,
+.shortterm-page-root .el-table .cell { font-size: var(--qc-font-size-sm); }
+/* v7.35 (R2 / PAG-03): 四池小卡 → 单行摘要 */
+.cal-pool-strip.is-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qc-space-4);
+  padding: var(--qc-space-2) 0;
+  margin-bottom: var(--qc-space-3);
+  border-bottom: 1px solid var(--border-light);
+}
+.cal-pool-summary {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: var(--qc-font-size-xs);
+  color: var(--text-tertiary);
+}
+.cal-pool-summary b { font-weight: var(--font-medium); color: var(--text-secondary); }
+.cal-pool-summary .cal-pool-total { color: var(--text-primary); font-weight: var(--font-semibold); }
+.cal-pool-summary .cal-pool-delta.in { color: var(--market-up-text, var(--color-danger)); }
+.cal-pool-summary .cal-pool-delta.out { color: var(--market-down-text, var(--color-success)); }
+/* v7.35 (R2 / PAG-04): 短线日期列表骨架 */
+.shortterm-date-skeleton { display: flex; flex-direction: column; gap: var(--qc-space-3); padding: var(--qc-space-3); }
+.shortterm-date-skeleton .skeleton-text { height: 14px; margin: 0; }
+/* v7.35 (R2 / PAG-02): KPI 一句解释 + 时间轴 */
+.qc-stat__hint { display: block; margin-top: 2px; font-size: var(--qc-font-size-xs); color: var(--text-tertiary); }
+.time-axis {
+  display: flex;
+  align-items: center;
+  gap: var(--qc-space-3);
+  flex-wrap: wrap;
+  padding: var(--qc-space-2) 0 var(--qc-space-3);
+}
+.time-axis-node { display: flex; flex-direction: column; gap: 2px; }
+.time-axis-node.is-end { text-align: right; }
+.time-axis-node-label { font-size: var(--qc-font-size-xs); color: var(--text-tertiary); }
+.time-axis-node-value { font-size: var(--qc-font-size-sm); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.time-axis-line { flex: 1; min-width: 60px; height: 2px; background: var(--border-base); position: relative; }
+.time-axis-line::before, .time-axis-line::after {
+  content: ''; position: absolute; top: 50%; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--primary-solid); transform: translateY(-50%);
+}
+.time-axis-line::before { left: 0; }
+.time-axis-line::after { right: 0; }
+.time-axis-info { flex: 0 0 100%; font-size: var(--qc-font-size-xs); color: var(--text-tertiary); }
 /* 条件状态图标 (AI/K线) 缺席时占位隐藏而非移除 — 槽位恒定, 列宽不浮动 */
 .qc-stock-actions .is-off { visibility: hidden; pointer-events: none; }
 /* manual-check 旧全局样式带 margin-left: 8px — 操作区已用 gap 统一间距, 覆盖之 */
@@ -975,12 +1065,86 @@
 .w-60 { width: 60px; }
 .w-220 { width: 220px; }
 
-/* 基础配置：常规平铺卡片（原 FR-14 两栏 + 分组折叠已按用户反馈移除） */
-.qc-settings-flat {
-  display: flex;
-  flex-direction: column;
+/* 基础配置：设置卡片栅格 — 桌面半宽卡两列、全宽卡单列；≤1024 全部单列 */
+.qc-settings-flat,
+.qc-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--qc-space-4);
+  align-items: stretch;
 }
+.qc-settings-flat > .card,
+.qc-settings-grid > .card { grid-column: span 2; }
+.qc-settings-flat > .card.is-half,
+.qc-settings-grid > .card.is-half { grid-column: span 1; }
+@media (max-width: 1024px) {
+  .qc-settings-flat,
+  .qc-settings-grid { grid-template-columns: 1fr; }
+  .qc-settings-flat > .card,
+  .qc-settings-flat > .card.is-half,
+  .qc-settings-grid > .card,
+  .qc-settings-grid > .card.is-half { grid-column: auto; }
+  /* 窄屏表单改为上下排列, 避免固定 label-width 造成标签与控件重叠 */
+  .qc-settings-flat .el-form-item,
+  .qc-settings-grid .el-form-item { display: block; }
+  .qc-settings-flat .el-form-item__content,
+  .qc-settings-grid .el-form-item__content { margin-left: 0; }
+}
+
+/* v7.37 (R4 / R4-10): 页面补充说明区块 — 统一“最近更新/说明/引导”的轻量卡片 */
+.qc-page-note {
+  margin-top: var(--qc-space-4);
+  padding: var(--qc-space-4);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--qc-radius-medium);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+}
+.qc-page-note-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+  font-size: var(--qc-font-size-base);
+  font-weight: var(--font-semibold);
+}
+.qc-page-note-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: var(--qc-font-size-sm);
+  line-height: 1.75;
+}
+.qc-page-note-list li + li { margin-top: 4px; }
+
+/* v7.37 (R4 / R4-16): 任务队列汇总表展开明细 */
+.job-queue-table { width: 100%; }
+.qr-mother-form { justify-content: flex-start; }
+.job-queue-detail { padding: 4px 8px 8px 40px; }
+.job-queue-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: var(--qc-font-size-xs);
+  color: var(--text-secondary);
+  border-bottom: 1px dashed var(--border-light);
+}
+.job-queue-detail-row:last-child { border-bottom: 0; }
+.job-queue-id { font-family: var(--font-mono, monospace); min-width: 150px; }
+.job-queue-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* v7.37 (R4 / R4-14): 客户端分页器 */
+.qc-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--qc-space-3);
+  padding: var(--qc-space-3) 0 0;
+}
+/* v7.37 (R5 / 打磨): 执行历史表头吸顶 */
+.exec-history-table { width: 100%; }
+.exec-history-table thead th { position: sticky; top: 0; z-index: 2; background: var(--bg-card-header); }
 
 /* v7.26 (FR-15): AI 模型总览表 — 拖拽手柄 (拖拽调整降级顺位) */
 .ai-overview { margin-bottom: var(--qc-space-3); }
@@ -2050,3 +2214,266 @@
 
 /* v7.29.1: 加载骨架只保留 3 行示意 — 消除单卡片 300px+ 的纯骨架空白 */
 .qc-state-panel.qc-state-loading .qc-skeleton-row:nth-child(n+4) { display: none; }
+
+
+/* ===== v7.36 (R3): 二级页/品牌/监控补充样式 ===== */
+/* v7.36 (R3 / PAG-06): 评分分布中性柱 + 低分红色描边 */
+.score-bar { height: 100%; border-radius: 9px; background: var(--qc-muted); transition: width var(--qc-motion-slow) var(--qc-motion-ease); }
+.score-bar.is-low { background: var(--surface-card); box-shadow: inset 0 0 0 1px var(--state-danger-solid); }
+
+/* v7.36 (R3 / PAG-05): 美林结论 / 激活态 / 阶段关键指标 / 时间轴图例 */
+/* v7.37 (R4 / R4-04): 美林头部改两行 — 标题/徽标单行, 免责与结论各占一行, 避免挤压断行 */
+.merrill-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.merrill-head-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.merrill-head-main .strategy-title-bar,
+.merrill-head-main .strategy-tag-pill,
+.merrill-head-main .merrill-correction-badge { white-space: nowrap; flex-shrink: 0; }
+.merrill-head-sub { margin: 0 0 8px; font-size: var(--qc-font-size-xs); opacity: .8; }
+
+/* v7.37 (R4 / R4-05): 评估标题单行, 模型 chips 换行到下一行 */
+.ai-eval-head { flex-wrap: wrap; row-gap: 6px; }
+.ai-eval-head > span:first-child { white-space: nowrap; flex-shrink: 0; }
+
+/* v7.37 (R4 / R4-06): 复盘未选日期时的轻提示 (不再重复渲染整张日期列表) */
+.market-review-pick-hint { display: flex; align-items: center; gap: 8px; padding: 16px; color: var(--text-secondary); font-size: var(--qc-font-size-sm); }
+
+.merrill-conclusion {
+    margin: 0 0 var(--qc-space-4);
+    padding: var(--qc-space-2) var(--qc-space-4);
+    border-left: 3px solid var(--primary-color);
+    background: var(--brand-soft-bg);
+    border-radius: var(--qc-radius-medium);
+    color: var(--text-primary);
+    font-size: var(--qc-font-size-sm);
+    line-height: 1.6;
+}
+/* v7.38 (R6): 美林四卡 — 左文右指标，消除横向大片空白 */
+.merrill-stage-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: var(--qc-space-1) var(--qc-space-4);
+    padding: var(--qc-space-3) var(--qc-space-4);
+    text-align: left;
+}
+.merrill-stage-main {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: var(--qc-space-2);
+    align-items: center;
+    min-width: 0;
+}
+.merrill-stage-main .merrill-stage-icon {
+    grid-row: 1 / span 2;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface-sunken);
+}
+.merrill-stage-main .merrill-stage-name {
+    margin: 0;
+    font-size: var(--qc-font-size-base);
+    font-weight: var(--font-semibold);
+    line-height: 1.35;
+}
+.merrill-stage-main .merrill-stage-desc {
+    margin: 0;
+    font-size: var(--qc-font-size-xs);
+    line-height: 1.4;
+    color: var(--text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.merrill-stage-metrics {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.2;
+}
+.merrill-stage-metric-label,
+.merrill-stage-metric-note {
+    font-size: var(--qc-font-size-2xs);
+    color: var(--text-tertiary);
+}
+.merrill-stage-metric-value {
+    font-size: var(--qc-font-size-xl);
+    font-weight: var(--font-semibold);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+.merrill-stage-link {
+    grid-column: 1 / -1;
+    margin-top: var(--qc-space-1);
+    font-size: var(--qc-font-size-xs);
+    color: var(--primary-color);
+}
+@media (max-width: 768px) {
+    .merrill-stage-card {
+        display: block;
+        padding: var(--qc-space-3) var(--qc-space-2);
+        text-align: center;
+    }
+    .merrill-stage-main { display: block; }
+    .merrill-stage-main .merrill-stage-icon {
+        width: 32px;
+        height: 32px;
+        margin: 0 auto var(--qc-space-1);
+    }
+    .merrill-stage-main .merrill-stage-name { margin-bottom: var(--qc-space-1); }
+    .merrill-stage-main .merrill-stage-desc { white-space: normal; }
+    .merrill-stage-metrics {
+        margin-top: var(--qc-space-2);
+        padding-top: var(--qc-space-2);
+        border-top: 1px solid var(--border-light);
+        align-items: center;
+    }
+    .merrill-stage-metric-note,
+    .merrill-stage-link { display: none; }
+}
+.merrill-stage-card.is-active {
+    border-color: var(--primary-color);
+    background: var(--brand-soft-bg);
+    box-shadow: var(--qc-shadow-sm);
+}
+.merrill-stage-metric {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--qc-space-2);
+    margin-top: var(--qc-space-2);
+    padding-top: var(--qc-space-2);
+    border-top: 1px solid var(--border-light);
+    color: var(--text-tertiary);
+    font-size: var(--qc-font-size-xs);
+}
+.merrill-stage-metric b {
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-medium);
+}
+.merrill-timeline-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--qc-space-4);
+    margin: var(--qc-space-2) 0;
+    color: var(--text-tertiary);
+    font-size: var(--qc-font-size-xs);
+}
+.merrill-timeline-legend-item { display: inline-flex; align-items: center; gap: var(--qc-space-1); }
+.merrill-timeline-legend-item i { display: inline-block; width: 14px; height: 8px; border-radius: 2px; }
+.merrill-timeline-legend-item i.is-solid { background: var(--primary-color); }
+.merrill-timeline-legend-item i.is-ghost { background: repeating-linear-gradient(45deg, var(--primary-color) 0, var(--primary-color) 3px, transparent 3px, transparent 6px); border: 1px solid var(--primary-color); }
+.merrill-timeline-legend-item i.is-width { width: 22px; background: var(--border-light); }
+.merrill-timeline-legend-item i.is-now { width: 2px; height: 10px; border-radius: 0; background: var(--state-warning-text); }
+.meta-tags { margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px; }
+.min-h-280 { min-height: 280px; }
+
+.rec-card-reason { margin-bottom: var(--qc-space-2); color: var(--text-secondary); font-size: var(--qc-font-size-sm); line-height: 1.5; }
+.ai-more-toggle { display: flex; justify-content: center; margin: calc(var(--qc-space-2) * -1) 0 var(--qc-space-4); }
+/* v7.36 (R3 / PAG-07): 研究本周重点 + 快捷入口标记 */
+.research-weekly-focus {
+    margin: 0 0 var(--qc-space-4);
+    padding: var(--qc-space-2) var(--qc-space-4);
+    border-left: 3px solid var(--primary-color);
+    background: var(--brand-soft-bg);
+    border-radius: var(--qc-radius-medium);
+    color: var(--text-secondary);
+    font-size: var(--qc-font-size-sm);
+    line-height: 1.6;
+}
+.quick-entry-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: var(--qc-space-2);
+    padding: 0 8px;
+    border-radius: 9999px;
+    background: var(--brand-soft-bg);
+    color: var(--brand-soft-text);
+    border: 1px solid var(--brand-soft-border);
+    font-size: var(--qc-font-size-xs);
+    font-weight: var(--font-medium);
+}
+.quick-entry-badge.is-recent { background: var(--surface-sunken); color: var(--text-secondary); border-color: var(--border-light); }
+
+/* v7.36 (R3 / PAG-08): 运行监控健康仪表盘 */
+.health-dashboard {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--qc-space-4);
+    margin-top: var(--qc-space-4);
+    padding: var(--qc-space-3) var(--qc-space-4);
+    border: 1px solid var(--border-light);
+    border-left: 3px solid var(--state-success-solid);
+    border-radius: var(--qc-radius-medium);
+    background: var(--surface-card);
+}
+.health-dashboard.is-warn { border-left-color: var(--state-warning-solid); }
+.health-dashboard.is-bad { border-left-color: var(--state-danger-solid); }
+.health-score { min-width: 96px; text-align: center; }
+.health-score-value { font-size: var(--qc-font-size-2xl); font-weight: var(--font-semibold); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.health-score-label { margin-top: 0; color: var(--text-tertiary); font-size: var(--qc-font-size-xs); }
+.health-status-grid { display: grid; flex: 1 1 480px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--qc-space-2); }
+.health-status-item { display: flex; align-items: center; gap: var(--qc-space-1); padding: var(--qc-space-1) var(--qc-space-2); border-radius: var(--qc-radius-small); background: var(--surface-sunken); font-size: var(--qc-font-size-xs); color: var(--text-secondary); }
+.health-status-item b { margin-left: auto; color: var(--text-primary); font-weight: var(--font-medium); }
+.health-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--state-warning-solid); }
+.health-status-item.is-ok .health-status-dot { background: var(--state-success-solid); }
+@media (max-width: 768px) {
+    .health-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* v7.36 (R3 / PAG-01): 登录品牌视觉 — 低对比抽象 K 线 */
+.login-brand-visual {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 72px;
+    margin: var(--qc-space-4) 0 var(--qc-space-3);
+    opacity: 0.34;
+}
+.login-brand-visual span {
+    flex: 1;
+    min-width: 4px;
+    height: 32%;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(180deg, var(--primary-color), color-mix(in srgb, var(--primary-color) 35%, transparent));
+}
+.login-brand-visual span:nth-child(1) { height: 28%; }
+.login-brand-visual span:nth-child(2) { height: 44%; }
+.login-brand-visual span:nth-child(3) { height: 36%; }
+.login-brand-visual span:nth-child(4) { height: 58%; }
+.login-brand-visual span:nth-child(5) { height: 49%; }
+.login-brand-visual span:nth-child(6) { height: 70%; }
+.login-brand-visual span:nth-child(7) { height: 63%; }
+.login-brand-visual span:nth-child(8) { height: 82%; }
+.login-brand-visual span:nth-child(9) { height: 74%; }
+.login-brand-visual span:nth-child(10) { height: 92%; }
+.login-brand-visual span:nth-child(11) { height: 86%; }
+.login-brand-visual span:nth-child(12) { height: 100%; }
+
+/* v7.36 (R3 / PAG-05): 择时图例 4 chip + 查看口径 */
+.qc711-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--qc-space-2); margin-right: var(--qc-space-4); }
+.qc711-legend-chip { display: inline-flex; align-items: center; padding: 0 8px; line-height: 20px; border-radius: 9999px; border: 1px solid transparent; font-size: var(--qc-font-size-xs); }
+.qc711-legend-chip.tone-up { color: var(--qc-signal-up-text); background: var(--qc-signal-up-bg); border-color: var(--qc-signal-up-border); }
+.qc711-legend-chip.tone-down { color: var(--qc-signal-down-text); background: var(--qc-signal-down-bg); border-color: var(--qc-signal-down-border); }
+.qc711-legend-chip.tone-hold { color: var(--qc-signal-hold-text); background: var(--qc-signal-hold-bg); border-color: var(--qc-signal-hold-border); }
+.qc711-legend-chip.tone-flat { color: var(--qc-signal-flat-text); background: var(--qc-signal-flat-bg); border-color: var(--qc-signal-flat-border); }
+.qc711-legend-more { border: 0; background: none; padding: 0; color: var(--primary-text); font-size: var(--qc-font-size-xs); cursor: pointer; text-decoration: underline; }
+.timing-matrix-empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qc-space-3); }
+.qc711-matrix-read { margin-top: var(--qc-space-3); }
+
+
+/* v7.36 (R3): 契约类补齐 — 供 test_frontend_consistency 识别 */
+.ai-more-stats { display: flex; justify-content: center; margin: calc(var(--qc-space-2) * -1) 0 var(--qc-space-4); }
+.health-freshness-table { width: 100%; }
+.health-status-label { color: var(--text-secondary); font-size: var(--qc-font-size-xs); }
+.market-metric-na { font-variant-numeric: tabular-nums; }

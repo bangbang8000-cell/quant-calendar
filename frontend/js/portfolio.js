@@ -427,7 +427,10 @@
           }
           const plan = preview.plan || {};
           if (!plan.position_count) {
-            ElementPlus.ElMessage.warning('没有可建仓的标的，请调整总资金或自选');
+            // v7.36 (R3 / PAG-06): 统一走右上角轻提示，避免 ElMessage 压住顶部二级标签
+            (window.__quantModules && window.__quantModules.core
+              ? window.__quantModules.core.showToast('没有可建仓的标的，请调整总资金或自选', 'warning')
+              : ElementPlus.ElMessage.warning('没有可建仓的标的，请调整总资金或自选'));
             return;
           }
           const added = (preview.diff && preview.diff.to_add ? preview.diff.to_add.length : 0);
@@ -527,7 +530,9 @@
       async function applyPlan() {
         const p = planPreview.value;
         if (!p || !p.position_count) {
-          ElementPlus.ElMessage.warning('没有可建仓的标的，请调整总资金后重新预览');
+          (window.__quantModules && window.__quantModules.core
+            ? window.__quantModules.core.showToast('没有可建仓的标的，请调整总资金后重新预览', 'warning')
+            : ElementPlus.ElMessage.warning('没有可建仓的标的，请调整总资金后重新预览'));
           return;
         }
         if (planForm.value.overwrite) {

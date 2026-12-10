@@ -1,0 +1,46 @@
+{
+  "strategies/merrill": {
+    "dom": 480,
+    "small": 135
+  },
+  "strategies/market": {
+    "dom": 394,
+    "small": 72
+  },
+  "strategies/timing": {
+    "dom": 516,
+    "small": 111
+  },
+  "ai/overview": {
+    "dom": 474,
+    "small": 104
+  },
+  "research/research-overview": {
+    "dom": 434,
+    "small": 55
+  },
+  "ops/status": {
+    "dom": 443,
+    "small": 87
+  },
+  "shortterm/overview": {
+    "dom": 5632,
+    "small": 4854
+  },
+  "shortterm/ztpool": {
+    "dom": 3765,
+    "small": 2006
+  },
+  "shortterm/lhb": {
+    "dom": 5632,
+    "small": 4854
+  },
+  "shortterm/sector": {
+    "dom": 1410,
+    "small": 1124
+  },
+  "shortterm/intraday": {
+    "dom": 5632,
+    "small": 4854
+  }
+}

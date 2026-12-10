@@ -57,14 +57,13 @@ def test_d2_embedded_dialog_border_uses_main_token():
 
 
 def test_d3_global_dialog_glass_kept():
-    """D3: 全局浮动弹窗 (.el-dialog 通用规则) 的玻璃效果必须保留 (防误伤)。"""
+    """D3: 全局浮动弹窗改为不透明实底 (v7.34 R1 / SHL-04), 内嵌卡仍走 surface-card。"""
     src = _read(_THEMES)
     assert '[data-theme="dark-pro"] .el-dialog' in src, "全局弹窗 dark 规则应保留"
-    # 通用规则仍指向 glass, 内嵌卡靠更高优先级覆盖 — 两者共存
     general = [m.group(1) for m in re.finditer(
         r'\[data-theme="dark-pro"\] \.el-dialog\s*\{([^}]*)\}', src)]
-    assert general and "var(--glass-bg" in general[0], \
-        "全局浮动弹窗应继续用玻璃背景 (仅内嵌卡例外)"
+    assert general and "var(--surface-raised" in general[0], \
+        "全局浮动弹窗应为不透明 surface-raised (R1 起 Dialog 不再玻璃透底)"
 
 
 def test_d4_surface_follows_hue_and_opaque():

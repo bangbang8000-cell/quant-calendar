@@ -38,20 +38,16 @@ def _hsl(mode, hue, token):
 
 
 def test_a1_dark_surface_chroma():
-    """A1: 暗色面层带可感知色相倾向 —— 主体 18~20%, 画布/凹陷 20~24%（中性档跳过）。"""
+    """v7.34 (R1): 暗色面层为石墨系 —— 中性饱和度 4~8% (不再按品牌色相染色)。"""
     failures = []
     for hue in g.HUES:
         if hue < 0:
             continue
-        for token in DARK_CORE_SURFACES:
+        for token in DARK_CORE_SURFACES + DARK_BASE_SURFACES:
             s = _hsl("dark", hue, token)[1]
-            if not 18 <= s <= 20:
-                failures.append("dark/%s %s 彩度 %.1f 不在 [18,20]" % (hue, token, s))
-        for token in DARK_BASE_SURFACES:
-            s = _hsl("dark", hue, token)[1]
-            if not 20 <= s <= 24:
-                failures.append("dark/%s %s 彩度 %.1f 不在 [20,24]" % (hue, token, s))
-    assert not failures, "暗色面层彩度不足:\n  %s" % "\n  ".join(failures[:20])
+            if not 4 <= s <= 8:
+                failures.append("dark/%s %s 饱和度 %.1f 不在 [4,8]" % (hue, token, s))
+    assert not failures, "暗色面层不是石墨中性:\n  %s" % "\n  ".join(failures[:20])
 
 
 def test_a2_light_surface_chroma():
@@ -133,7 +129,7 @@ def test_a7_neutral_tokens_stay_gray():
 
 
 def test_a8_dark_residual_tokens_follow_hue():
-    """A8: 暗色 4 个曾回落令牌的色相漂移 <=25°（复用 6.5.6 口径）。"""
+    """v7.34 (R1): 暗色残留令牌跟随中性基准 220°（偏离 <=25°）。"""
     for hue in g.HUES:
         if hue < 0:
             continue
@@ -142,9 +138,11 @@ def test_a8_dark_residual_tokens_follow_hue():
             m = _HSL.match(value or "")
             if not m:
                 continue
-            drift = abs(float(m.group(1)) - hue)
+            if float(m.group(2)) == 0:
+                continue                                # 无彩色 (S=0): 色相角无意义
+            drift = abs(float(m.group(1)) - 220)
             drift = min(drift, 360 - drift)
-            assert drift <= 25, "dark/%s %s 色相漂移 %.0f°" % (hue, token, drift)
+            assert drift <= 25, "dark/%s %s 偏离中性基准 %.0f°" % (hue, token, drift)
 
 
 def test_a9_chart_palette_hue_buckets():

@@ -97,110 +97,105 @@
   // 语义色底 (--badge-success/info/warning-bg) 不参与联动 —— 它们承载语义, 与色相无关。
   function _neutralRamp(hue, mode) {
     var out = {};
-    // v7.29 (DS2 M1): 冷中性基座 — 中性面按品牌色相取极低饱和 (≤6%),
-    // 视觉上呈中性灰而非米黄/彩灰; 品牌色只出现在强调位。
+    // v7.34 (R1): 中性色与品牌色相解耦 — 表面/文字/边框固定冷中性(220°)，
+    // 品牌色只出现在强调位；画布与卡片对比提升到 >=1.3，暗色改石墨系(中性饱和度 <=8%)。
     if (mode === 'light') {
-      // 6.5.6 (A1): 画布/凹陷面下拉, 使相邻表面亮度比 >= 1.18 (原 1.04:1 面层级不可辨)
-      out['--qc-neutral-50']  = hsl(hue, 5, 91);
-      out['--qc-neutral-100'] = hsl(hue, 5, 90);
-      out['--qc-neutral-200'] = hsl(hue, 6, 90);
-      out['--qc-neutral-300'] = hsl(hue, 6, 83);
-      out['--qc-neutral-400'] = hsl(hue, 5, 68);
-      out['--qc-neutral-500'] = hsl(hue, 5, 53);
-      out['--qc-neutral-600'] = hsl(hue, 5, 40);
-      out['--qc-neutral-700'] = hsl(hue, 4, 30);
-      out['--qc-neutral-800'] = hsl(hue, 4, 20);
-      out['--qc-neutral-900'] = hsl(hue, 4, 12);
-      out['--qc-background'] = hsl(hue, 5, 91);
-      out['--qc-muted'] = hsl(hue, 5, 90);
-      // 6.5.6 (A2): 容器描边按色相求解至 >=2.85:1 (对卡片白); 取满足目标的最深(最轻)明度
-      out['--qc-border'] = _borderL(hue, 8, _gradFgWhite, 2.12, 'max');
-      out['--chart-axis'] = hsl(hue, 8, 55);
-      out['--chart-split'] = hsl(hue, 6, 88);
-      out['--qc-foreground'] = hsl(hue, 5, 12);
-      out['--qc-muted-foreground'] = hsl(hue, 5, 37);
-      out['--qc-nav-item-default'] = hsl(hue, 5, 38);
-      out['--qc-nav-item-hover'] = hsl(hue, 5, 12);
-      out['--qc-nav-group-label'] = hsl(hue, 5, 40);
+      out['--qc-neutral-50']  = hsl(220, 6, 88.3);
+      out['--qc-neutral-100'] = hsl(220, 6, 89);
+      out['--qc-neutral-200'] = hsl(220, 6, 88);
+      out['--qc-neutral-300'] = hsl(220, 6, 82);
+      out['--qc-neutral-400'] = hsl(220, 5, 68);
+      out['--qc-neutral-500'] = hsl(220, 5, 53);
+      out['--qc-neutral-600'] = hsl(220, 5, 40);
+      out['--qc-neutral-700'] = hsl(220, 4, 30);
+      out['--qc-neutral-800'] = hsl(220, 4, 20);
+      out['--qc-neutral-900'] = hsl(220, 4, 12);
+      out['--qc-background'] = hsl(220, 6, 88.3);
+      out['--qc-muted'] = hsl(220, 6, 88);
+      // 容器描边保持 2.12:1（装饰性），表单/控件边界由 --border-control 单独保证 >=3:1
+      out['--qc-border'] = _borderL(220, 8, _gradFgWhite, 2.12, 'max');
+      out['--chart-axis'] = hsl(220, 8, 55);
+      out['--chart-split'] = hsl(220, 6, 86);
+      out['--qc-foreground'] = hsl(220, 5, 12);
+      out['--qc-muted-foreground'] = hsl(220, 5, 37);
+      out['--qc-nav-item-default'] = hsl(220, 5, 38);
+      out['--qc-nav-item-hover'] = hsl(220, 5, 12);
+      out['--qc-nav-group-label'] = hsl(220, 5, 40);
       out['--qc-nav-bg'] = '#ffffff';
-      out['--bg-page'] = hsl(hue, 5, 91);
-      out['--bg-stripe'] = hsl(hue, 5, 91);
-      out['--bg-card-header'] = hsl(hue, 6, 96);
-      out['--card-gradient-header'] = 'linear-gradient(135deg, ' + hsl(hue, 6, 96) + ' 0%, #ffffff 100%)';
-      out['--bg-hover'] = hsl(hue, 6, 94);
-      out['--bg-tertiary'] = hsl(hue, 6, 93);
+      out['--bg-page'] = hsl(220, 6, 88.3);
+      out['--bg-stripe'] = hsl(220, 6, 88.3);
+      out['--bg-card-header'] = hsl(220, 6, 96);
+      out['--card-gradient-header'] = 'linear-gradient(135deg, ' + hsl(220, 6, 96) + ' 0%, #ffffff 100%)';
+      out['--bg-hover'] = hsl(220, 6, 92);
+      out['--bg-tertiary'] = hsl(220, 6, 90);
       out['--badge-gold-bg'] = hsl(hue, 6, 96);
       out['--gold-bg'] = hsl(hue, 5, 91);
-      out['--border-light'] = hsl(hue, 6, 89);
-      out['--border-base'] = hsl(hue, 8, 79);
-      out['--border-color'] = hsl(hue, 6, 88);
-      out['--text-primary'] = hsl(hue, 5, 12);
-      out['--text-secondary'] = hsl(hue, 6, 31);
-      out['--text-tertiary'] = hsl(hue, 6, 39);
-      out['--text-disabled'] = hsl(hue, 5, _gradL(hue, 5, _rgbTuple(hue, 8, 91), 25, 70, true, 3.2));
+      out['--border-light'] = hsl(220, 6, 87);
+      out['--border-base'] = hsl(220, 8, 78);
+      out['--border-color'] = hsl(220, 6, 86);
+      out['--text-primary'] = hsl(220, 5, 12);
+      out['--text-secondary'] = hsl(220, 6, 31);
+      out['--text-tertiary'] = hsl(220, 6, 39);
+      out['--text-disabled'] = hsl(220, 5, _gradL(220, 5, _rgbTuple(220, 6, 88.3), 25, 70, true, 3.2));
       // 与暗色分支保持键集一致 (applyTheme 只覆盖不清理, 缺键会导致跨模式残留)
       out['--qc-card'] = '#ffffff';
       out['--qc-popover'] = '#ffffff';
-      out['--qc-nav-border'] = hsl(hue, 6, 72);
-      out['--qc-nav-item-hover-bg'] = hsl(hue, 5, 95);
+      out['--qc-nav-border'] = hsl(220, 6, 72);
+      out['--qc-nav-item-hover-bg'] = hsl(220, 6, 94);
       out['--qc-overlay'] = 'rgba(18, 24, 33, 0.5)';
       out['--bg-card'] = '#ffffff';
       out['--surface'] = '#ffffff';
-      out['--border-heavy'] = hsl(hue, 8, 72);
-      // V6.10 (配色专项·A): 表面角色令牌 — 明暗同名契约, 消除「CSS 硬编码面 vs 运行期生成面」双面族
-      out['--surface-canvas'] = hsl(hue, 5, 91);
+      out['--border-heavy'] = hsl(220, 8, 72);
+      // 表面角色令牌 — 明暗同名契约
+      out['--surface-canvas'] = hsl(220, 6, 88.3);
       out['--surface-card'] = '#ffffff';
       out['--surface-raised'] = '#ffffff';
-      out['--surface-sunken'] = hsl(hue, 5, 90);
+      out['--surface-sunken'] = hsl(220, 6, 87);
       out['--surface-input'] = '#ffffff';
-      out['--surface-hover'] = hsl(hue, 6, 94);
-      out['--border-strong'] = hsl(hue, 8, 72);
-      out['--scrollbar-thumb'] = 'rgba(' + hslToRgb(hue, 8, 72) + ', 0.5)';
-      out['--bg-page-rgb'] = hslToRgb(hue, 5, 91);
+      out['--surface-hover'] = hsl(220, 6, 92);
+      out['--border-strong'] = hsl(220, 8, 72);
+      out['--scrollbar-thumb'] = 'rgba(' + hslToRgb(220, 8, 72) + ', 0.5)';
+      out['--bg-page-rgb'] = hslToRgb(220, 6, 88.3);
     } else {
-      // 暗色: 石墨系染色面层 — 低明度 + 可辨彩度 (不做纯灰)
-      out['--qc-background'] = hsl(hue, 20, 6);
-      out['--qc-card'] = hsl(hue, 18, 15);
-      out['--qc-popover'] = hsl(hue, 18, 15);
-      out['--qc-muted'] = hsl(hue, 18, 19);
-      // 6.5.6 (A2): 容器描边按色相求解至 >=2.9:1 (冷色相同明度下亮度更低, 固定 L 无法跨色相一致)
-      out['--qc-border'] = _borderL(hue, 14, _rgbTuple(hue, 18, 15), 2.12);
-      out['--chart-axis'] = hsl(hue, 16, 52);
-      out['--chart-split'] = hsl(hue, 14, 26);
-      out['--qc-nav-bg'] = hsl(hue, 18, 9);
-      out['--qc-nav-border'] = hsl(hue, 18, 22);
-      out['--qc-nav-item-hover-bg'] = hsl(hue, 18, 15);
-      out['--bg-page'] = hsl(hue, 20, 6);
-      out['--bg-card'] = hsl(hue, 18, 15);
-      out['--bg-card-header'] = hsl(hue, 18, 19);
-      out['--bg-stripe'] = hsl(hue, 18, 9);
-      out['--bg-hover'] = hsl(hue, 18, 19);
-      out['--bg-tertiary'] = hsl(hue, 18, 19);
-      out['--border-light'] = hsl(hue, 18, 19);
-      out['--border-base'] = hsl(hue, 18, 26);
-      out['--border-heavy'] = hsl(hue, 18, 38);
-      out['--border-color'] = hsl(hue, 18, 22);
-      out['--surface'] = hsl(hue, 18, 15);
-      // V6.10 (配色专项·A): 表面角色令牌 — 统一到色相联动染色面层
-      out['--surface-canvas'] = hsl(hue, 20, 6);
-      out['--surface-card'] = hsl(hue, 18, 15);
-      out['--surface-raised'] = hsl(hue, 18, 22);
-      out['--surface-sunken'] = hsl(hue, 20, 5);
-      out['--surface-input'] = hsl(hue, 18, 9);
-      out['--surface-hover'] = hsl(hue, 18, 19);
-      out['--border-strong'] = hsl(hue, 18, 42);
-      // 6.5.6 (A3): 曾回落到 themes.css 海军蓝硬编码的 4 个令牌, 改为运行期提供
+      // 暗色: 冷石墨系表面 — 不再按品牌色相染色，避免咖啡棕
+      out['--qc-background'] = hsl(220, 6, 6);
+      out['--qc-card'] = hsl(220, 6, 17);
+      out['--qc-popover'] = hsl(220, 6, 20);
+      out['--qc-muted'] = hsl(220, 6, 20);
+      out['--qc-border'] = _borderL(220, 8, _rgbTuple(220, 6, 17), 2.12);
+      out['--chart-axis'] = hsl(220, 8, 52);
+      out['--chart-split'] = hsl(220, 6, 24);
+      out['--qc-nav-bg'] = hsl(220, 6, 8);
+      out['--qc-nav-border'] = hsl(220, 6, 22);
+      out['--qc-nav-item-hover-bg'] = hsl(220, 6, 20);
+      out['--bg-page'] = hsl(220, 6, 6);
+      out['--bg-card'] = hsl(220, 6, 17);
+      out['--bg-card-header'] = hsl(220, 6, 20);
+      out['--bg-stripe'] = hsl(220, 6, 8);
+      out['--bg-hover'] = hsl(220, 6, 20);
+      out['--bg-tertiary'] = hsl(220, 6, 20);
+      out['--border-light'] = hsl(220, 6, 20);
+      out['--border-base'] = hsl(220, 6, 28);
+      out['--border-heavy'] = hsl(220, 6, 40);
+      out['--border-color'] = hsl(220, 6, 24);
+      out['--surface'] = hsl(220, 6, 17);
+      out['--surface-canvas'] = hsl(220, 6, 6);
+      out['--surface-card'] = hsl(220, 6, 17);
+      out['--surface-raised'] = hsl(220, 6, 22);
+      out['--surface-sunken'] = hsl(220, 6, 5);
+      out['--surface-input'] = hsl(220, 6, 10);
+      out['--surface-hover'] = hsl(220, 6, 20);
+      out['--border-strong'] = hsl(220, 6, 44);
       out['--card-border'] = out['--qc-border'];
-      out['--bg-code'] = hsl(hue, 20, 5);
-      out['--text-disabled'] = hsl(hue, 6, 58);
-      out['--qc-muted-foreground'] = hsl(hue, 6, 66);
-      // 6.5.6 (A3): 暗色文字保持三级明度序 (primary > secondary > tertiary)
-      out['--qc-foreground'] = hsl(hue, 5, 93);
-      out['--text-primary'] = hsl(hue, 5, 93);
-      out['--text-secondary'] = hsl(hue, 6, 76);
-      out['--text-tertiary'] = hsl(hue, 6, 66);
-      out['--scrollbar-thumb'] = 'rgba(' + hslToRgb(hue, 10, 52) + ', 0.5)';
-      out['--bg-page-rgb'] = hslToRgb(hue, 12, 7);
+      out['--bg-code'] = hsl(220, 6, 5);
+      out['--text-disabled'] = hsl(220, 5, 58);
+      out['--qc-muted-foreground'] = hsl(220, 5, 66);
+      out['--qc-foreground'] = hsl(220, 5, 93);
+      out['--text-primary'] = hsl(220, 5, 93);
+      out['--text-secondary'] = hsl(220, 6, 76);
+      out['--text-tertiary'] = hsl(220, 6, 66);
+      out['--scrollbar-thumb'] = 'rgba(' + hslToRgb(220, 8, 52) + ', 0.5)';
+      out['--bg-page-rgb'] = hslToRgb(220, 6, 6);
       out['--qc-overlay'] = 'rgba(0, 0, 0, 0.6)';
     }
     return out;
@@ -215,8 +210,8 @@
   // V6.10 (配色专项·B): 暗色渐变文字的实际颜色是 --bg-page = hsl(hue,10%,8%) (随色相变化),
   //   原常量 [11,18,32](#0b1220 旧海军蓝) 比它更深 → 求解器校验值虚高, 实测 4.48 < 4.5。
   //   改为按色相取真实前景色, 求解值与渲染值一致。
-  function _gradFgDarkOf(hue) {
-    return _rgbTuple(hue, 10, 6);
+  function _gradFgDarkOf() {
+    return _rgbTuple(220, 6, 6);
   }
   function _gradL(hue, sat, fg, lo, hi, wantMax, target) {
     var _t = target || GRAD_TARGET;
@@ -245,7 +240,7 @@
   //   目标 4.9 抵消求解器 0.1% 取整误差, 保证实际渲染 >=4.8:1 (原仅对淡底求解, 金/绿等色相在页底仅 4.65)。
   function _brandTextL(hue, sat, target) {
     var cardMax = _gradL(hue, sat, _gradFgWhite, 10, 58, true, target);
-    var canvasMax = _gradL(hue, sat, _rgbTuple(hue, 10, 91), 10, 58, true, target);
+    var canvasMax = _gradL(hue, sat, _rgbTuple(220, 6, 88.3), 10, 58, true, target);
     return Math.min(cardMax, canvasMax);
   }
 
@@ -263,7 +258,6 @@
     const gL2 = Math.max(12, gL - 5);
     const gL1 = Math.max(10, gL - 11);
     // V5.31: 品牌文字/实底 —— 文字色对白底 4.8:1, 实底色对白字 >=4.6:1 (原 --primary-color hsl(h,75,42) 仅 2.88:1)
-    const _mut = _rgbTuple(hue, 10, 91);   // 7.13: 页底去黄后的真实背景
     const _navActiveBg = hslToRgb(hue, 85, 92).split(',').map(function (x) { return parseInt(x, 10); });
     const txtL = _brandTextL(hue, 78, 4.9);   // 7.13: 白卡 + 页底双取严 >=4.8
     const txtL80 = _brandTextL(hue, 80, 4.9);
@@ -316,10 +310,10 @@
       '--qc-nav-badge-text': hsl(hue, 80, navL),   // V6.10 (B): 原固定 35% 压在激活底色上仅 3.08:1(绿)/3.49:1(金)
       // V6.10 (配色专项·B): 焦点环/控件边界按对比度求解 (原 --qc-ring hsl(h,70,58) 对页底仅 1.67:1;
       //   --qc-input hsl(h,12,72) 对卡片仅 ~2.0:1, 均低于 WCAG 1.4.11 的 3:1 组件边界要求)
-      '--qc-ring': hsl(hue, 75, _gradL(hue, 75, _rgbTuple(hue, 10, 91), 25, 70, true, 3.2)),
+      '--qc-ring': hsl(hue, 75, _gradL(hue, 75, _rgbTuple(220, 6, 88.3), 25, 70, true, 3.2)),
       // V6.11 (需求轮4): 浅底彩字按钮/头像/分段控件的文字 —— 对最浅的 soft 底 (--qc-primary-200) 求解
       '--brand-soft-text': hsl(hue, 80, _gradL(hue, 80, _rgbTuple(hue, 80, 84), 10, 58, true, 4.6)),
-      '--border-control': hsl(hue, 16, _gradL(hue, 16, _rgbTuple(hue, 10, 91), 30, 80, true, 3.2)),
+      '--border-control': hsl(hue, 16, _gradL(hue, 16, _rgbTuple(220, 6, 88.3), 30, 80, true, 3.2)),
     };
   }
 
@@ -341,7 +335,7 @@
     //   原参考底 [22,35,59] 比实际淡底更暗, 导致品牌 tag / 文字按钮在蓝红粉等色相仅 4.40:1。
     // V6.10 (B): 导航激活/徽标底 = 品牌色 12% 叠在 --qc-nav-bg 上 (比 _mutDark 更亮),
     //   原参考底偏差使蓝/粉等色相的徽标文字仅 4.41:1。改为对真实复合底求解。
-    const _navBgDark = _rgbTuple(hue, 10, 9);
+    const _navBgDark = _rgbTuple(220, 6, 8);
     const _rgbArr = rgb.split(',').map(function (x) { return parseInt(x, 10); });
     const _navTintDark = [0, 1, 2].map(function (i) { return Math.round(_rgbArr[i] * 0.12 + _navBgDark[i] * 0.88); });
     const navD = _gradL(hue, 85, _navTintDark, 45, 96, false, 4.6);
@@ -374,7 +368,8 @@
       // 6.5.7 (B1/B3): 实心组收敛为单一 --primary-solid; 暗色档去高亮 ——
       //   原 hsl(h,85,65) 相对卡片 4.09~10.46:1 是屏上最亮元素 (过曝), 收敛到 hsl(h,45,40)
       //   (相对卡片 1.9~3.9:1), 既不再刺眼也仍可作为 Switch/Progress/Slider 的填充色。
-      '--primary-solid': hsl(hue, 45, 39),
+      // v7.34 (R1): 暗色卡片提亮到 17% 后, 实底 39% 相对卡片仅 1.69 —— 提到 41.3% 回到 [1.8, 4.0]。
+      '--primary-solid': hsl(hue, 45, 41.3),
       '--btn-primary-plain-bg': 'rgba(' + rgb + ', 0.08)',
       '--btn-primary-plain-border': 'rgba(' + rgb + ', 0.25)',
       '--btn-primary-plain-color': hsl(hue, 85, txtD),   // V6.10 (B): 文字按钮落在卡片上, 原固定 65% 紫色仅 4.44:1
@@ -394,7 +389,7 @@
       '--qc-nav-badge-bg': 'rgba(' + rgb + ', 0.12)',
       '--qc-nav-badge-text': hsl(hue, 85, navD),   // V6.10 (B): 原固定 65% 在紫色相仅 3.88:1
       // V6.10 (B): 暗色控件边界 —— 对卡片底求解 >=3:1 的最「收敛」档 (WCAG 1.4.11)
-      '--border-control': hsl(hue, 16, _gradL(hue, 16, _rgbTuple(hue, 18, 15), 25, 70, false, 3.2)),
+      '--border-control': hsl(hue, 16, _gradL(hue, 16, _rgbTuple(220, 6, 17), 25, 70, false, 3.2)),
       // V6.11 (需求轮4): 浅底彩字文字 —— 暗色下 soft 底是 hsl(h,55%,22~26%), 需单独求解
       '--brand-soft-text': hsl(hue, 85, _gradL(hue, 85, _rgbTuple(hue, 55, 26), 45, 96, false, 4.6)),
       '--qc-ring': hsl(hue, 85, 65),
@@ -469,16 +464,16 @@
 
   // 去彩度会改变同一明度下的感知亮度, 关键文字/焦点/边界令牌需按灰阶重新求解 (契约不降级)
   function _neutralResolve(out, isDark) {
-    var tint = _rgbTuple(45, 0, isDark ? 19 : 91);   // 7.13: 取最亮的承载面, 双基准从严
-    var canvas = _rgbTuple(45, 0, isDark ? 6 : 91);
-    var card = _rgbTuple(45, 0, isDark ? 15 : 100);
+    var tint = _rgbTuple(220, 0, isDark ? 20 : 88.3);   // 取最亮的承载面, 双基准从严
+    var canvas = _rgbTuple(220, 0, isDark ? 6 : 88.3);
+    var card = _rgbTuple(220, 0, isDark ? 17 : 100);
     // 7.13 (FR-3): 目标 4.9 抵消 0.1% 取整误差, 实际对白卡/页底均 >=4.8
     var txtL = isDark ? _gradL(45, 0, tint, 45, 96, false, 4.9)
                       : _gradL(45, 0, tint, 10, 58, true, 4.9);
     // 导航激活/徽标文字落在 --qc-nav-item-active-bg (亮色 hsl(45,0,92%)) 上, 比通用淡底更暗 → 单独求解
     var navTint = _rgbTuple(45, 0, isDark ? 22 : 92);
     var navL = isDark ? _gradL(45, 0, navTint, 45, 96, false, 4.6) : _gradL(45, 0, navTint, 10, 58, true, 4.6);
-    var ringL = isDark ? _gradL(45, 0, canvas, 45, 96, false, 3.2) : _gradL(45, 0, canvas, 25, 70, true, 3.2);
+    var ringL = isDark ? _gradL(45, 0, card, 45, 96, false, 3.2) : _gradL(45, 0, canvas, 25, 70, true, 3.2);
     var bcL = isDark ? _gradL(45, 0, card, 25, 70, false, 3.2) : _gradL(45, 0, canvas, 30, 80, true, 3.2);
     // 6.5.6 (A2): 容器描边在灰阶档单独求解 (去彩度会改变同明度下的感知亮度, 原值回落至 2.69:1)
     var bdL = isDark ? _gradL(45, 0, card, 25, 70, false, 2.12)
@@ -501,7 +496,7 @@
     // 渐变族与详情头卡面板: 去彩度会显著改变同一明度下的感知亮度 (黄色系尤甚), 必须按灰阶重解,
     //   否则暗色渐变文字 2.55:1、明暗两模式的面板文字 3.38–3.42:1。
     if (isDark) {
-      var dL = _gradL(45, 0, _rgbTuple(45, 0, 8), 30, 92, false, 4.6);
+      var dL = _gradL(45, 0, _rgbTuple(220, 0, 6), 30, 92, false, 4.6);
       var dL2 = Math.min(94, dL + 8), dL3 = Math.min(96, dL + 16);
       out['--gradient-brand'] = 'linear-gradient(135deg, hsl(45, 0%, ' + dL3 + '%) 0%, hsl(45, 0%, ' + dL + '%) 100%)';
     } else {
@@ -541,6 +536,8 @@
       isResearch ? requested : (isDark ? 'dark' : 'light'));
     root.setAttribute('data-theme-neutral', neutral ? 'true' : 'false');
     let tokens = isDark ? generateDarkTokens(neutral ? 45 : h) : generateLightTokens(neutral ? 45 : h);
+    // v7.34 (R1): 卡片描边与容器描边同源 (固定冷中性), 不再随品牌色相染色。
+    tokens['--card-border'] = tokens['--qc-border'] || tokens['--card-border'];
     if (neutral) tokens = _neutralResolve(_neutralizeTokens(tokens), isDark);
     if (isResearch) {
       // 研究终端：紧凑密度（页面只读令牌，不覆写组件）

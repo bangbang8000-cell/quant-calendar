@@ -3,7 +3,7 @@
 window.__quantModules = window.__quantModules || {};
 window.__quantModules.shorttermPage = window.__quantModules.shorttermPage || {};
 window.__quantModules.shorttermPage.part1 = `
-                <div v-if="currentPage === 'shortterm'" key="shortterm" class="qc-density-compact">
+                <div v-if="currentPage === 'shortterm'" key="shortterm" class="qc-density-compact shortterm-page-root">
                     <!-- 复盘看板 (V5.2.1 落地页: 硬指标卡 + 市场事实 + 验证条件 + 近5日热度) -->
                     <div v-if="currentSubPage === 'overview'" class="shortterm-split" data-split-root>
                         <!-- V5.15 (F7): 左列表 — 最近交易日核心指标摘要 (默认选中最近一天) -->
@@ -12,8 +12,14 @@ window.__quantModules.shorttermPage.part1 = `
                                 <span>复盘日历</span>
                                 <el-button size="small" text @click="loadDateList" aria-label="刷新日期列表"><qc-icon name="refresh" :size="14" /></el-button>
                             </div>
-                            <div v-if="dateListLoading" class="color-secondary shortterm-date-empty">加载中…</div>
-                            <div v-else-if="dateList.length === 0" class="color-secondary shortterm-date-empty">暂无已抓取日期</div>
+                            <!-- v7.35 (R2 / PAG-04): 加载用骨架, 空态带行动 -->
+                            <div v-if="dateListLoading" class="shortterm-date-skeleton" aria-busy="true" aria-label="加载复盘日期">
+                                <div v-for="i in 4" :key="i" class="skeleton skeleton-text"></div>
+                            </div>
+                            <div v-else-if="dateList.length === 0" class="color-secondary shortterm-date-empty">
+                                <span>暂无已抓取日期</span>
+                                <el-button size="small" text @click="loadDateList">刷新</el-button>
+                            </div>
                             <!-- 6.3.1 (T-6.3.1.2): 复盘日历逐交易日累积可超 200 行 → 虚拟滚动 (行高常量 66px, 见 layout.css) -->
                             <qc-virtual-list v-else class="shortterm-date-items" :items="dateList" :row-height="66" :aria-label="t('a11y.shorttermDateList')">
                                 <template #default="{ item: d }">
@@ -114,13 +120,16 @@ window.__quantModules.shorttermPage.part1 = `
 
                             <div class="text-base-secondary mb-2">明日验证条件 (成立 {{ overview.summary.hit }}/{{ overview.summary.total }})</div>
                             <div class="table-container mb-4">
-                                <el-table :data="overview.conditions" size="small">
+                                <el-table :data="showAllConditions ? overview.conditions : overview.conditions.slice(0, 4)" size="small">
                                     <el-table-column prop="label" label="指标" width="130"></el-table-column>
                                     <el-table-column label="当前" width="90" align="right"><template #default="s">{{ fmtCond(s.row.current, s.row.unit) }}</template></el-table-column>
                                     <el-table-column label="阈值" width="90" align="right"><template #default="s">{{ fmtCond(s.row.threshold, s.row.unit) }}</template></el-table-column>
                                     <el-table-column label="核验" width="90"><template #default="s"><span :class="verdictClass(s.row.verdict)">{{ s.row.verdict }}</span></template></el-table-column>
                                     <el-table-column label="说明" min-width="170"><template #default="s">{{ s.row.note }}</template></el-table-column>
                                 </el-table>
+                                <el-button v-if="overview.conditions.length > 4" size="small" text type="primary" @click="showAllConditions = !showAllConditions">
+                                    {{ showAllConditions ? '收起' : ('展开其余 ' + (overview.conditions.length - 4) + ' 项') }}
+                                </el-button>
                             </div>
 
                             <div class="text-base-secondary mb-2">近5日热度与龙头</div>

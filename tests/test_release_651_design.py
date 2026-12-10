@@ -212,10 +212,11 @@ def test_legacy_mobile_classes_removed():
 
 
 def test_mobile_nav_members_based():
-    """TC-657-01: MobileNav 抽屉二级 members 化 + 7 业务域 Tab (6.5.4 FR-654 摊平)"""
+    """TC-657-01: R2 移动底栏 4 主域 + 更多；抽屉仍按 members 遍历且完整可达"""
     src = _read("src/components/MobileNav.vue")
-    for key in ("'strategies'", "'calendar'", "'shortterm'", "'ai'", "'research'", "'ops'", "'system'"):
-        assert key in src, "MobileNav Tab 应含业务域键 %s" % key
+    for key in ("'strategies'", "'calendar'", "'shortterm'", "'ops'"):
+        assert key in src, "MobileNav 主入口应含业务域键 %s" % key
+    assert "'__more__'" in src, "R2 应提供「更多」主入口"
     assert "'workbench'" not in src, "MobileNav 不应再含合并期一级键 workbench"
     assert "menu.members" in src and "memberLabel" in src, \
         "抽屉二级应遍历 members 成员并经 core 兜底显示名"

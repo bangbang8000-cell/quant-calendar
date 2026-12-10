@@ -37,6 +37,8 @@ window.__quantModules.systemPage.part2b = `
                                     <div class="user-details">
                                         <div class="user-name-enhanced">
                                             {{ user.username }}
+                                            <!-- v7.37 (R4 / R4-13): 当前登录账号显式标注 -->
+                                            <span v-if="currentUser && user.username === currentUser.username" class="user-current-badge">当前账号</span>
                                             <span class="user-role-tag" :class="user.role">
                                                 {{ user.role === 'admin' ? '管理员' : '普通用户' }}
                                             </span>
@@ -55,10 +57,12 @@ window.__quantModules.systemPage.part2b = `
                                                 <qc-icon name="lock" :size="12" /> 登录: {{ user.login_count }}次
                                             </span>
                                         </div>
-                                        <div class="user-status-row" v-if="user.username !== 'admin'">
+                                        <!-- v7.37 (R4 / R4-13): 3 行结构统一 — 当前账号也有状态位, 但不允许自我禁用 -->
+                                        <div class="user-status-row">
                                             <span class="text-sm-secondary-flex6">
                                                 账号状态:
                                                 <el-switch v-model="user.enabled" size="small" :active-text="user.enabled ? '启用' : '禁用'"
+                                                    :disabled="currentUser && user.username === currentUser.username"
                                                     @change="toggleUserEnabled(user)">
                                                 </el-switch>
                                             </span>
@@ -68,7 +72,8 @@ window.__quantModules.systemPage.part2b = `
                                 <div class="user-actions-enhanced">
                                     <el-button size="small" type="primary" @click="editUser(user)">编辑</el-button>
                                     <el-button size="small" type="warning" @click="resetUserPassword(user)">重置密码</el-button>
-                                    <el-button v-if="user.username !== 'admin'" size="small" type="danger" @click="deleteUser(user.username)">删除</el-button>
+                                    <!-- v7.37 (R4 / R4-13): 危险操作改文字按钮, 保留二次确认; 当前账号无删除 -->
+                                    <el-button v-if="!(currentUser && user.username === currentUser.username)" size="small" type="danger" link @click="deleteUser(user.username)">删除</el-button>
                                 </div>
                             </div>
                     </div>
@@ -273,7 +278,12 @@ window.__quantModules.systemPage.part2b = `
                                             <div class="usage-ai-bar-label" v-if="idx === 0 || d.day.slice(8) === '01' || idx === aiDayTrend.length - 1">{{ d.day.slice(5) }}</div>
                                         </div>
                                     </div>
-                                    <div class="text-sm-tertiary" v-else>暂无调用记录</div>
+                                    <!-- v7.37 (R4 / R4-19): 空趋势给明确空态与行动, 不再只显示空坐标轴 -->
+                                    <qc-state-panel v-else type="empty" icon="bar-chart-3" title="暂无调用数据" desc="近 30 天没有 AI 调用记录；可在「AI 服务」配置并启用模型后自动累计">
+                                        <template #action>
+                                            <el-button size="small" type="primary" @click="goSystemSub('autoeval')">去 AI 服务</el-button>
+                                        </template>
+                                    </qc-state-panel>
                                 </div>
                             </div>
                         </div>
@@ -296,7 +306,7 @@ window.__quantModules.systemPage.part2b = `
                                 <div class="flex-col-gap-6" v-if="analyticsRank.length">
                                     <div class="rank-row" v-for="(r, i) in analyticsRank.slice(0, 10)" :key="r.page">
                                         <span class="rank-no" :class="i < 3 ? 'rank-no-top' : ''">{{ i + 1 }}</span>
-                                        <span class="rank-name flex-1">{{ r.page }}</span>
+                                        <span class="rank-name flex-1">{{ pageHeatName(r.page) }}</span>
                                         <span class="rank-bar"><span class="rank-bar-fill" :style="{width: Math.round((r.views || 0) / analyticsMaxViews * 100) + '%'}"></span></span>
                                         <span class="rank-views color-secondary">{{ r.views }} 次</span>
                                     </div>
@@ -353,6 +363,8 @@ window.__quantModules.systemPage.part2b = `
                                 <span class="version-badge">v{{ appVersion }}</span>
                                 <span class="text-success-md">● 服务运行中</span>
                             </div>
+                            <!-- v7.37 (R5): 并入原「系统组件」单行卡, 减少近空卡 -->
+                            <div class="text-sm-tertiary-mt10">系统组件：FastAPI · Vue 3 · Element Plus · ECharts · Tushare Pro</div>
                         </div>
                         <!-- V6.6.1 (PRD F-6.6.8 方案A): 操作审计已移入 status 子页 — 运行监控组 -->
                         <!-- v3.2.0-T24: 问题反馈 -->
@@ -363,11 +375,9 @@ window.__quantModules.systemPage.part2b = `
                                 <div class="flex-end-gap-8">
                                     <el-button size="small" @click="submitFeedback" :loading="feedbackSubmitting" type="primary">提交反馈</el-button>
                                 </div>
+                                <!-- v7.37 (R5): 并入原「联系与反馈」单行卡 -->
+                                <div class="text-sm-tertiary">维护团队：犇犇量化团队 · 反馈请使用本表单</div>
                             </div>
-                        </div>
-                        <div class="card">
-                            <div class="card-title"><qc-icon name="layers" :size="14" /> 系统组件</div>
-                            <div class="text-sm-tertiary">FastAPI · Vue 3 · Element Plus · ECharts · Tushare Pro</div>
                         </div>
                         <div class="card border-left-warning">
                             <div class="card-title"><qc-icon name="alert-triangle" :size="14" /> 风险提示</div>
@@ -376,12 +386,6 @@ window.__quantModules.systemPage.part2b = `
                                 <p class="m-0-0-8">• 选股结果基于历史数据和量化模型，<strong>过往表现不代表未来收益</strong></p>
                                 <p class="m-0-0-8">• 宏观指标存在滞后性，AI 评估为机器生成，不构成专业投资分析</p>
                                 <p class="m-0">• 数据来源 Tushare Pro 及公开数据，不保证完整性和准确性。<strong>投资有风险，入市需谨慎</strong></p>
-                            </div>
-                        </div>
-                        <div class="card">
-                            <div class="card-title"><qc-icon name="message-circle" :size="14" /> 联系与反馈</div>
-                            <div class="about-body-text">
-                                <p class="m-0">• 维护团队：犇犇量化团队 · 反馈请使用上方「问题与反馈」</p>
                             </div>
                         </div>
                     </div>

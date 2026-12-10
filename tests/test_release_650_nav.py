@@ -250,10 +250,10 @@ def test_i18n_nav_keys_all_locales():
 def test_qcstate_exposes_current_sub_name():
     """TC-654-03: app-logic.js 解构与 setup return 均透出 currentSubName (组件可绑定)"""
     app = _read("js/app-logic.js")
-    assert "currentPageName, currentSubName, lazyTick, pageComp, showUserMenu," in app, \
-        "workspace 域解构应含 currentSubName"
-    assert "currentPageName, currentSubName, subPageNames, searchQuery, searchStocks, onSearchSelect," in app, \
-        "setup return 应透出 currentSubName"
+    assert "currentPageName, currentSubName, currentPageDesc, lazyTick, pageComp, showUserMenu," in app, \
+        "workspace 域解构应含 currentSubName (v7.34 R1 追加 currentPageDesc)"
+    assert "currentPageName, currentSubName, currentPageDesc, subPageNames, searchQuery, searchStocks, onSearchSelect," in app, \
+        "setup return 应透出 currentSubName (v7.34 R1 追加 currentPageDesc)"
 
 
 # ─── 6.5.4 (FR-654) 布局与空间收敛 ───────────────────────────

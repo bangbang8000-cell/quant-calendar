@@ -28,21 +28,10 @@ def _read(rel):
 
 
 def test_app_css_in_sync_with_sources():
-    """app.css 必须等于按 manifest 顺序拼接的结果（否则线上样式与源码不一致）"""
-    order = json.load(io.open(os.path.join(FE, "css", "app.manifest.json"), encoding="utf-8"))
-    parts = [
-        "/*! app.css — 由 scripts/build_css.py 从 css/app.manifest.json 拼接生成，请勿手改。",
-        " *  源文件顺序即层叠顺序，改动必须同步 app.manifest.json。",
-        " *  条数: %d" % len(order),
-        " */",
-        "",
-    ]
-    for name in order:
-        body = io.open(os.path.join(FE, "css", name), encoding="utf-8").read()
-        parts.append("/* ===== %s ===== */" % name)
-        parts.append(body.rstrip("\n"))
-        parts.append("")
-    expected = "\n".join(parts)
+    """app.css 必须等于 build_css.py 的输出（v7.36 起含保守压缩）"""
+    sys.path.insert(0, os.path.join(FE, "scripts"))
+    import build_css  # noqa: E402
+    expected, _order = build_css.build()
     actual = io.open(os.path.join(FE, "css", "app.css"), encoding="utf-8").read()
     assert actual == expected, (
         "css/app.css 与源文件不一致 —— 改过 css/*.css 后必须重新生成：\n"

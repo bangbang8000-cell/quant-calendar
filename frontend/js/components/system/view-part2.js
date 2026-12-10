@@ -61,16 +61,22 @@ window.__quantModules.systemPage.part2 = `
                             <div class="text-sm-tertiary-mt10">保存全部：将 AI / 数据源 / 飞书 / 限流 / 主题 / 图标等配置一并写入后端；重置：从后端重新加载已保存配置；导出 / 导入：配置文件整体备份与迁移。</div>
                         </div>
                         <!-- v7.28.1: 自原「系统配置」并入 — 访问限速 -->
-                        <div class="card">
+                        <!-- v7.37 (R4 / R4-11b): 半宽设置卡 — 桌面两列、窄屏单列 -->
+                        <div class="card is-half">
                             <div class="card-title"><qc-icon name="gauge" :size="14" /> 访问限速配置</div>
-                            <el-form label-width="100px">
+                            <el-form label-width="auto">
                                 <el-form-item label="API 限流 (次/分钟/IP)">
                                     <el-input-number v-model="rateLimitConfig.api_limit" :min="10" :max="10000" :step="50" @change="saveRateLimit" />
                                     <div class="text-sm-tertiary-mt8">当前设置: 每分钟 {{ rateLimitConfig.api_limit }} 次请求</div>
                                 </el-form-item>
                             </el-form>
                         </div>
-                        <div class="card">
+                        <!-- v7.28 (FR-7.28-E5): 默认落地页开关 qc_default_page -->
+                        <div class="card is-half">
+                            <div class="card-title"><qc-icon name="home" :size="14" /> 默认落地页</div>
+                            <div class="flex-c-gap-12-wrap-mb12"><span class="text-base-secondary">新会话打开：</span><el-select v-model="defaultLandingPage" size="small" style="width: 160px;" @change="saveDefaultLandingPage"><el-option label="量化日历" value="calendar" /><el-option label="策略概览" value="strategies" /></el-select></div>
+                        </div>
+                        <div class="card is-half">
                         <div class="card-title"><qc-icon name="sliders-horizontal" :size="14" /> 策略筛选</div>
                         <div class="mb-12">
                             <el-checkbox-group v-model="strategyFilter.selected" @change="saveStrategyFilter">
@@ -96,12 +102,24 @@ window.__quantModules.systemPage.part2 = `
                             </div>
                         </div>
                     </div>
-                    <!-- v7.28 (FR-7.28-E5): 默认落地页开关 qc_default_page --><div class="card">
-                        <div class="card-title"><qc-icon name="home" :size="14" /> 默认落地页</div>
-                        <div class="flex-c-gap-12-wrap-mb12"><span class="text-base-secondary">新会话打开：</span><el-select v-model="defaultLandingPage" size="small" style="width: 160px;" @change="saveDefaultLandingPage"><el-option label="量化日历" value="calendar" /><el-option label="策略概览" value="strategies" /></el-select></div>
+                    <!-- v3.3.0-T8: 数据备份与恢复 -->
+                    <div class="card is-half">
+                        <div class="card-title"><qc-icon name="hard-drive" :size="14" /> 数据备份与恢复</div>
+                        <div class="flex-wrap-gap-10-mb12">
+                            <el-button size="small" type="primary" :loading="backupCreating" @click="createBackup">立即备份</el-button>
+                            <el-button size="small" @click="loadBackups">刷新列表</el-button>
+                        </div>
+                        <div class="max-h-220-scroll" v-if="backups.length">
+                            <div class="backup-row" v-for="b in backups" :key="b.name">
+                                <span><qc-icon name="clock" :size="12" /> {{ b.time }} <span class="text-xs-tertiary">({{ (b.size / 1024).toFixed(0) }} KB)</span></span>
+                                <el-button size="small" type="warning" plain :disabled="currentUser?.role !== 'admin'" @click="restoreBackup(b.name)">恢复</el-button>
+                            </div>
+                        </div>
+                        <div class="text-sm-tertiary" v-else>暂无备份</div>
                     </div>
                     <!-- v2.0: 美林时钟配置 -->
-                    <div class="card">
+                    <!-- v7.37 (R5): 与「报表导出」成对，避免短卡被高卡拉出大片留白 -->
+                    <div class="card is-half">
                         <div class="card-title"><qc-icon name="clock" :size="14" /> 美林时钟</div>
                         <div class="flex-between-mb12">
                             <span class="text-base-secondary">
@@ -130,24 +148,8 @@ window.__quantModules.systemPage.part2 = `
                             </div>
                         </div>
                     </div>
-
-                    <!-- v3.3.0-T8: 数据备份与恢复 -->
-                    <div class="card">
-                        <div class="card-title"><qc-icon name="hard-drive" :size="14" /> 数据备份与恢复</div>
-                        <div class="flex-wrap-gap-10-mb12">
-                            <el-button size="small" type="primary" :loading="backupCreating" @click="createBackup">立即备份</el-button>
-                            <el-button size="small" @click="loadBackups">刷新列表</el-button>
-                        </div>
-                        <div class="max-h-220-scroll" v-if="backups.length">
-                            <div class="backup-row" v-for="b in backups" :key="b.name">
-                                <span><qc-icon name="clock" :size="12" /> {{ b.time }} <span class="text-xs-tertiary">({{ (b.size / 1024).toFixed(0) }} KB)</span></span>
-                                <el-button size="small" type="warning" plain :disabled="currentUser?.role !== 'admin'" @click="restoreBackup(b.name)">恢复</el-button>
-                            </div>
-                        </div>
-                        <div class="text-sm-tertiary" v-else>暂无备份</div>
-                    </div>
                     <!-- V5.3.0 (T-5.3.5.5): 报表导出 (PDF/Excel/HTML) -->
-                    <div class="card">
+                    <div class="card is-half">
                         <div class="card-title"><qc-icon name="file-text" :size="14" /> 报表导出</div>
                         <div class="flex-between-mb12">
                             <span class="text-base-secondary">量化选股日报 (当日) · 可导出 PDF / Excel / HTML</span>
@@ -327,7 +329,8 @@ window.__quantModules.systemPage.part2 = `
                             </div>
                             <qc-state-panel v-if="dictError" type="error" :title="dictError" :desc="t('state.descRetryDict')" @retry="loadDataDict"></qc-state-panel>
                             <qc-state-panel v-else-if="!dictLoading && dictData.fields.length === 0" type="empty" icon="book-open" :title="t('state.emptyDictField')" :desc="t('state.descEmptyDictField')" action-text="去系统状态" action-key="go_status"></qc-state-panel>
-                            <el-table v-else :data="dictData.fields" size="small" v-loading="dictLoading" style="width:100%" class="mt-8">
+                            <!-- v7.37 (R4 / R4-14): 客户端分页 100/页 + 固定表头 -->
+                            <el-table v-else :data="dictRowsPaged" size="small" v-loading="dictLoading" style="width:100%" class="mt-8" max-height="560">
                                 <el-table-column prop="key" label="规范字段" width="150" />
                                 <el-table-column prop="label" label="名称" width="120" />
                                 <el-table-column prop="category" label="分类" width="110" />
@@ -337,6 +340,12 @@ window.__quantModules.systemPage.part2 = `
                                 <el-table-column prop="source" label="数据源" width="100" />
                                 <el-table-column prop="description" label="说明" min-width="220" />
                             </el-table>
+                            <!-- v7.37 (R4 / R4-14): 分页器 -->
+                            <div class="qc-pager" v-if="(dictData.fields || []).length > 0">
+                                <el-button size="small" :disabled="dictPage <= 1" @click="setDictPage(dictPage - 1)">上一页</el-button>
+                                <span class="text-sm-secondary">第 {{ dictPage }} / {{ dictPageCount }} 页 · 共 {{ (dictData.fields || []).length }} 条</span>
+                                <el-button size="small" :disabled="dictPage >= dictPageCount" @click="setDictPage(dictPage + 1)">下一页</el-button>
+                            </div>
                         </div>
                     </div>
     `;

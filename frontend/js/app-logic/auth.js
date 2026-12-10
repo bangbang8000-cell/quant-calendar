@@ -156,10 +156,11 @@
               loadConsensusData(),
               loadHealthMetrics().catch(() => {}),
             ]);
-            ElementPlus.ElMessage.success('登录成功');
-            // V4.1 (FR-4.1.9): 默认口令登录 → 强制改密提示
+            // v7.34 (R1 / PAG-01/SHL-03): 登录成功改为右上角轻提示, 不再压住页面标题
+            (window.__quantModules && window.__quantModules.core ? window.__quantModules.core.showToast('登录成功', 'success') : ElementPlus.ElMessage.success('登录成功'));
+            // V4.1 (FR-4.1.9): 默认口令登录 → 强制改密提示 (v7.34: 改为右上角轻提示, 不遮挡导航)
             if (data.data && data.data.must_change_password) {
-              ElementPlus.ElMessage.warning('检测到默认口令，请立即在「系统」页修改管理员密码');
+              (window.__quantModules && window.__quantModules.core ? window.__quantModules.core.showToast('检测到默认口令，请立即在「系统」页修改管理员密码', 'warning', 5000) : ElementPlus.ElMessage.warning('检测到默认口令，请立即在「系统」页修改管理员密码'));
             }
             // v3.2.0-T22: 首次使用引导 (所有角色首次登录显示)
             maybeShowTour();
@@ -208,7 +209,7 @@
             // v3.11 (FR-3.11.7): 访客登录后同样刷新数据源健康卡
             loadHealthMetrics().catch(() => {});
             await loadConsensusData();
-            ElementPlus.ElMessage.success('访客登录成功');
+            (window.__quantModules && window.__quantModules.core ? window.__quantModules.core.showToast('访客登录成功', 'success') : ElementPlus.ElMessage.success('访客登录成功'));
           } else {
             ElementPlus.ElMessage.error(data.message || '登录失败');
           }

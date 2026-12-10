@@ -450,6 +450,7 @@
     'a11y.shorttermDateList': '復盤日曆日期列表',
     'a11y.selectWatchStock': '選擇 {code} {name}',
     'a11y.viewMarketReview': '檢視 {date} 市場復盤',
+    'a11y.reviewDetail': '市場復盤詳情',
     'msg.runFailed': '執行失敗: {msg}',
     'msg.runDone': '執行完成: 選股 {n} 隻',
     'msg.exportFailed': '匯出失敗: {msg}',

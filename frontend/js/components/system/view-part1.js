@@ -4,12 +4,25 @@ window.__quantModules = window.__quantModules || {};
 window.__quantModules.systemPage = window.__quantModules.systemPage || {};
 window.__quantModules.systemPage.part1 = `
                 <div v-if="currentPage === 'system' || currentPage === 'ops'" key="system" class="system-page-root qc-density-compact">
-                    <!-- V6.1 (PRD-6.1 F3): 移除页内标题 (由中栏分组导航/面包屑承载) -->
                     <div v-if="currentSubPage === 'status'" class="card system-status-card">
                         <div class="card-title flex-between">
                             <span>状态概览</span>
                             <div class="flex-c-gap-8">
                                 <span class="text-sm-secondary" v-if="dashboardData.latest_date"><qc-icon name="calendar" :size="14" /> {{ dashboardData.latest_date }}</span>
+                            </div>
+                        </div>
+                        <!-- v7.36 (R3 / PAG-08): 系统健康总分 + 4 个关键状态 -->
+                        <div class="health-dashboard" :class="'is-' + healthDashboard.key">
+                            <div class="health-score">
+                                <div class="health-score-value">{{ healthDashboard.score }}</div>
+                                <div class="health-score-label">系统健康 · {{ healthDashboard.level }}</div>
+                            </div>
+                            <div class="health-status-grid">
+                                <div v-for="h in healthDashboard.items" :key="h.label" class="health-status-item" :class="{ 'is-ok': h.ok }">
+                                    <span class="health-status-dot" aria-hidden="true"></span>
+                                    <span class="health-status-label">{{ h.label }}</span>
+                                    <b>{{ h.text }}</b>
+                                </div>
                             </div>
                         </div>
                         <div class="status-grid">
@@ -71,6 +84,14 @@ window.__quantModules.systemPage.part1 = `
                                     <div class="status-value color-primary">{{ currentPoolSize }} {{ t('common.unitStock') }}</div>
                                 </div>
                             </div>
+                            <!-- v7.37 (R4 / R4-15): 补第 8 张指标卡, 4 列栅格不再出现尾行空洞 -->
+                            <div class="status-item">
+                                <div class="status-icon"><qc-icon name="database" :size="18" /></div>
+                                <div class="status-info">
+                                    <div class="status-label">数据日期</div>
+                                    <div class="status-value color-primary">{{ dashboardData.latest_date || '---' }}</div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- V5.0 (T-5.0.6): 健康与可靠性面板 — 数据新鲜度/自愈时间线/启动自检/数据源可用性 -->
@@ -80,6 +101,8 @@ window.__quantModules.systemPage.part1 = `
                                 <el-button size="small" :loading="healthLoading" @click="refreshHealth">刷新</el-button>
                             </div>
                             <qc-state-panel v-if="healthError" type="error" :title="healthError" :desc="t('state.descRetryHealth')" @retry="refreshHealth"></qc-state-panel>
+                            <!-- v7.37 (R4 / R4-15): 三段空态垂直堆叠占满整页 — 全部为空时合并为一张面板 -->
+                            <qc-state-panel v-else-if="healthAllEmpty" type="empty" icon="activity" title="暂无健康与可靠性数据" desc="数据源、数据新鲜度与自愈记录会在服务运行后自动采集；可刷新重新检查" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
                             <template v-else>
 
                             <!-- 启动自检摘要 -->
@@ -100,7 +123,7 @@ window.__quantModules.systemPage.part1 = `
                                 <el-button size="small" class="ml-8" @click="refreshHealth">重新检查</el-button>
                             </div>
                             <div class="health-section-title"><qc-icon name="calendar" :size="14" /> 数据新鲜度</div>
-                            <el-table :data="freshnessData.items" size="small" v-loading="healthLoading" style="width:100%">
+                            <el-table v-if="freshnessData.items && freshnessData.items.length" :data="freshnessData.items" size="small" v-loading="healthLoading" max-height="360" class="health-freshness-table" style="width:100%">
                                 <el-table-column prop="name" label="资产" min-width="150" />
                                 <el-table-column label="状态" width="90">
                                     <template #default="{ row }">
@@ -112,7 +135,7 @@ window.__quantModules.systemPage.part1 = `
                                 <el-table-column prop="last_update" label="最后更新" min-width="160" />
                                 <el-table-column prop="age_hours" label="距今(时)" width="90" />
                             </el-table>
-                            <div class="text-sm-tertiary mt-8" v-if="!freshnessData.items || !freshnessData.items.length">暂无新鲜度数据 — 数据资产在运行时自动登记</div>
+                            <qc-state-panel v-else type="empty" icon="calendar" title="暂无新鲜度数据" desc="数据资产在运行时自动登记；可刷新重新采集" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
 
                             <!-- 自愈时间线 -->
                             <div class="health-section-title mt-20"><qc-icon name="settings" :size="14" /> 自愈时间线（最近 {{ healHistory.length }} 次）</div>
@@ -125,7 +148,7 @@ window.__quantModules.systemPage.part1 = `
                                     <span class="text-xs-tertiary heal-summary">{{ h.summary }}</span>
                                 </div>
                             </div>
-                            <div class="text-sm-tertiary" v-else>暂无自愈记录 — 巡检随调度健康检查自动执行</div>
+                            <qc-state-panel v-else type="empty" icon="activity" title="暂无自愈记录" desc="巡检随调度健康检查自动执行；可刷新查看最新状态" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
 
                             <!-- 数据源可用性 -->
                             <div class="health-section-title mt-20"><qc-icon name="radio-tower" :size="14" /> 数据源可用性</div>
@@ -137,7 +160,7 @@ window.__quantModules.systemPage.part1 = `
                                     <span class="text-xs-tertiary" v-if="s.avg_ms != null">· {{ s.avg_ms }}ms</span>
                                 </div>
                             </div>
-                            <div class="text-sm-tertiary" v-else>暂无数据源健康数据</div>
+                            <qc-state-panel v-else type="empty" icon="database" title="暂无数据源健康数据" desc="点击刷新重新采集各数据源状态" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
                             </template>
                         </div>
 
@@ -186,7 +209,7 @@ window.__quantModules.systemPage.part1 = `
                                         <span class="text-xs-tertiary" v-if="s.avg_ms != null">· {{ s.avg_ms }}ms</span>
                                     </div>
                                 </div>
-                                <div class="text-sm-tertiary" v-else>暂无数据源健康数据</div>
+                                <qc-state-panel v-else type="empty" icon="database" title="暂无数据源健康数据" desc="点击刷新重新采集" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
                             </div>
                             <div class="section-block-top">
                                 <div class="section-title-base"><qc-icon name="refresh" :size="14" /> 路由状态</div>
@@ -234,9 +257,16 @@ window.__quantModules.systemPage.part1 = `
                             </div>
                             </template>
                         </div>
+                        <!-- v7.37 (R4 / R4-10): 健康判定说明, 补足半屏空白 -->
+                        <div class="qc-page-note">
+                            <div class="qc-page-note-title"><qc-icon name="info" :size="14" /> 判定说明</div>
+                            <ul class="qc-page-note-list">
+                                <li>成功率 = 最近窗口内成功调用 / 总调用；平均延迟为成功调用的均值，不含超时请求。</li>
+                                <li>「冷却中」表示连续失败达到阈值，路由会暂时跳过该源，恢复后自动重新参与。</li>
+                                <li>数据健康度中的「超期」按资产最近更新距今计算，可点击刷新重新检查。</li>
+                            </ul>
+                        </div>
                     </div>
-
-                    <!-- V6.0 (P1-3): schedule — 调度任务独立子页 -->
                     <div v-else-if="currentSubPage === 'schedule'">
                         <qc-state-panel v-if="healthDetailError" type="error" :title="t('state.healthDetailError')" :desc="t('state.descService')" @retry="loadHealthDetail"></qc-state-panel>
                         <template v-else>
@@ -276,21 +306,40 @@ window.__quantModules.systemPage.part1 = `
                                 <span><qc-icon name="layers" :size="14" /> 任务队列</span>
                                 <el-button size="small" text @click="loadJobQueue">刷新</el-button>
                             </div>
-                            <div class="sys-health-grid" v-if="jobQueue.length">
-                                <div class="sys-health-card" v-for="j in jobQueue" :key="j.job_id">
-                                    <div class="sys-health-card-head">
-                                        <span class="sys-health-name">{{ j.task_type }}</span>
-                                        <span :class="j.status === 'completed' ? 'chip-success' : (j.status === 'running' || j.status === 'pending') ? 'chip-info' : 'chip-danger'">{{ jobStatusText(j.status) }}</span>
-                                    </div>
-                                    <!-- v7.31 (B2): 任务进度走 TaskProgress 契约（进度条/取消/重试三态统一） -->
-                                    <qc-task-progress class="mt-4"
-                                                      :label="jobStatusText(j.status)"
-                                                      :detail="j.message || ''"
-                                                      :percent="Number(j.progress) || 0"
-                                                      :status="j.status === 'completed' ? 'done' : (j.status === 'failed' ? 'failed' : (j.status === 'cancelled' ? 'cancelled' : 'running'))"
-                                                      @cancel="cancelJob(j.job_id)"></qc-task-progress>
-                                </div>
-                            </div>
+                            <!-- v7.37 (R4 / R4-16): 16 张同名失败卡合并为汇总表, 展开看明细 -->
+                            <el-table v-if="jobQueue.length" :data="jobQueueGroups" size="small" row-key="task_type" class="job-queue-table">
+                                <el-table-column type="expand">
+                                    <template #default="{ row }">
+                                        <div class="job-queue-detail">
+                                            <div v-for="j in row.items" :key="j.job_id" class="job-queue-detail-row">
+                                                <span class="job-queue-id">{{ j.job_id }}</span>
+                                                <span :class="j.status === 'completed' ? 'chip-success' : (j.status === 'running' || j.status === 'pending') ? 'chip-info' : 'chip-danger'">{{ jobStatusText(j.status) }}</span>
+                                                <span class="text-sm-tertiary">{{ Number(j.progress) || 0 }}%</span>
+                                                <span class="text-sm-tertiary job-queue-msg">{{ j.message || '—' }}</span>
+                                                <span class="text-sm-tertiary">{{ (j.finished_at || j.created_at || '').replace('T', ' ').slice(0, 19) }}</span>
+                                                <el-button v-if="j.status === 'running' || j.status === 'pending'" size="small" type="text" @click="cancelJob(j.job_id)">取消</el-button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="task_type" label="任务名" min-width="160" />
+                                <el-table-column label="状态汇总" min-width="200">
+                                    <template #default="{ row }">
+                                        <span class="text-sm">失败 {{ row.failed }} · 进行中 {{ row.running }} · 完成 {{ row.completed }}</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="最近失败" width="180">
+                                    <template #default="{ row }">
+                                        {{ row.lastFailedAt ? row.lastFailedAt.replace('T', ' ').slice(0, 19) : '—' }}
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="操作" width="100">
+                                    <template #default="{ row }">
+                                        <el-button v-if="row.failed" size="small" type="primary" text @click="retryJob(row)">重试</el-button>
+                                        <span v-else class="text-sm-tertiary">—</span>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
                             <div class="text-sm-tertiary" v-else>暂无队列任务（批量评估/回测等长任务会出现在这里）</div>
                         </div>
                         </template>
@@ -324,19 +373,36 @@ window.__quantModules.systemPage.part1 = `
                                 </div>
                             </div>
                             <div class="text-sm-tertiary" v-else>暂无事实护栏审计报告（点击"立即抽查"生成）</div>
-                            <div v-if="factCheck && factCheck.failures && factCheck.failures.length" class="sys-health-row">
-                                <span class="text-sm-tertiary">失败明细</span>
-                                <span class="sys-health-meta">{{ factCheck.failures.length }} 条（最近 {{ factCheck.failures[0].number }} 等）</span>
+                            <div v-if="factCheck" class="mt-8">
+                                <div v-if="factCheck.failures && factCheck.failures.length" class="sys-health-row">
+                                    <span class="text-sm-tertiary">失败明细</span>
+                                    <span class="sys-health-meta">{{ factCheck.failures.length }} 条 · 以下数值未在数据卡中找到</span>
+                                </div>
+                                <!-- v7.37 (R4 / R4-03): 明细必须可见 — 原实现只显示条数, 卡内无表格 -->
+                                <el-table v-if="factCheck.failures && factCheck.failures.length" :data="factCheck.failures" size="small" max-height="360">
+                                    <el-table-column type="index" label="#" width="60" />
+                                    <el-table-column prop="number" label="未匹配数值" />
+                                </el-table>
+                                <div v-else class="text-sm-tertiary">本次抽查无失败明细：抽取到的数值均能在数据卡中匹配。</div>
                             </div>
+                        </div>
+                        <!-- v7.37 (R4 / R4-10): 校验口径说明 -->
+                        <div class="qc-page-note">
+                            <div class="qc-page-note-title"><qc-icon name="info" :size="14" /> 校验说明</div>
+                            <ul class="qc-page-note-list">
+                                <li>抽查会从 AI 评估结果中抽取数值，与当日数据卡逐项比对；未匹配的数值列入「失败明细」。</li>
+                                <li>通过率 = 已验证数值 / 检查数值；未验证表示数据卡未提供可比对字段，不计入通过率。</li>
+                                <li>失败明细只展示抽取到的原始数值，便于回溯 AI 输出与数据源是否一致。</li>
+                            </ul>
                         </div>
                         </template>
                     </div>
-
-                    <!-- autoeval: 自动评估配置 (v1.8.0) -->
                     <div v-else-if="currentSubPage === 'autoeval'">
-                        <div class="card">
+                        <!-- v7.37 (R4 / R4-11b): 两张半宽表单卡桌面并排, 窄屏单列; 下方模型表保持全宽 -->
+                        <div class="qc-settings-grid">
+                        <div class="card is-half">
                             <div class="card-title"><qc-icon name="bot" :size="14" /> 自动评估配置</div>
-                            <el-form label-width="100px">
+                            <el-form label-width="auto">
                                 <el-form-item label="启用">
                                     <el-switch v-model="autoEvaluateConfig.enabled" active-text="已开启" inactive-text="已关闭" @change="saveAutoEvaluateConfig" />
                                 </el-form-item>
@@ -368,9 +434,9 @@ window.__quantModules.systemPage.part1 = `
                         </div>
 
                     <!-- v3.16 (FR-3.16.1): 飞书推送配置 — 独立 Webhook 配置 + 测试发送 -->
-                    <div class="card mt-4">
+                    <div class="card is-half">
                         <div class="card-title"><qc-icon name="message-circle" :size="14" /> 飞书推送配置</div>
-                        <el-form label-width="100px">
+                        <el-form label-width="auto">
                             <el-form-item label="Webhook">
                                 <el-input class="max-w-460" v-model="feishuConfig.webhook_url" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."/>
                             </el-form-item>
@@ -380,6 +446,7 @@ window.__quantModules.systemPage.part1 = `
                                 <span class="ml-10-sm" v-if="feishuTestMessage" :class="feishuTestMessage.includes('成功') || feishuTestMessage.includes('已发送') ? 'qc-text-success' : 'qc-text-error'">{{ feishuTestMessage }}</span>
                             </el-form-item>
                         </el-form>
+                    </div>
                     </div>
 
                     <!-- AI 模型管理 (v3.14 厂商化: 以厂商为主配置卡, 卡内配 API 后管理多个模型名) -->
@@ -507,7 +574,7 @@ window.__quantModules.systemPage.part1 = `
                             <!-- 通知规则 Tab -->
                             <div v-if="ncTab === 'rules'">
                                 <div class="flex-gap-12-mb12">
-                                    <el-input class="w-140" v-model="ncNewCode" placeholder="股票代码 600519" clearable size="small"/>
+                                    <el-input class="w-140" v-model="ncNewCode" ref="ncCodeInput" placeholder="股票代码 600519" clearable size="small"/>
                                     <el-select class="w-select" v-model="ncNewType" size="small">
                                         <el-option label="价格突破" value="price_above" />
                                         <el-option label="价格跌破" value="price_below" />
@@ -518,7 +585,7 @@ window.__quantModules.systemPage.part1 = `
                                     <el-input class="w-120" v-model="ncNewThreshold" placeholder="阈值" size="small"/>
                                     <el-button type="primary" size="small" @click="addAlertRule" :loading="ncLoading">+ 添加规则</el-button>
                                 </div>
-                                <el-table :data="ncRules" size="small" v-loading="ncLoading" style="width:100%">
+                                <el-table v-if="ncRules.length" :data="ncRules" size="small" v-loading="ncLoading" style="width:100%">
                                     <el-table-column prop="stock_code" label="股票" width="110" />
                                     <el-table-column label="类型" width="110">
                                         <template #default="s">
@@ -538,6 +605,13 @@ window.__quantModules.systemPage.part1 = `
                                         </template>
                                     </el-table-column>
                                 </el-table>
+                                <!-- v7.37 (R4 / R4-18): 无规则时用统一空态(图标+说明+行动), 不再只有表格空行 -->
+                                <qc-state-panel v-else-if="!ncLoading" type="empty" icon="bell" title="尚未配置预警规则" desc="填写股票代码、规则类型与阈值后点击「添加规则」，规则将在后台按行情触发">
+                                    <template #action>
+                                        <el-button size="small" type="primary" @click="$refs.ncCodeInput && $refs.ncCodeInput.focus()">添加规则</el-button>
+                                    </template>
+                                </qc-state-panel>
+                                <qc-state-panel v-else type="loading"></qc-state-panel>
                             </div>
 
                             <!-- 投递历史 Tab -->
@@ -584,6 +658,15 @@ window.__quantModules.systemPage.part1 = `
                                     <el-button size="small" v-if="ncSilence" @click="clearSilence">恢复推送</el-button>
                                 </div>
                             </div>
+                        </div>
+                        <!-- v7.37 (R4 / R4-10): 规则与通道说明 -->
+                        <div class="qc-page-note">
+                            <div class="qc-page-note-title"><qc-icon name="info" :size="14" /> 通知说明</div>
+                            <ul class="qc-page-note-list">
+                                <li>价格突破 / 跌破按最近成交价判断，涨跌幅与量比按当日行情计算；规则启用后由后台定时检查。</li>
+                                <li>投递历史记录每次触发与发送结果；通道未配置时规则仍保留，但不会外发。</li>
+                                <li>静默期内触发的规则会跳过推送，恢复后不再补发历史通知。</li>
+                            </ul>
                         </div>
                     </div>
 

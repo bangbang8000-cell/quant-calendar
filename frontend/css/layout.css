@@ -122,6 +122,8 @@
 /* ─── v3.11 (FR-3.11.1): 智能命令面板 ─── */
 .command-palette .el-dialog__header { padding-bottom: 4px; }
 .command-palette .el-dialog__body { padding: 12px 20px 16px; }
+/* v7.34 (R1 / SHL-04): 720 宽在窄屏上收敛, 避免横向溢出 */
+.el-dialog.command-palette { max-width: calc(100vw - 32px); }
 .command-palette-body { display: flex; flex-direction: column; gap: 8px; }
 .command-groups { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .command-group-label {
@@ -144,8 +146,20 @@
 .command-item-label { flex: 1; font-size: var(--qc-font-size-base); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .command-item-sub { font-size: var(--qc-font-size-xs); color: var(--text-tertiary); flex-shrink: 0; }
 .command-empty { text-align: center; color: var(--text-tertiary); font-size: var(--qc-font-size-sm); padding: 16px 0 8px; }
+/* v7.34 (R1 / SHL-04): 快捷键页脚常驻 */
+.command-footer {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  padding-top: 8px; border-top: 1px solid var(--border-light);
+  font-size: var(--qc-font-size-xs); color: var(--text-tertiary);
+}
+.command-footer kbd {
+  display: inline-block; min-width: 18px; padding: 0 4px; margin-right: var(--qc-space-1);
+  border: 1px solid var(--border-base); border-radius: var(--qc-radius-small);
+  background: var(--surface-sunken); color: var(--text-secondary);
+  font-family: var(--qc-font-mono, monospace); font-size: var(--qc-font-size-xs); text-align: center;
+}
 /* 6.4.2 (FR-645): 无结果替代建议 */
-.qc-search-alts { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.qc-search-alts { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
 /* 6.4.2 (FR-645): 最近访问清除 */
 .qc-recent-clear {
   margin-left: auto; border: none; background: none; cursor: pointer;
@@ -282,9 +296,15 @@
 .w-full { width: 100%; }
 .custom-bt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--qc-space-4); margin-top: var(--qc-space-4); }
 .custom-bt-item { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--radius-2); padding: var(--qc-space-3) var(--qc-space-4); display: flex; flex-direction: column; gap: var(--qc-space-1); }
-/* 6.2.2 (F12): 玻璃增强 — 浮层统一真玻璃 (blur+saturate), 明暗各一套 --glass-* token */
+/* 6.2.2 (F12): 玻璃增强 — 小浮层统一真玻璃 (blur+saturate), 明暗各一套 --glass-* token
+   v7.34 (R1 / SHL-04): 内容型浮层 (Dialog / MessageBox) 改用不透明实底, 去掉玻璃透底;
+   Dropdown/Select/DatePicker 等小浮层保留玻璃。 */
 .el-dialog,
-.el-message-box,
+.el-message-box {
+  background: var(--surface-raised);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
 .el-dropdown-menu,
 .el-select-dropdown,
 .el-picker-panel,
@@ -356,8 +376,8 @@
   grid-template-columns: 28px minmax(0, 1fr) auto auto auto;
   align-items: center;
   column-gap: var(--qc-space-3);
-  row-gap: var(--qc-space-1);
-  padding: var(--qc-space-2) var(--qc-space-3);
+  row-gap: var(--qc-space-2);
+  padding: var(--qc-space-2) var(--qc-space-4);
   margin-bottom: var(--qc-space-1);
   min-height: 48px;
   background: var(--surface);
@@ -537,7 +557,7 @@
   overflow-y: auto;
 }
 .shortterm-date-item {
-  padding: 8px 12px 8px 14px;
+  padding: var(--qc-space-2) var(--qc-space-4);
   cursor: pointer;
   border-bottom: 1px solid var(--border-light);
   border-left: 3px solid transparent;
@@ -547,7 +567,7 @@
 .shortterm-date-item.is-active {
   background: var(--bg-tertiary);
   border-left-color: var(--color-primary);
-  padding-left: 12px;
+  padding-left: var(--qc-space-4);
 }
 .shortterm-date-item-date {
   font-weight: var(--font-semibold, 600);
@@ -608,7 +628,7 @@
   overflow-y: auto;
 }
 .market-review-date-item {
-  padding: 8px 12px 8px 14px;
+  padding: var(--qc-space-2) var(--qc-space-4);
   cursor: pointer;
   border-bottom: 1px solid var(--border-light);
   border-left: 3px solid transparent;
@@ -618,7 +638,7 @@
 .market-review-date-item.is-active {
   background: var(--bg-tertiary);
   border-left-color: var(--color-primary);
-  padding-left: 12px;
+  padding-left: var(--qc-space-4);
 }
 .market-review-date-item-date {
   font-weight: var(--font-semibold, 600);
@@ -676,6 +696,8 @@
   display: flex;
   flex-direction: column;
   min-height: 280px;
+  /* v7.37 (R4 / R4-09): 列表列高度跟随内容, 不再被右栏详情拉伸产生大片空白 */
+  align-self: flex-start;
 }
 .detail-split-pane {
   min-width: 0;
@@ -1048,17 +1070,30 @@ body.qc-split-resizing * {
   display: flex;
   align-items: baseline;
   gap: var(--qc-space-2);
-  min-height: 37px;
+  min-height: 44px;
   padding: var(--qc-space-3) var(--qc-space-4) 0;
+}
+.qc-page-head-main { min-width: 0; }
+.qc-page-desc {
+  margin: var(--qc-space-1) 0 0;
+  font-size: var(--qc-font-size-xs);
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+@media (max-width: 640px) {
+  .qc-page-desc { display: none; }
 }
 /* 6.5.2 (FR-653): tree 形态位置指示由顶栏面包屑 (Header qc-header-crumbs) + 侧栏树承担。
    v7.17: h1 已并入面包屑节点, 故只隐藏「上级路径」, 不能整块 display:none (否则标题一起消失)。 */
 [data-navmode="tree"] .qc-page-head .qc-breadcrumb-item:not(.is-leaf),
 [data-navmode="tree"] .qc-page-head .qc-breadcrumb-sep { display: none; }
-/* v7.29.2: 顶部二级菜单/中栏二级已承担位置指示 —— 不再重复渲染页面头面包屑，
-   避免每页白占 37px 垂直空间（tree 形态仍保留页头标题）。 */
+/* v7.34 (R1 / D2-02): 页面标题恢复常驻 —— 所有导航形态都必须能看到「我在哪」。
+   顶部二级菜单/中栏只承担导航指示, 不再替代页面标题; 页头统一由全局 qc-page-head 渲染。 */
 [data-navmode="subnav"] .qc-page-head,
-[data-navmode="toptab"] .qc-page-head { display: none; }
+[data-navmode="toptab"] .qc-page-head { display: flex; }
+/* v7.37 (R4 / R4-20): 顶部二级标签已明确当前页, 全局页头仅保留语义 h1(视觉隐藏), 不再占位。
+   仅作用于 main-content 直属页头, 不影响 PageShell 内部页头。 */
+[data-navmode="toptab"] .main-content > .qc-page-head { min-height: 0; padding: 0; margin: 0; }
 /* v7.31 (FR-B2): PageShell 的页头承载「页面主标题 + 副标题 + 动作区」，与二级导航的
    位置指示语义不同，不能被上面的去重复规则连带隐藏 —— 否则页面没有标题。
    作用域限定为 PageShell 直接子 header，不影响其他位置的 .qc-page-head。 */
@@ -1087,6 +1122,9 @@ body.qc-split-resizing * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .qc-page-h1 { font-size: var(--qc-font-size-xl-mobile); }
 }
 
 /* v7.15 (FR-7): 研究总览跨策略对比表 — 只用既有令牌 */

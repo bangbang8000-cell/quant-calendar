@@ -464,6 +464,7 @@
     'a11y.shorttermDateList': 'Review calendar date list',
     'a11y.selectWatchStock': 'Select {code} {name}',
     'a11y.viewMarketReview': 'View market review for {date}',
+    'a11y.reviewDetail': 'Market review detail',
     'msg.runFailed': 'Run failed: {msg}',
     'msg.runDone': 'Run completed: {n} stocks selected',
     'msg.exportFailed': 'Export failed: {msg}',

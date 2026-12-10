@@ -116,10 +116,11 @@
     top: auto;
     bottom: 80px;
     right: var(--qc-space-3);
-    left: var(--qc-space-3);
+    left: auto;
+    align-items: flex-end;
   }
   .toast {
-    max-width: 100%;
+    max-width: calc(100vw - 24px);
   }
 }
 
@@ -229,6 +230,7 @@
   .shortterm-date-item {
     flex-shrink: 0;
     min-width: 150px;
+    padding: var(--qc-space-2) var(--qc-space-3);
     border-bottom: none;
     border: 1px solid var(--border-light);
     border-radius: var(--qc-radius-small);
@@ -252,6 +254,7 @@
   .market-review-date-item {
     flex-shrink: 0;
     min-width: 150px;
+    padding: var(--qc-space-2) var(--qc-space-3);
     border-bottom: none;
     border: 1px solid var(--border-light);
     border-radius: var(--qc-radius-small);

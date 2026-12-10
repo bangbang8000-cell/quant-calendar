@@ -6,16 +6,15 @@ import { inject, ref, computed, onMounted, onUnmounted } from 'vue'
 import AppIcon from './common/AppIcon.vue'
 
 // 桌面一级 → 移动 Tab 映射
-// 6.5.4 (FR-654): 一级摊平为 7 个业务域 — 底栏 7 项 (flex 均分, 375px 下每项 53px, 短标签可容纳)
+// v7.35 (R2 / SHL-09): 7 个底部入口收敛为 4 个高频域 + 更多；更多抽屉复用完整菜单树。
 const TABS = [
-  { key: 'strategies', label: '策略概览', icon: 'pie-chart' },
+  { key: 'strategies', label: '策略', icon: 'pie-chart' },
   { key: 'calendar', label: '日历', icon: 'calendar' },
   { key: 'shortterm', label: '复盘', icon: 'trending-up' },
-  { key: 'ai', label: '评估', icon: 'bot' },
-  { key: 'research', label: '研究', icon: 'flask-conical' },
   { key: 'ops', label: '监控', icon: 'activity' },
-  { key: 'system', label: '设置', icon: 'settings' },
+  { key: '__more__', label: '更多', icon: 'menu' },
 ]
+const PRIMARY_KEYS = ['strategies', 'calendar', 'shortterm', 'ops']
 
 export default {
   name: 'qc-mobile-nav',
@@ -41,6 +40,8 @@ export default {
       const hit = menus.value.find((m) => (m.activePages || [m.key]).indexOf(currentPage.value) >= 0)
       return hit ? hit.key : currentPage.value
     })
+    // “更多”在非 4 个主入口域时高亮 (AI/研究/设置)
+    const moreActive = computed(() => PRIMARY_KEYS.indexOf(activePrimaryKey.value) < 0)
     const GROUP_LABELS = { research: '量化投研', platform: '平台管理' }
     const GROUPS = ['research', 'platform']
 
@@ -62,6 +63,7 @@ export default {
     function subLabel(sp) { return (state.subPageNames && state.subPageNames[sp]) || sp }
 
     async function goTab(tab) {
+      if (tab.key === '__more__') { openDrawer(); return }
       const menu = menus.value.find((m) => m.key === tab.key)
       // 6.5.2 (FR-653): 首成员旧坐标直达 (subPages 已成员键化, 不可再当 sub 用)
       const m0 = menu && menu.members && menu.members[0]
@@ -106,7 +108,7 @@ export default {
 
     return {
       state, TABS, menus, currentPage, drawerOpen, drawerFocusRef, drawerExpanded,
-      GROUP_LABELS, GROUPS,
+      GROUP_LABELS, GROUPS, moreActive,
       hasSub, toggleDrawerMenu, isDrawerMemberActive, subLabel, memberLabel,
       goTab, goMenu, openDrawer, closeDrawer,
     }
@@ -119,8 +121,8 @@ export default {
   <nav class="qc-mobile-nav" aria-label="移动端底部导航">
     <button
       v-for="tab in TABS" :key="tab.key"
-      class="qc-mobile-tab" :class="{ 'is-active': activePrimaryKey === tab.key }"
-      :aria-current="activePrimaryKey === tab.key ? 'page' : null"
+      class="qc-mobile-tab" :class="{ 'is-active': tab.key === '__more__' ? moreActive : activePrimaryKey === tab.key }"
+      :aria-current="(tab.key === '__more__' ? moreActive : activePrimaryKey === tab.key) ? 'page' : null"
       @click="goTab(tab)"
     >
       <AppIcon :name="tab.icon" :size="22" />

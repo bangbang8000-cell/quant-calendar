@@ -319,8 +319,8 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                     </table>
                                 </div>
                             </div>
-                            <!-- 实验列表 -->
-                            <div v-for="exp in researchHistory" :key="exp.id" class="card mb-12">
+                            <!-- 实验列表 (v7.37 / R4-14: 客户端分页 50/页) -->
+                            <div v-for="exp in researchHistoryPaged" :key="exp.id" class="card mb-12">
                                 <div class="flex-between-start-wrap">
                                     <div class="flex-c-gap-8">
                                         <el-checkbox :model-value="researchHistorySelected.includes(exp.id)"
@@ -368,6 +368,12 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                     </div>
                                 </template>
                             </div>
+                            <!-- v7.37 (R4 / R4-14): 分页器 — 50/页, 翻页回顶 -->
+                            <div class="qc-pager" v-if="researchHistory.length > 0">
+                                <el-button size="small" :disabled="researchHistoryPage <= 1" @click="setResearchHistoryPage(researchHistoryPage - 1)">上一页</el-button>
+                                <span class="text-sm-secondary">第 {{ researchHistoryPage }} / {{ researchHistoryPageCount }} 页 · 共 {{ researchHistory.length }} 条</span>
+                                <el-button size="small" :disabled="researchHistoryPage >= researchHistoryPageCount" @click="setResearchHistoryPage(researchHistoryPage + 1)">下一页</el-button>
+                            </div>
                         </template>
                     </qc-page-shell>
                     <!-- v3.17.2 FR-3.17.2 市场复盘代码起点 -->
@@ -391,11 +397,12 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                 <div v-if="marketReviewLoading" class="color-secondary market-review-date-empty">加载中…</div>
                                 <div v-else-if="!marketReviews.length" class="color-secondary market-review-date-empty">暂无复盘日期</div>
                                 <!-- 6.3.1 (T-6.3.1.2): 复盘日期逐交易日累积可超 200 行 → 虚拟滚动 (行高常量 66px, 见 layout.css) -->
-                                <qc-virtual-list v-else class="market-review-date-items" :items="marketReviews" :row-height="66" :aria-label="t('a11y.reviewDateList')">
+                                <qc-virtual-list v-else class="market-review-date-items" :items="marketReviews" :row-height="66" :aria-label="t('a11y.reviewDateList')" :title="t('a11y.dailyReviewList')">
                                     <template #default="{ item }">
                                     <div class="market-review-date-item"
                                          :class="{ 'is-active': item.date === selectedReviewDate }" role="button" tabindex="0"
                                          :aria-current="item.date === selectedReviewDate ? 'true' : null"
+                                         :aria-label="t('a11y.viewMarketReview', { date: item.date })"
                                          @click="toggleMarketReviewDate(item.date)"
                                          @keydown.enter.prevent="toggleMarketReviewDate(item.date)"
                                          @keydown.space.prevent="toggleMarketReviewDate(item.date)">
@@ -411,8 +418,8 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             </div>
                             <div class="split-divider" data-split-resize></div>
                             <!-- 右: 内容 (列表 / 详情) -->
-                            <div class="market-review-split-content">
-                            <!-- ===== 列表视图 ===== -->
+                            <div class="market-review-split-content" role="region" :aria-label="t('a11y.reviewDetail')">
+                            <!-- ===== 未选日期: 轻提示 (v7.37 R4-06: 右侧不再重复渲染整张日期列表) ===== -->
                             <template v-if="!selectedReviewDate">
                                 <qc-state-panel v-if="marketReviewLoading" type="loading"></qc-state-panel>
                                 <qc-state-panel v-else-if="marketReviewError" type="error" title="复盘列表加载失败"
@@ -424,25 +431,9 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                         <qc-stat-card icon="file-text" :value="marketReviews.length" label="复盘总数"></qc-stat-card>
                                         <qc-stat-card icon="calendar" :value="marketReviews[0] ? marketReviews[0].date : '—'" label="最新复盘"></qc-stat-card>
                                     </div>
-                                    <!-- 6.3.1 (T-6.3.1.2): 复盘列表逐交易日累积可超 200 行 → 虚拟滚动 (行高常量 60px, 见 themes.css) -->
-                                    <qc-virtual-list class="market-review-list market-review-list-vlist" :items="marketReviews" :row-height="60" :aria-label="t('a11y.dailyReviewList')">
-                                        <template #default="{ item }">
-                                        <div class="market-review-row"
-                                             tabindex="0" role="button" :aria-label="t('a11y.viewMarketReview', { date: item.date })"
-                                             @click="openMarketReview(item.date)"
-                                             @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)">
-                                            <div class="market-review-row-main">
-                                                <span class="market-review-date">{{ item.date }}</span>
-                                                <span class="market-review-badge market-review-ai-badge">AI 解读</span>
-                                                <span v-for="(src, i) in marketReviewSrcEntries(item.data_sources)" :key="i"
-                                                      class="market-review-src" :class="{ 'is-unavailable': src.unavailable }">
-                                                    {{ src.label }} {{ src.value }}
-                                                </span>
-                                            </div>
-                                            <span class="market-review-arrow">›</span>
-                                        </div>
-                                        </template>
-                                    </qc-virtual-list>
+                                    <div class="market-review-pick-hint">
+                                        <qc-icon name="file-text" :size="14" /> 从左侧选择日期查看当日复盘详情
+                                    </div>
                                 </div>
                             </template>
 

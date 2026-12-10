@@ -86,6 +86,7 @@
   }
 
   // ─── Toast 通知 ────────────────────────────────────
+  // v7.34 (R1 / SHL-03): 统一入口 —— 固定 Header 下方右侧, 最多 3 条, 3-5s 自动消失, 可手动关闭。
   function showToast(msg, type = 'info', duration = 3000) {
     let container = document.querySelector('.toast-container');
     if (!container) {
@@ -93,14 +94,29 @@
       container.className = 'toast-container';
       document.body.appendChild(container);
     }
+    while (container.children.length >= 3) container.removeChild(container.firstElementChild);
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
-    toast.textContent = msg;
+    const text = document.createElement('span');
+    text.textContent = msg;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'toast-close';
+    close.setAttribute('aria-label', '关闭提示');
+    close.textContent = '×';
+    toast.appendChild(text);
+    toast.appendChild(close);
     container.appendChild(toast);
-    setTimeout(() => {
+    let timer = null;
+    function dismiss() {
+      if (!toast.parentNode) return;
+      clearTimeout(timer);
       toast.classList.add('leaving');
       setTimeout(() => toast.remove(), 300);
-    }, duration);
+    }
+    close.addEventListener('click', dismiss);
+    const wait = Math.min(5000, Math.max(3000, Number(duration) || 3000));
+    timer = setTimeout(dismiss, wait);
   }
 
   // ─── 防抖 ──────────────────────────────────────────

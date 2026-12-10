@@ -157,7 +157,7 @@
             justify-content: center;
         }
         .ma-toggle-label {
-            font-size: var(--qc-font-size-sm);
+            font-size: var(--qc-font-size-xs);
             color: var(--text-tertiary);
         }
         .ma-toggle-btn {
@@ -186,6 +186,11 @@
             color: var(--text-tertiary);
             opacity: 0.7;
             margin-left: 4px;
+        }
+        /* v7.36 (R3 / PAG-05): 行情不可用指标 */
+        .market-metric-na.is-na {
+            color: var(--text-tertiary);
+            cursor: help;
         }
         /* 响应式：移动端 */
         @media (max-width: 768px) {
@@ -315,7 +320,7 @@
             gap: 12px;
         }
         .theme-item {
-            padding: 16px 12px;
+            padding: 8px;
             border-radius: var(--qc-radius-large);
             text-align: center;
             cursor: pointer;
@@ -329,17 +334,21 @@
         .theme-current-badge {
             display: inline-block;
             font-size: var(--qc-font-size-xs);
-            padding: 4px 6px;
+            padding: 4px 8px;
             border-radius: var(--qc-radius-small);
             background: var(--primary-color);
             color: var(--white);
             margin-top: 4px;
         }
+        /* v7.37 (R4 / R4-12): 7 个主题色块统一尺寸与选中环, 不再出现「金色大块 + 其余圆点」 */
         .theme-color {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
+            width: 100%;
+            height: 48px;
+            border-radius: var(--qc-radius-medium);
             margin: 0 auto 8px auto;
+        }
+        .theme-item.active .theme-color {
+            box-shadow: 0 0 0 2px var(--surface-card), 0 0 0 4px var(--primary-color);
         }
 
         /* ===== 策略总览新样式 ===== */

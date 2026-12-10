@@ -73,10 +73,9 @@ def test_subpage_name_already_consistent():
 
 # ── 移动端底部导航 ──
 def test_mobile_bottom_tab_renamed():
-    """移动端底部 7 个 tab 也是「一级菜单」入口, 必须同步更名"""
+    """v7.35 (R2): 底栏收敛为 5 项，策略 Tab 用短标签「策略」保证 390/320px 可容纳"""
     src = _read("frontend", "src", "components", "MobileNav.vue")
-    assert "{ key: 'strategies', label: '策略概览'" in src, "移动端 tab 未更名"
-    assert "{ key: 'strategies', label: '策略'" not in src, "移动端 tab 仍为旧名"
+    assert "{ key: 'strategies', label: '策略'" in src, "移动端 tab 未同步 R2 短标签"
 
 
 def test_mobile_tab_no_wrap_guard():

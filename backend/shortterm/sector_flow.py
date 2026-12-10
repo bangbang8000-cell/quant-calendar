@@ -113,6 +113,9 @@ _THS_INDUSTRY_MAP = {
     '行业': 'name', '行业-涨跌幅': 'pct_chg', '净额': 'main_net_inflow',
     '流入资金': 'inflow', '流出资金': 'outflow', '公司家数': 'stock_count',
 }
+# v7.37 (R4 / R4-08): 同花顺兜底接口的金额列单位是「亿元」，东财是「元」。
+# 只在 THS 兜底路径归一为元，字段与口径不变，避免前端 fmtAmount 把 45(亿) 显示成 45。
+_THS_MONEY_KEYS = {'main_net_inflow', 'inflow', 'outflow'}
 
 
 def _fetch_ths_industry_flow(indicator: str, sector_type: str, tried: list = None) -> dict:
@@ -126,8 +129,13 @@ def _fetch_ths_industry_flow(indicator: str, sector_type: str, tried: list = Non
         out = {}
         for zh, en in _THS_INDUSTRY_MAP.items():
             v = raw.get(zh)
-            out[en] = _to_float(v) if en != 'name' else (
-                None if v is None or (isinstance(v, float) and v != v) else v)
+            if en == 'name':
+                out[en] = None if v is None or (isinstance(v, float) and v != v) else v
+            else:
+                num = _to_float(v)
+                if en in _THS_MONEY_KEYS and num is not None:
+                    num = num * 1e8  # 亿元 → 元
+                out[en] = num
         rows.append(out)
     _mark('ths', True)
     return {'available': True, 'error_code': 'ok', 'source': 'akshare.tonghuashun',

@@ -26,7 +26,6 @@ import page_source  # noqa: E402
 VLIST_NAMES = [
     ("js/components/shortterm/view-part1.js", "shortterm-date-items", "a11y.shorttermDateList"),
     ("js/components/research/view-part2.js", "market-review-date-items", "a11y.reviewDateList"),
-    ("js/components/research/view-part2.js", "market-review-list-vlist", "a11y.dailyReviewList"),
     ("js/components/ai/view-part2.js", "watchlist-vlist", "a11y.watchlistList"),
 ]
 
@@ -44,7 +43,6 @@ SELECTED_ROWS = [
 KEYBOARD_ROWS = [
     ("js/components/shortterm/view-part1.js", "shortterm-date-item"),
     ("js/components/research/view-part2.js", "market-review-date-item"),
-    ("js/components/research/view-part2.js", "market-review-row"),
 ]
 
 

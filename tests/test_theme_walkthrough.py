@@ -149,10 +149,8 @@ class TestHardcodedChartColors:
         """评分分布色改用主题变量 (暗色可用) — V6.12 (需求轮3·item3): 条填充收敛到
         --bar-fill* 柔和档 (原「文字色」令牌当填充过深, 用户反馈「细长条颜色太深」);
         中间档 (70-79) 用实底 <=62% 与卡片底混色, 全部随明暗主题自适应"""
-        assert "color: 'var(--bar-fill-ok)'" in WATCHLIST
-        assert "color: 'var(--bar-fill-warn)'" in WATCHLIST
-        assert "color: 'var(--bar-fill-bad)'" in WATCHLIST
-        assert 'color-mix(in srgb, var(--state-success-solid) 42%, var(--surface-card))' in WATCHLIST
+        assert "var(--state-info-solid) 12%" in WATCHLIST
+        assert "tone: 'low'" in WATCHLIST
 
 
 class TestThemesJsAligned:

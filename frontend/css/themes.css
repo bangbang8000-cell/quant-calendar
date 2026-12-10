@@ -158,12 +158,12 @@
             --qc-signal-flat-text: #c7c4bd;
             --badge-success-bg: #0a2e1a; --badge-success-text: #64ffda;
             --badge-warning-bg: #2e1f0a; --badge-warning-text: #ffb74d;
-            --badge-danger-bg: #2e0a0a; --badge-danger-text: #ff5252;
+            --badge-danger-bg: #2e0a0a; --badge-danger-text: #ff5c5c;
             --badge-info-bg: #0a1a2e; --badge-info-text: #64b5f6;
             --badge-gold-bg: #2e2a0a; --color-gold: #ffd54f;
             --gold-light: #3e3a1a; --gold-bg: #1a1a0a;
             --el-success: #64ffda; --el-warning: #ffb74d;
-            --el-danger: #ff5252; --el-info: #64b5f6;
+            --el-danger: #ff5c5c; --el-info: #64b5f6;
             /* 🌙 暗色专业 - 主按钮令牌 (6.5.7 B3: 实底档去高亮, 原 #64ffda 亮底改暗底) */
             --primary-solid: hsl(165, 45%, 30%);
             --btn-primary-plain-bg: rgba(100,255,218,0.08); --btn-primary-plain-border: rgba(100,255,218,0.25); --btn-primary-plain-color: #64ffda;
@@ -289,8 +289,10 @@
             box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.3) ;
         }
         /* 🌙 暗色专业版 - Element Plus 组件暗黑覆盖 */
+        /* v7.34 (R1 / SHL-04): 内容型浮层不透明 —— 弹窗背后文字不得透出 (alpha >= 0.98)。
+           小 Popover/Dropdown 仍可玻璃, 但 Dialog / MessageBox 一律实底。 */
         [data-theme="dark-pro"] .el-dialog {
-            background: var(--glass-bg, rgba(26,26,62,0.72)) ;
+            background: var(--surface-raised) ;
             border: 1px solid var(--glass-border, rgba(255,255,255,0.10)) ;
         }
 
@@ -358,7 +360,7 @@
             background-color: var(--primary-color) ; color: var(--bg-page) ;
         }
         [data-theme="dark-pro"] .el-message-box {
-            background-color: var(--glass-bg, rgba(26,26,62,0.72)) ; border-color: var(--glass-border, rgba(255,255,255,0.10)) ;
+            background-color: var(--surface-raised) ; border-color: var(--glass-border, rgba(255,255,255,0.10)) ;
         }
         [data-theme="dark-pro"] .el-message-box__title { color: var(--text-primary) ; }
         [data-theme="dark-pro"] .el-message-box__message { color: var(--text-secondary) ; }
@@ -816,7 +818,9 @@
             background: var(--brand-soft-bg);   /* V6.11: 深底白字 -> 浅底彩字 (同类深底统一收敛) */
         }
         /* 弹窗样式 */
-        .el-dialog {
+        /* v7.34 (R1 / SHL-04): 命令面板不参与 95% 宽规则 (宽度由组件声明 680),
+           避免把搜索框撑成 1100 的工作台宽度。 */
+        .el-dialog:not(.command-palette) {
             width: 95% !important;
             max-width: 1100px !important;
         }
@@ -851,7 +855,7 @@
             width: 100%;
         }
         .login-brand-pane {
-            flex: 0 0 520px;
+            flex: 0 0 45%;
             max-width: 46%;
             display: flex;
             flex-direction: column;
@@ -860,7 +864,24 @@
             padding: 48px 56px;
             background: var(--bg-card-header);
             border-right: 1px solid var(--qc-border);
+            position: relative;
+            overflow: hidden;
         }
+        /* v7.34 (R1 / PAG-01): 品牌区低对比「日历网格 + 数据流」纹理 —— 纯 CSS, 不抢文字 */
+        .login-brand-pane::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(to right, var(--qc-border) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--qc-border) 1px, transparent 1px);
+            background-size: 48px 48px;
+            opacity: .18;
+            mask-image: linear-gradient(135deg, transparent 0%, black 55%, black 100%);
+            -webkit-mask-image: linear-gradient(135deg, transparent 0%, black 55%, black 100%);
+        }
+        .login-brand-pane > * { position: relative; z-index: 1; }
         .login-brand-bar {
             width: 96px;
             height: 4px;
@@ -941,6 +962,48 @@
         }
         .login-btn {
             width: 100%;
+        }
+        /* v7.34 (R1 / PAG-01): 主 CTA 实心品牌色 + 白字, 高度 48; 访客登录降为描边次按钮 */
+        .login-box .login-btn.el-button {
+            height: 48px;
+            font-size: var(--qc-font-size-base);
+            font-weight: var(--font-semibold);
+            border-radius: var(--qc-radius-medium);
+        }
+        .login-box .login-btn.el-button--primary {
+            background: var(--primary-solid);
+            border-color: var(--primary-solid);
+            color: white;
+        }
+        .login-box .login-btn.el-button--primary:hover,
+        .login-box .login-btn.el-button--primary:focus {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+        .login-box .login-guest-btn.el-button {
+            height: 40px;
+            margin-top: 10px;
+            background: transparent;
+            border: 1px solid var(--border-base);
+            color: var(--text-secondary);
+        }
+        .login-box .login-guest-btn.el-button:hover {
+            border-color: var(--border-heavy);
+            color: var(--text-primary);
+            background: var(--surface-hover);
+        }
+        /* 深色下主 CTA 用亮金实底 + 深字 (白字在深金的对比度不足 4.5) */
+        [data-theme="dark-pro"] .login-box .login-btn.el-button--primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: var(--bg-page);
+        }
+        [data-theme="dark-pro"] .login-box .login-btn.el-button--primary:hover,
+        [data-theme="dark-pro"] .login-box .login-btn.el-button--primary:focus {
+            background: var(--qc-primary-300);
+            border-color: var(--qc-primary-300);
+            color: var(--bg-page);
         }
         /* v7.31.3: 「7 天免登录」勾选 —— 与主 CTA 拉开层级，不与输入框抢注意力 */
         .login-remember {

@@ -19,6 +19,23 @@
       const researchCompareRows = Vue.ref([]);
       const researchCompareLoading = Vue.ref(false);
       const researchExportLoading = Vue.ref(false);
+      // v7.37 (R4 / R4-14): 研究记录客户端分页 — 50/页, 不新增接口
+      const RESEARCH_PAGE_SIZE = 50;
+      const researchHistoryPage = Vue.ref(1);
+      const researchHistoryPaged = Vue.computed(function () {
+        const all = researchHistory.value || [];
+        const start = (researchHistoryPage.value - 1) * RESEARCH_PAGE_SIZE;
+        return all.slice(start, start + RESEARCH_PAGE_SIZE);
+      });
+      const researchHistoryPageCount = Vue.computed(function () {
+        return Math.max(1, Math.ceil(((researchHistory.value || []).length) / RESEARCH_PAGE_SIZE));
+      });
+      function setResearchHistoryPage(p) {
+        const max = researchHistoryPageCount.value;
+        researchHistoryPage.value = Math.min(Math.max(1, Number(p) || 1), max);
+        const el = document.querySelector('.main-content');
+        if (el) el.scrollTop = 0;
+      }
       // v7.15 (FR-7): 研究总览跨策略对比 — backtest 实验按 sid 分组取最新
       const overviewCompareRows = Vue.ref([]);
       const overviewCompareLoading = Vue.ref(false);
@@ -67,6 +84,7 @@
           const res = await fetch('/api/strategies/research-history' + q, { headers }).then(function (r) { return r.json(); });
           if (seq !== _s.n) return;  // v6.4: 过期响应不覆盖新数据
           researchHistory.value = (res && res.items) || [];
+          researchHistoryPage.value = 1;
         } catch (e) {
           console.error('[research-history] 加载失败:', e);
           researchHistoryError.value = true;
@@ -378,6 +396,7 @@
         researchHistory, researchHistoryLoading, researchHistoryError, researchHistoryType,
         researchHistorySelected, researchDetailId, researchCompareRows, researchCompareLoading,
         researchExportLoading, researchTypeLabel, researchSubjectLabel, goShortterm, openResearchHistory,
+        researchHistoryPage, researchHistoryPaged, researchHistoryPageCount, setResearchHistoryPage,
         loadResearchHistory, exportResearchHistory, toggleResearchSelect, toggleResearchDetail,
         runResearchCompare, deleteResearchHistory,
         // v7.26 (FR-16 / T-7.25.32): 策略管理 → 回测记录

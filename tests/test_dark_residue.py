@@ -47,7 +47,7 @@ def test_dark_runtime_provides_residual_tokens():
 
 
 def test_dark_residual_tokens_follow_hue():
-    """上述令牌若为 hsl 值, 其色相角必须与该配置 hue 偏差 <= 25° (防冷色压在暖底上)。"""
+    """v7.34 (R1): 暗色中性令牌固定冷中性基准 220°, 与该基准偏差 <= 25° (防暖/冷色块混入)。"""
     failures = []
     for hue in g.HUES:
         if hue < 0:
@@ -55,16 +55,18 @@ def test_dark_residual_tokens_follow_hue():
         r = g.resolved("dark", hue)
         for token in DARK_RUNTIME_REQUIRED:
             val = r.get(token, "")
-            m = re.match(r"hsla?\(\s*([\d.]+)\s*,", val or "")
+            m = re.match(r"hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%", val or "")
             if not m:
                 continue                                # rgba/hex 档跳过 (色相不可直接读出)
+            if float(m.group(2)) == 0:
+                continue                                # 无彩色 (S=0): 色相角无意义
             h = float(m.group(1))
-            drift = abs(h - hue)
+            drift = abs(h - 220)
             drift = min(drift, 360 - drift)
             if drift > MAX_HUE_DRIFT:
-                failures.append("dark/%s: %s 色相 %s 偏离 %s (%.0f°)"
-                                % (hue, token, h, hue, drift))
-    assert not failures, "暗色残留冷色调:\n  %s" % "\n  ".join(failures[:20])
+                failures.append("dark/%s: %s 色相 %s 偏离中性基准 220 (%.0f°)"
+                                % (hue, token, h, drift))
+    assert not failures, "暗色残留色块偏离中性基准:\n  %s" % "\n  ".join(failures[:20])
 
 
 def test_container_border_contrast():

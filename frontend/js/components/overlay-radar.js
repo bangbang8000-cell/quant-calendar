@@ -2,7 +2,7 @@
 // 产物口径: 8 个择时策略只输出 TimingSignal -> 仓位系数, 不产持仓矩阵、不进选股日历。
 // 本面板为只读研究视图: 不写库、不生成持仓, 仅在页脚双写该契约, 避免误读为选股信号。
 (function () {
-  const { ref, computed, onMounted, watch } = Vue;
+  const { ref, computed, onMounted, watch, inject } = Vue;
   const S = () => window.__quantModules.v711;
 
   window.__quantComponents = window.__quantComponents || {};
@@ -112,9 +112,12 @@
           </div>
           <qc-state-panel v-if="matrixError" type="error" title="矩阵加载失败" :desc="matrixError" @retry="loadMatrix"></qc-state-panel>
           <template v-else-if="matrix">
-            <div v-if="!matrix.rows.length" class="qc711-empty">
+            <div v-if="!matrix.rows.length" class="qc711-empty timing-matrix-empty">
               <span v-if="matrixSource === 'calendar'">{{ calendarInherited ? '当日沿用上一交易日持仓，无新增股票。' : '该日期无新增股票（或非真实持仓日），请换一个交易日。' }}</span>
               <span v-else>自选股为空 — 在自选股列表添加标的后, 矩阵会自动加载并计算全部择时信号。</span>
+              <el-button size="small" type="primary" plain @click="onMatrixEmptyAction">
+                {{ matrixSource === 'calendar' ? '刷新矩阵' : '去添加自选股' }}
+              </el-button>
             </div>
             <template v-else>
               <div class="qc711-matrix-aggregate" v-if="renderMode === 'signal'">
@@ -154,12 +157,27 @@
                 走共用回测引擎：T 日收盘判 → 次日 09:30 开盘成交、含佣金/印花/过户费/滑点/冲击、涨停不可买跌停不可卖。
                 判定门槛：超额 ≥ +3pp 且成交 ≥ 4 笔才算「有效」；样本不足半年或 0 笔成交记「未检验」，不记「无效」。
               </div>
-              <div class="qc711-note" v-else>
-                {{ matrix.legend }}
-                <span v-if="simulatedWarn">⚠ 数据源含模拟数据（真实行情不可用），信号仅供研究参考。</span>
-                <span v-else>Overlay 契约不变：矩阵只承载仓位系数，不产持仓、不进日历。</span>
-              </div>
-              <el-table :data="matrixRows" size="mini" border class="qc711-matrix-table">
+              <template v-else>
+                <div class="qc711-note">
+                  <span class="qc711-legend" aria-label="信号图例">
+                    <span class="qc711-legend-chip tone-up">买入 / 加仓</span>
+                    <span class="qc711-legend-chip tone-down">卖出 / 减仓</span>
+                    <span class="qc711-legend-chip tone-hold">持有</span>
+                    <span class="qc711-legend-chip tone-flat">观望</span>
+                    <el-tooltip placement="top" effect="dark">
+                      <template #content>
+                        <div class="text-xs-leading">{{ matrix.legend || '信号只输出仓位系数，不产持仓、不进日历。' }}</div>
+                      </template>
+                      <button type="button" class="qc711-legend-more">查看口径</button>
+                    </el-tooltip>
+                  </span>
+                </div>
+                <div class="text-sm-tertiary">
+                  <span v-if="simulatedWarn">⚠ 数据源含模拟数据（真实行情不可用），信号仅供研究参考。</span>
+                  <span v-else>Overlay 契约不变：矩阵只承载仓位系数，不产持仓、不进日历。</span>
+                </div>
+              </template>
+              <el-table :data="matrixRows" size="mini" border max-height="520" class="qc711-matrix-table">
                 <el-table-column label="标的" width="168" fixed="left">
                   <template #default="p">
                     <!-- v7.27 FR-1: 代码 + 名称同行（nowrap + 名称省略号 + title 全名），避免竖排折行 -->
@@ -229,6 +247,11 @@
                   </template>
                 </el-table-column>
               </el-table>
+              <!-- v7.36 (R3 / PAG-05): 矩阵下半部补解读, 不再留空 -->
+              <div class="qc711-note qc711-matrix-read">
+                解读：单元格为该策略对该标的的仓位系数；红色=买入/加仓，绿色=卖出/减仓，金色=持有，灰色=观望。
+                无信号与“满仓”不是一回事，按“看多/无信号”两列交叉看。
+              </div>
             </template>
           </template>
           <div v-else class="qc711-empty">正在自动加载自选股矩阵…</div>
@@ -289,6 +312,18 @@
       const error = ref('');
       const result = ref(null);
       const mktState = ref(null);
+      const qcState = inject('qcState');
+
+      function onMatrixEmptyAction() {
+        if (matrixSource.value === 'watchlist') {
+          if (qcState) {
+            qcState.currentPage.value = 'ai';
+            qcState.currentSubPage.value = 'watchlist';
+          }
+          return;
+        }
+        loadMatrix();
+      }
 
       function S_() { return window.__quantModules.v711; }
 
@@ -596,7 +631,7 @@
         points, perf, timeline, sourceText,
         loadStrategies, runEvaluate, loadState,
         matrix, matrixLoading, matrixError, simulatedWarn, aggText, cellTitle, loadMatrix,
-        matrixSource, calendarDate, calendarInherited,
+        matrixSource, calendarDate, calendarInherited, onMatrixEmptyAction,
         renderMode, efficacy, effBySid, effLoading, effDone, effTotal,
         effCell, effTitle, effChipText, effChipTitle, fmtPP,
         rowAvgExcess, rowWinCount, loadEfficacy,

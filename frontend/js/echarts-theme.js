@@ -24,21 +24,21 @@
       backgroundColor: getCSSVar('--chart-bg') || 'transparent',
       // V6.0 (DS-6.0 §2.6): 主序列色板金化 — 金色系 + 辅助灰, 随主题 --qc-primary-* 联动
       color: categoricalPalette(),
-      legend: { textStyle: { color: getCSSVar('--text-secondary') || '#6b7280' } },
+      legend: { textStyle: { color: getCSSVar('--text-secondary') || '#6b7280', fontSize: 12 }, itemWidth: 14, itemHeight: 10 },
       categoryAxis: {
         axisLine: { lineStyle: { color: getCSSVar('--chart-axis') || '#cbd5e1' } },
-        axisLabel: { color: getCSSVar('--text-secondary') || '#6b7280' },
-        splitLine: { lineStyle: { color: getCSSVar('--chart-split') || '#e2e8f0' } },
+        axisLabel: { color: getCSSVar('--text-secondary') || '#6b7280', fontSize: 12 },
+        splitLine: { lineStyle: { color: getCSSVar('--chart-split') || '#e2e8f0', type: 'dashed' } },
       },
       valueAxis: {
         axisLine: { lineStyle: { color: getCSSVar('--chart-axis') || '#cbd5e1' } },
-        axisLabel: { color: getCSSVar('--text-secondary') || '#6b7280' },
-        splitLine: { lineStyle: { color: getCSSVar('--chart-split') || '#e2e8f0' } },
+        axisLabel: { color: getCSSVar('--text-secondary') || '#6b7280', fontSize: 12 },
+        splitLine: { lineStyle: { color: getCSSVar('--chart-split') || '#e2e8f0', type: 'dashed' } },
       },
       tooltip: {
         backgroundColor: getCSSVar('--surface-raised') || '#ffffff',   // 7.13: 浮层取 raised 面
         borderColor: getCSSVar('--border-light') || '#e5e7eb',
-        textStyle: { color: getCSSVar('--text-primary') || '#1f2937' },
+        textStyle: { color: getCSSVar('--text-primary') || '#1f2937', fontSize: 12 },
       },
     };
   }

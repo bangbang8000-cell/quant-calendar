@@ -28,6 +28,13 @@
         if (seq !== _s.n) return;
           if (res && res.success) {
             marketReviews.value = Array.isArray(res.data) ? res.data : [];
+            // v7.37 (R4 / R4-06): 默认选中最新日期 — 右侧直接展示复盘详情,
+            // 避免"两列重复日期列表"; 未选中时的右侧只留轻提示。
+            if (marketReviews.value.length && !selectedReviewDate.value) {
+              const latest = marketReviews.value[0].date;
+              selectedReviewDate.value = latest;
+              loadMarketReviewDetail(latest);
+            }
           } else {
             marketReviewError.value = true;
           }

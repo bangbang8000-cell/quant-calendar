@@ -466,6 +466,7 @@
     'a11y.shorttermDateList': '复盘日历日期列表',
     'a11y.selectWatchStock': '选择 {code} {name}',
     'a11y.viewMarketReview': '查看 {date} 市场复盘',
+    'a11y.reviewDetail': '市场复盘详情',
     'msg.runDone': '运行完成: 选股 {n} 只',
     'msg.runFailed': '运行失败: {msg}',
     'msg.exportFailed': '导出失败: {msg}',

@@ -450,6 +450,7 @@
     'a11y.shorttermDateList': '振り返りカレンダーの日付リスト',
     'a11y.selectWatchStock': '{code} {name} を選択',
     'a11y.viewMarketReview': '{date} の市場振り返りを表示',
+    'a11y.reviewDetail': '市場振り返りの詳細',
     'msg.runDone': '実行完了: {n} 銘柄を選出',
     'msg.runFailed': '実行に失敗しました: {msg}',
     'msg.exportFailed': 'エクスポートに失敗しました: {msg}',

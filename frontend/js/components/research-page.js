@@ -67,6 +67,27 @@
         state.currentSubPage.value = 'strategy-workbench';
       }
 
+      // v7.36 (R3 / PAG-07): 本周研究重点 + 快捷入口最近使用 + 空值统一灰「—」
+      const researchWeeklyFocus = computed(function () {
+        const rows = (researchHistory && researchHistory.value) || [];
+        if (rows.length) {
+          const r = rows[0] || {};
+          const raw = r.name || r.title || '';
+          // 交易记录常用股票代码作标题，不适合直接进“本周重点”
+          const name = raw && !/^\d{6}(\.|$)/.test(String(raw)) ? raw : '';
+          if (name) return '本周研究重点：复盘「' + name + '」，并用跨策略对比检查回撤与夏普是否同步改善。';
+        }
+        const list = (strategies && strategies.value) || [];
+        if (list.length) return '本周研究重点：完成 ' + list.length + ' 个策略的最近一次回测，补齐跨策略对比。';
+        return '本周研究重点：先创建或导入一个策略，再运行首次回测。';
+      });
+      function isRecentEntry(sub) {
+        try { return localStorage.getItem('quant_last_subpage') === sub; } catch (e) { return false; }
+      }
+      function researchEmptyText(v) {
+        return (v === null || v === undefined || v === '') ? '—' : v;
+      }
+
       // ===== 策略管理 (v3.19 策略研究 P0) =====
       const strategies = ref([]);
       const strategiesLoading = ref(false);
@@ -423,6 +444,8 @@
       const { researchHistory, researchHistoryLoading, researchHistoryError, researchHistoryType, researchHistorySelected, researchDetailId } = __history;
       const { researchCompareRows, researchCompareLoading, researchExportLoading, researchTypeLabel, researchSubjectLabel, goShortterm, openResearchHistory } = __history;
       const { loadResearchHistory, exportResearchHistory, toggleResearchSelect, toggleResearchDetail, runResearchCompare, deleteResearchHistory } = __history;
+      // v7.37 (R4 / R4-14): 研究记录分页
+      const { researchHistoryPage, researchHistoryPaged, researchHistoryPageCount, setResearchHistoryPage } = __history;
       const { overviewCompareRows, overviewCompareLoading, loadOverviewCompare, goBacktestFor,  // v7.15 (FR-7)
         // v7.19 (T3.2): 策略工作台
         strategyOverview, strategyOverviewLoading, strategyOverviewError, strategyOverviewDegraded,
@@ -800,12 +823,14 @@
       return {
         ...state,
         strategyManageMode, openStrategyManage,
+        researchWeeklyFocus, isRecentEntry, researchEmptyText,
         workbenchTab, qrTab,
         btHistory, btHistoryLoading, btHistoryError, btHistoryDays, loadBtHistory,
         btHistorySelected, btAllSelected, toggleBtSelectAll, deleteBtHistory, batchDeleteBtHistory,
         // 5.1.0 (T-5.1.4): 研究历史
         researchHistory, researchHistoryLoading, researchHistoryError, researchHistoryType,
         researchHistorySelected, researchDetailId, researchCompareRows, researchCompareLoading,
+        researchHistoryPage, researchHistoryPaged, researchHistoryPageCount, setResearchHistoryPage,
         researchTypeLabel, researchSubjectLabel, goShortterm, openResearchHistory, loadResearchHistory, researchExportLoading, exportResearchHistory,
         toggleResearchSelect, toggleResearchDetail, runResearchCompare, deleteResearchHistory,
         marketReviews, marketReviewLoading, marketReviewError,

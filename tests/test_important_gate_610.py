@@ -35,6 +35,9 @@ def _literal_colors(line: str) -> list:
 
 def _iter_css():
     for p in sorted(CSS_DIR.glob("*.css")):
+        # app.css 为 build_css.py 生成的单行压缩产物，不参与源码级 !important 审计
+        if p.name == "app.css":
+            continue
         for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
             yield p.name, i, line
 

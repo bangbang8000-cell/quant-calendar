@@ -185,7 +185,9 @@
           if (d[10] != null) lines.push('VOL_MA5: ' + fmtVol(d[10]));
           // 6.6 (T-6.6.28): 悬浮补充总市值与日/周/月/季/年涨跌幅（≤2 位小数）
           if (summary) {
-            if (summary.total_mv_text) lines.push('总市值: ' + summary.total_mv_text);
+            // v7.36 (R3 / PAG-05): 指数无总市值概念时不把「不适用」原样塞进 tooltip
+            const mv = summary.total_mv_text;
+            if (mv && String(mv).indexOf('不适用') < 0) lines.push('总市值: ' + mv);
             const chg = summary.changes_text || {};
             const parts = [];
             [['day', '当日'], ['week', '周'], ['month', '月'], ['quarter', '季'], ['year', '年']]

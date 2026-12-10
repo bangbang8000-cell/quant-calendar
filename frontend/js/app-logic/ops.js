@@ -67,6 +67,16 @@
 
       // v3.2.0-T13: 浮动 AI 按钮 → 跳转智能评估页并聚焦问股
       const aiFabHidden = ref(false);
+      // v7.34 (R1 / SHL-05): 向下滚动时收起悬浮球, 避免长期压住图表/主操作; 向上滚动恢复。
+      const aiFabCollapsed = ref(false);
+      if (typeof window !== 'undefined') {
+        let _lastScrollY = window.scrollY || 0;
+        window.addEventListener('scroll', function () {
+          const y = window.scrollY || document.documentElement.scrollTop || 0;
+          aiFabCollapsed.value = y > 240 && y > _lastScrollY;
+          _lastScrollY = y;
+        }, { passive: true });
+      }
       function openAiFab() {
         navigateTo('ai', 'chat_history');
         aiFabHidden.value = true;
@@ -315,7 +325,7 @@
       return {
         feishuConfig, feishuTestStatus, feishuTestMessage, feishuSaving,
         testFeishuWebhook, saveFeishuConfig,
-        aiFabHidden, openAiFab,
+        aiFabHidden, aiFabCollapsed, openAiFab,
         strategyRecommendations, aiUsage, loadStrategyRecommendations, loadAiUsage,
         sysMonitor, analyticsRank, analyticsDays, loadSysMonitor, loadAnalytics, sysMonitorError,
         healthDetail, loadHealthDetail, healthDetailError,

@@ -336,7 +336,13 @@ window.__quantModules.aiPage.part2 = `                        <qc-detail-split :
                                 </el-radio-group>
                             </div>
                             <qc-state-panel v-if="equityLoading" type="loading"></qc-state-panel>
-                            <div v-else-if="!equityHasData" class="portfolio-chart-empty">{{ equityNote || '暂无收益曲线数据' }}</div>
+                            <!-- v7.37 (R4 / R4-18): 收益曲线空态统一为图标+说明+行动 -->
+                            <qc-state-panel v-else-if="!equityHasData" type="empty" icon="bar-chart-3" title="暂无收益曲线数据"
+                                :desc="equityNote || '组合产生每日估值后自动生成曲线；可先添加持仓或同步自选'">
+                                <template #action>
+                                    <el-button size="small" type="primary" @click="loadEquity(equityDays)">刷新数据</el-button>
+                                </template>
+                            </qc-state-panel>
                             <div v-else id="portfolioEquityChart" class="portfolio-equity-chart"></div>
                             <div v-if="equityNote" class="portfolio-chart-note">{{ equityNote }}</div>
                         </div>

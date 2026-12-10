@@ -78,7 +78,7 @@
 /* ─── Toast ─── */
 .toast-container {
   position: fixed;
-  top: 20px;
+  top: var(--qc-header-height, 64px);
   right: 20px;
   z-index: 9999;
   display: flex;
@@ -98,9 +98,21 @@
   align-items: center;
   gap: var(--qc-space-2);
   min-width: 200px;
-  max-width: 400px;
+  max-width: 360px;
   animation: toast-in var(--duration-base) var(--easing-standard) forwards;
 }
+.toast-close {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: .55;
+  cursor: pointer;
+  font-size: var(--qc-font-size-md);
+  line-height: 1;
+  padding: 0 0 0 4px;
+}
+.toast-close:hover { opacity: 1; }
 .toast.leaving {
   animation: toast-out var(--duration-fast) var(--easing-standard) forwards;
 }

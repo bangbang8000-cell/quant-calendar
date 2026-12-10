@@ -450,6 +450,7 @@
     'a11y.shorttermDateList': '복기 캘린더 날짜 목록',
     'a11y.selectWatchStock': '{code} {name} 선택',
     'a11y.viewMarketReview': '{date} 시장 복기 보기',
+    'a11y.reviewDetail': '시장 복기 상세',
     'msg.runDone': '실행 완료: {n}종목 선정',
     'msg.runFailed': '실행 실패: {msg}',
     'msg.exportFailed': '내보내기 실패: {msg}',

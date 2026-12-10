@@ -8,7 +8,9 @@ window.__quantModules.researchPage.part1 = `
                     <!-- V6.9.4 (FIX): 根 v-if currentPage 判断在组件内为死值导致整页空白 — 移除, 子页由 currentSubPage 控制 -->
                     <!-- V6.9.3 (F11.2): 策略研究菜单恒显 — 移除 researchMenuEnabled 占位分支 -->
                     <!-- V4.9 (P2): 研究概览子页 · v7.31 (B2): 页面级容器走 PageShell 契约 -->
-                    <qc-page-shell v-if="currentSubPage === 'research-overview'" title="资产总览" subtitle="策略注册表 · 微调/自定义 · 最近回测横向对比" density="compact">
+                    <qc-page-shell v-if="currentSubPage === 'research-overview'" title="策略研究" subtitle="资产总览 · 策略注册表 · 微调/自定义 · 最近回测横向对比" density="compact">
+                        <!-- v7.36 (R3 / PAG-07): 本周研究重点一句话 -->
+                        <div class="research-weekly-focus">{{ researchWeeklyFocus }}</div>
                         <!-- 6.3.1 (T-6.3.1.3): 四态统一 — 加载/错误/空态收敛到 qc-state-panel -->
                         <qc-state-panel v-if="strategiesLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="strategiesError" type="error" :title="strategiesErrorText || t('state.strategiesError')" :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
@@ -36,13 +38,13 @@ window.__quantModules.researchPage.part1 = `
                                     <tbody>
                                         <tr v-for="r in overviewCompareRows" :key="'ovc-' + r.sid" class="clickable" @click="goBacktestFor(r.sid)">
                                             <td><strong>{{ LX.sid(r.sid) }}</strong></td>
-                                            <td :class="r.annual_return >= 0 ? 'is-rise' : 'is-fall'">{{ fmtPct(r.annual_return) }}</td>
+                                            <td :class="r.annual_return == null ? 'text-tertiary' : (r.annual_return >= 0 ? 'is-rise' : 'is-fall')">{{ fmtPct(r.annual_return) }}</td>
                                             <!-- v7.22: 回撤统一按负向指标展示，避免两条后端路径符号口径相反导致一红一绿 -->
                                             <td class="is-fall">{{ fmtPct(-Math.abs(r.max_drawdown || 0)) }}</td>
                                             <td>{{ fmtNum(r.sharpe_ratio) }}</td>
                                             <!-- v7.22: 胜率无正号；时间单行显示 -->
                                             <td>{{ fmtPct(r.win_rate).replace('+', '') }}</td>
-                                            <td class="text-sm-tertiary qr-ts">{{ r.ts ? r.ts.slice(0, 16).replace('T', ' ') : '—' }}</td>
+                                            <td class="text-sm-tertiary qr-ts">{{ researchEmptyText(r.ts ? r.ts.slice(0, 16).replace('T', ' ') : '') }}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -53,7 +55,10 @@ window.__quantModules.researchPage.part1 = `
                         <div class="consensus-item clickable" @click="currentSubPage = 'quant-research'">
                             <div class="consensus-badge">1</div>
                             <div class="consensus-info">
-                                <div class="consensus-code"><qc-icon name="flask-conical" :size="14" /> 量化研究</div>
+                                <div class="consensus-code"><qc-icon name="flask-conical" :size="14" /> 量化研究
+                                    <span class="quick-entry-badge">推荐</span>
+                                    <span v-if="isRecentEntry('quant-research')" class="quick-entry-badge is-recent">最近使用</span>
+                                </div>
                                 <div class="consensus-name">策略注册表 · 参数方案 · 因子IC分析 · 参数扫描</div>
                             </div>
                             <span class="market-review-arrow">›</span>
@@ -416,10 +421,20 @@ window.__quantModules.researchPage.part1 = `
                                 </div>
                             </div>
                         </template>
+                        <!-- v7.37 (R4 / R4-10): 页面说明, 避免内容只占半屏 -->
+                        <div class="qc-page-note">
+                            <div class="qc-page-note-title"><qc-icon name="info" :size="14" /> 使用说明</div>
+                            <ul class="qc-page-note-list">
+                                <li>「策略运行」按纳管配置生成持仓；手工运行不影响定时任务，导出 PTrade 代码前需先选择策略。</li>
+                                <li>「因子研究 / 个股评分 / 参数扫描」结果会写入研究记录，可在「研究记录」页回看与对比。</li>
+                                <li>参数方案与复制副本只影响当前策略，不修改母本策略的默认参数与历史结果。</li>
+                            </ul>
+                        </div>
                     </div>
                     <div v-else-if="currentSubPage === 'strategy-workbench' && workbenchTab === 'manage'" class="card">
                         <!-- v7.28.2: 策略工作台 = 策略管理(模板编辑/全新创建) + 策略回测, 页内双页签 -->
-                        <qc-page-head icon="layers" title="策略工作台" desc="管理：模板编辑/全新创建 · 回测：选策略跑净值曲线"></qc-page-head>
+                        <!-- v7.37 (R4 / R4-20): 区块标题改为「策略管理」, 与面包屑/列表标题不再同名 -->
+                        <qc-page-head icon="layers" title="策略管理" desc="管理：模板编辑/全新创建 · 回测：选策略跑净值曲线"></qc-page-head>
                         <div class="flex-wrap-gap-12-mb16-c" role="tablist" aria-label="策略工作台视图">
                             <el-button size="small" :type="workbenchTab === 'manage' ? 'primary' : 'default'" :plain="workbenchTab !== 'manage'" role="tab" :aria-selected="workbenchTab === 'manage'" @click="workbenchTab = 'manage'"><qc-icon name="settings" :size="14" /> 策略管理</el-button>
                             <el-button size="small" :type="workbenchTab === 'backtest' ? 'primary' : 'default'" :plain="workbenchTab !== 'backtest'" role="tab" :aria-selected="workbenchTab === 'backtest'" @click="workbenchTab = 'backtest'"><qc-icon name="play" :size="14" /> 策略回测</el-button>
@@ -440,7 +455,6 @@ window.__quantModules.researchPage.part1 = `
                             <el-button :type="strategyManageMode === 'template' ? 'primary' : ''" size="small" @click="strategyManageMode = 'template'"><qc-icon name="settings" :size="14" /> 模板编辑</el-button>
                             <el-button :type="strategyManageMode === 'custom' ? 'primary' : ''" size="small" @click="strategyManageMode = 'custom'"><qc-icon name="rocket" :size="14" /> 全新创建</el-button>
                         </div>
-
                         <!-- v7.11 (FR-7.11-4): 参数锁定与追踪 — 消费 /api/strategies/{sid}/lock* (v7.14: 默认折叠, 未使用者不占首屏) -->
                         <div v-if="activeStrategyId && strategyManageMode === 'template'" class="qc-mt12">
                             <el-collapse class="qr-lock-collapse">
@@ -449,17 +463,14 @@ window.__quantModules.researchPage.part1 = `
                                 </el-collapse-item>
                             </el-collapse>
                         </div>
-                        <div class="flex-gap-8-mb16">
-                            <el-button :type="strategyManageMode === 'template' ? 'primary' : ''" size="small" @click="strategyManageMode = 'template'"><qc-icon name="settings" :size="14" /> 模板编辑</el-button>
-                            <el-button :type="strategyManageMode === 'custom' ? 'primary' : ''" size="small" @click="strategyManageMode = 'custom'"><qc-icon name="rocket" :size="14" /> 全新创建</el-button>
-                        </div>
                         <!-- 6.3.1 (T-6.3.1.3): 四态统一 — 策略管理加载/错误/空态 -->
                         <qc-state-panel v-if="strategiesLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="strategiesError" type="error" :title="strategiesErrorText || t('state.strategiesManageError')" :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
                         <qc-state-panel v-else-if="strategies.length === 0 && variants.length === 0 && customs.length === 0" type="empty" icon="layers" :title="t('state.emptyStrategyManage')" :desc="t('state.descEmptyStrategyManage')" action-text="去创建策略" action-key="go_strategy"></qc-state-panel>
                         <template v-if="strategyManageMode === 'template'">
                         <!-- v3.22 (I3A): 第1步 选择母本 + 复制 -->
-                        <div class="strategy-params flex-wrap-gap-12-mb16-c">
+                        <!-- v7.37 (R4 / R4-20): 行内表单左对齐, 不再被 column flex 居中 -->
+                        <div class="flex-wrap-gap-12-mb16-c qr-mother-form">
                             <span class="strategy-param-label">母本策略</span>
                             <el-select class="w-select-lg" size="small" v-model="activeStrategyId" placeholder="选择母本" @change="onStrategyChange">
                                 <el-option v-for="s in strategies" :key="s.id" :label="s.name + ' (' + s.id + ')'" :value="s.id" />

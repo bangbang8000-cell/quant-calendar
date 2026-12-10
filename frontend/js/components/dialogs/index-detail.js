@@ -55,8 +55,11 @@
                     </div>
                     <div class="stat-box" v-if="indexQuoteSummary">
                         <div class="stat-label">总市值</div>
-                        <!-- 6.6 (T-6.6.26, 决策 D2): 指数无总市值概念 → 显示「指数不适用」 -->
-                        <div class="stat-value">{{ indexQuoteSummary.total_mv_text }}</div>
+                        <!-- v7.36 (R3 / PAG-05): 不可用指标显示「—」+ 原因 -->
+                        <div class="stat-value market-metric-na" :class="{ 'is-na': indexNaText(indexQuoteSummary.total_mv_text) === '—' }"
+                             :title="indexNaReason(indexQuoteSummary.total_mv_text)">
+                            {{ indexNaText(indexQuoteSummary.total_mv_text) }}
+                        </div>
                     </div>
                 </div>
 
@@ -125,7 +128,15 @@
     setup() {
       const state = inject('qcState');
       if (!state) return {};
-      return { ...state };
+      // v7.36 (R3 / PAG-05): 指数无总市值概念 → 显示「—」+ 原因, 不再使用大号占位文案
+      function indexNaText(v) {
+        if (!v || String(v).indexOf('不适用') >= 0) return '—';
+        return v;
+      }
+      function indexNaReason(v) {
+        return (!v || String(v).indexOf('不适用') >= 0) ? '指数无总市值概念' : '';
+      }
+      return { ...state, indexNaText, indexNaReason };
     },
   };
 })();

@@ -322,16 +322,6 @@
     .el-popper {
         max-width: 95vw !important;
     }
-    /* 弹窗移除最小宽度限制 */
-    .merrill-detail-dialog .el-dialog {
-        min-width: auto !important;
-        width: 95% !important;
-    }
-    /* 弹窗统计网格改为2列 */
-    .merrill-detail-dialog .stats-grid {
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 12px !important;
-    }
     /* 增大可点击元素触摸区域 */
     .el-button {
         min-height: 44px;
@@ -434,10 +424,6 @@
 @media (max-width: 480px) {
     .status-grid {
         grid-template-columns: 1fr;
-    }
-    /* 弹窗统计网格改为1列 */
-    .merrill-detail-dialog .stats-grid {
-        grid-template-columns: 1fr !important;
     }
     /* 经济指标网格1列 */
     .indicators-grid {
@@ -563,6 +549,16 @@
 .user-role-tag.user {
     background: var(--badge-info-bg);
     color: var(--badge-info-text);
+}
+
+/* v7.37 (R4 / R4-13): 当前登录账号标识 */
+.user-current-badge {
+    padding: 4px 12px;
+    border-radius: var(--qc-radius-medium);
+    font-size: var(--qc-font-size-xs);
+    font-weight: var(--font-semibold);
+    color: var(--badge-success-text, var(--color-success));
+    background: var(--badge-success-bg, var(--bg-tertiary));
 }
 
 .user-meta-info {
@@ -931,10 +927,18 @@
 
 /* ===== 移动端: 弹窗宽度适配 ===== */
 @media (max-width: 768px) {
-    .kline-dialog .el-dialog,
-    .merrill-detail-dialog .el-dialog {
+    .kline-dialog .el-dialog {
         width: 95% !important;
         margin-top: 8px !important;
+    }
+    /* v7.38 (R6): 美林阶段详情全屏，头部/底部固定，body 内滚 */
+    .el-dialog.merrill-detail-dialog {
+        width: 100vw !important;
+        min-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        margin: 0;
+        border-radius: 0 !important;
     }
     .el-dialog {
         width: 92% !important;

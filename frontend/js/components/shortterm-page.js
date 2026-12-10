@@ -39,7 +39,15 @@
         const start = (lhbPage.value - 1) * PAGE_SIZE;
         return rows.slice(start, start + PAGE_SIZE);
       });
+      // v7.36 (R3 / PERF): 行业强度默认只渲染前 20 行, 其余按需展开, 降低 DOM
+      const industryShowAll = ref(false);
+      const industryVisibleRows = computed(function () {
+        const rows = (industry.value && industry.value.rows) || [];
+        return industryShowAll.value ? rows : rows.slice(0, 20);
+      });
       const overview = ref(null);
+      // v7.35 (R2 / PAG-04): 明日验证条件默认只显示 4 个关键指标
+      const showAllConditions = ref(false);
       const overviewLoading = ref(false);
       const overviewError = ref(false);
       const overviewErrTitle = ref('数据加载失败');
@@ -463,10 +471,12 @@
 
       function fmtAmount(v) {
         if (v == null) return '—';
-        const a = Math.abs(v);
-        if (a >= 1e8) return (v / 1e8).toFixed(2) + '亿';
-        if (a >= 1e4) return (v / 1e4).toFixed(0) + '万';
-        return v.toFixed(0);
+        // v7.37 (R4 / R4-08): 小负数四舍五入会产生 "-0"，统一归零
+        const n = Math.abs(v) < 0.5 ? 0 : v;
+        const a = Math.abs(n);
+        if (a >= 1e8) return (n / 1e8).toFixed(2) + '亿';
+        if (a >= 1e4) return (n / 1e4).toFixed(0) + '万';
+        return n.toFixed(0);
       }
 
       function fmtPct(v) {
@@ -736,7 +746,7 @@
 
       return {
         currentPage, currentSubPage,
-        shortDate, pools, poolLoading, poolError, ztBoardFilter, filteredZt, clearBoardFilter, hasAnyPool,
+        shortDate, showAllConditions, pools, poolLoading, poolError, ztBoardFilter, filteredZt, clearBoardFilter, hasAnyPool,
         // v7.18: 涨停池分页 + 窄屏卡片
         ztPage, ztPageRows, gotoTzPage, ztCards, zbCards, dtCards, onCardPick,
         // v7.3.1-fix: 四态面板的标题/描述 refs 之前未返回 → 错误态标题空白
@@ -756,6 +766,7 @@
         eventsRows, eventsLoading, eventsError, eventsReason, eventsSource,
         loadSentiment, loadEventsFlash,
         industry, industryLoading, industryError, industryReason, industryStale, loadIndustryStrength,
+        industryShowAll, industryVisibleRows,
         pulse, pulseLoading, pulseError, pulseReason, pulseGroups, loadPulse,
         lab, labLoading, labError, labReason, labBlocks, loadLab,
         loadPools, loadLhb, loadOverview, loadSectorFlow, loadReview, runReview,

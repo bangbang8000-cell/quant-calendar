@@ -73,10 +73,10 @@ window.__quantModules.strategiesPage.part1 = `
                         <div class="card skeleton skeleton-card" v-for="i in 4" :key="i"></div>
                     </div>
                     <div v-else class="dashboard-grid">
-                        <qc-stat-card tone="info" icon="calendar" :value="dashboardData.stats?.total_trading_days || 0" :label="t('strategies.tradingDays')"></qc-stat-card>
-                        <qc-stat-card tone="success" icon="trending-up" :value="dashboardData.stats?.total_stocks_covered || 0" :label="t('strategies.coveredStocks')"></qc-stat-card>
-                        <qc-stat-card tone="gold" icon="target" :value="dashboardData.stats?.strategy_count || 0" :label="t('strategies.strategyCount')"></qc-stat-card>
-                        <qc-stat-card tone="warning" icon="sparkles" :value="currentPoolSize" :label="t('strategies.currentPool')"><template #meta><span v-if="poolChangeBadge" :class="poolChangeBadge.dir" class="stat-trend">{{ poolChangeBadge.text }}</span></template></qc-stat-card>
+                        <qc-stat-card tone="info" icon="calendar" :value="dashboardData.stats?.total_trading_days || 0" :label="t('strategies.tradingDays')"><span class="qc-stat__hint">已覆盖的交易日数量</span></qc-stat-card>
+                        <qc-stat-card tone="success" icon="trending-up" :value="dashboardData.stats?.total_stocks_covered || 0" :label="t('strategies.coveredStocks')"><span class="qc-stat__hint">策略池累计覆盖标的</span></qc-stat-card>
+                        <qc-stat-card tone="gold" icon="target" :value="dashboardData.stats?.strategy_count || 0" :label="t('strategies.strategyCount')"><span class="qc-stat__hint">当前启用的选股策略</span></qc-stat-card>
+                        <qc-stat-card tone="warning" icon="sparkles" :value="currentPoolSize" :label="t('strategies.currentPool')"><template #meta><span v-if="poolChangeBadge" :class="poolChangeBadge.dir" class="stat-trend">{{ poolChangeBadge.text }}</span></template><span class="qc-stat__hint">今日在池标的数量</span></qc-stat-card>
                     </div>
 
                     <!-- 子页: 策略总览 -->
@@ -84,14 +84,18 @@ window.__quantModules.strategiesPage.part1 = `
                     <!-- 数据概览卡片 (v1.11 重构: 时间轴+多维度换手) -->
                     <div class="card">
                         <div class="card-title">{{ t('strategies.dataOverview') }}</div>
-                        <!-- 时间覆盖条 -->
-                        <div class="time-coverage-bar">
-                            <div class="time-bar-label">{{ dashboardData.time_coverage?.start_date }}</div>
-                            <div class="time-bar-track">
-                                <div class="time-bar-fill" :style="{width: timeBarPercent + '%'}"></div>
+                        <!-- v7.35 (R2 / PAG-02): 时间范围改为时间轴/关键节点, 不再用进度条隐喻 -->
+                        <div class="time-axis">
+                            <div class="time-axis-node">
+                                <span class="time-axis-node-label">起始</span>
+                                <span class="time-axis-node-value">{{ dashboardData.time_coverage?.start_date || '—' }}</span>
                             </div>
-                            <div class="time-bar-label">{{ dashboardData.time_coverage?.end_date }}</div>
-                            <div class="time-bar-info">{{ dashboardData.time_coverage?.days || 0 }}交易日 · {{ dashboardData.time_coverage?.months || 0 }}月 · {{ dashboardData.time_coverage?.years || 0 }}年</div>
+                            <div class="time-axis-line" aria-hidden="true"></div>
+                            <div class="time-axis-node is-end">
+                                <span class="time-axis-node-label">最新</span>
+                                <span class="time-axis-node-value">{{ dashboardData.time_coverage?.end_date || '—' }}</span>
+                            </div>
+                            <div class="time-axis-info">{{ dashboardData.time_coverage?.days || 0 }}交易日 · {{ dashboardData.time_coverage?.months || 0 }}月 · {{ dashboardData.time_coverage?.years || 0 }}年</div>
                         </div>
                         <!-- 持仓变动 多时间维度 -->
                         <div class="pool-change-multi">
@@ -168,12 +172,11 @@ window.__quantModules.strategiesPage.part1 = `
 
 <!-- 美林时钟 -->
                     <div class="card overflow-hidden">
-                        <div class="flex-between-mb16">
+                        <div class="merrill-head">
+                            <div class="merrill-head-main">
                             <div class="strategy-title-bar">
                                 <qc-icon name="clock" :size="14" /> 美林时钟 · 经济周期
                             </div>
-                            <!-- v7.16 FR-8: 模型假设 + 免责同屏可见 -->
-                            <span class="qc711-note qc-disclaimer" style="font-size:var(--qc-font-size-xs);opacity:.8">{{ t('common.disclaimer') }} 阶段含时间驱动模型假设。</span>
                             <!-- V6.12 (需求轮3·item1): 阶段实色作底改为浅色阶段底 (merrillChipStyle) -->
                             <span class="strategy-tag-pill" :style="merrillChipStyle">
                                 {{ merrillData.name || '计算中...' }}
@@ -207,11 +210,16 @@ window.__quantModules.strategiesPage.part1 = `
                                     <qc-icon name="alert-triangle" :size="12" /> 数据未更新{{ merrillDataAsOf ? '（截至 ' + merrillDataAsOf + '）' : '' }}
                                 </span>
                             </el-tooltip>
+                            </div>
                             <!-- V4.5 (FR-4.5.1): 配置就近 -->
                             <el-button size="small" type="primary" plain @click="merrillConfigOpen = !merrillConfigOpen">
                                 <qc-icon name="settings" :size="14" /> {{ merrillConfigOpen ? '收起配置' : '配置' }}
                             </el-button>
                         </div>
+                        <!-- v7.16 FR-8: 模型假设 + 免责同屏可见 -->
+                        <div class="merrill-head-sub">{{ t('common.disclaimer') }} 阶段含时间驱动模型假设。</div>
+                        <!-- v7.36 (R3 / PAG-05): 标题区一句结论 -->
+                        <div class="merrill-conclusion">{{ merrillConclusion }}</div>
                         <div class="card mt-4" v-if="merrillConfigOpen">
                             <div class="card-title"><qc-icon name="clock" :size="14" /> 美林时钟配置</div>
                             <div class="flex-between-mb12">
@@ -232,16 +240,25 @@ window.__quantModules.strategiesPage.part1 = `
                             </div>
                         </div>
 
-                        <!-- 四阶段网格 -->
-                        <div class="grid-2col-gap8-mb14">
+                        <!-- 四阶段网格 (v7.38: 左文右指标，压缩横向空白) -->
+                        <div class="grid-2col-gap8-mb14 merrill-stage-grid">
                             <!-- V6.6: 阶段色来自服务端 merrillStagesConfig 配置，保留内联 -->
                             <div v-for="s in stages" :key="s.key" @click.prevent="showStageDetail(s.key)"
-                                 class="merrill-stage-card" :class="{active: merrillData.stage === s.key}"
-                                 :style="merrillData.stage === s.key ? {borderColor: s.color, background: s.bg} : {}">
-                                <div class="merrill-stage-icon"><qc-icon :name="s.icon" :size="20" /></div>
-                                <!-- V6.6: s.textColor 服务端配置色，保留内联 -->
-                                <div class="merrill-stage-name" :style="{color: s.textColor}">{{ s.name }}</div>
-                                <div class="merrill-stage-desc">{{ s.tagline }}</div>
+                                 class="merrill-stage-card" :class="{ active: merrillData.stage === s.key, 'is-active': merrillData.stage === s.key }"
+                                 role="button" tabindex="0"
+                                 @keydown.enter.prevent="showStageDetail(s.key)" @keydown.space.prevent="showStageDetail(s.key)">
+                                <div class="merrill-stage-main">
+                                    <div class="merrill-stage-icon"><qc-icon :name="s.icon" :size="20" /></div>
+                                    <!-- V6.6: s.textColor 服务端配置色，保留内联 -->
+                                    <div class="merrill-stage-name" :style="{color: s.textColor}">{{ s.name }}</div>
+                                    <div class="merrill-stage-desc">{{ s.tagline }}</div>
+                                </div>
+                                <div class="merrill-stage-metrics">
+                                    <span class="merrill-stage-metric-label">{{ stageIndicator(s).label }}</span>
+                                    <b class="merrill-stage-metric-value">{{ stageIndicator(s).value }}</b>
+                                    <span class="merrill-stage-metric-note">当前值</span>
+                                </div>
+                                <span class="merrill-stage-link">查看详情 ›</span>
                             </div>
                         </div>
 
@@ -297,6 +314,13 @@ window.__quantModules.strategiesPage.part1 = `
                                 <div class="mc-band-title">
                                     <qc-icon name="activity" :size="14" /> 本轮演进
                                     <span class="mc-band-hint">实色=已发生 · 斜纹=预测 · 宽度∝持续时长 · 阶段首尾相接</span>
+                                </div>
+                                <!-- v7.36 (R3 / PAG-05): 时间轴图例常驻 -->
+                                <div class="merrill-timeline-legend" aria-label="时间轴图例">
+                                    <span class="merrill-timeline-legend-item"><i class="is-solid"></i>已发生</span>
+                                    <span class="merrill-timeline-legend-item"><i class="is-ghost"></i>预测</span>
+                                    <span class="merrill-timeline-legend-item"><i class="is-width"></i>宽度 ∝ 持续时长</span>
+                                    <span class="merrill-timeline-legend-item"><i class="is-now"></i>今天</span>
                                 </div>
                                 <div class="mc-band">
                                     <div v-for="(g, i) in mcCurrentBand.segs" :key="i" class="mc-seg"
@@ -361,7 +385,7 @@ window.__quantModules.strategiesPage.part1 = `
                             </div>
 
                             <div class="merrill-timeline-empty" v-if="!mcCurrentBand.segs.length && !timelineLoading">暂无历史周期数据</div>
-                            <div class="merrill-timeline-empty" v-else-if="!mcCurrentBand.segs.length && timelineLoading">加载中...</div>
+                            <qc-state-panel v-else-if="!mcCurrentBand.segs.length && timelineLoading" type="loading"></qc-state-panel>
                         </div>
 
                         <!-- 多维度评分 -->

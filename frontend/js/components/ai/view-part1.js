@@ -27,12 +27,17 @@ window.__quantModules.aiPage.part1 = `
                             <!-- v3.17.8 (FR-3.17.5): 组合持仓入口 -->
                             <qc-stat-card @click="currentSubPage = 'portfolio'" tabindex="0" role="button" aria-label="组合持仓" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" tone="gold" icon="wallet" :value="positions.length" :label="t('ai.portfolio')"></qc-stat-card>
                             <!-- v5.4.0 (FR-5.4.4): 重点跟踪入口 -->
-                            <qc-stat-card @click="currentSubPage = 'focus'" tabindex="0" role="button" aria-label="重点跟踪" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" tone="info" icon="target" value="5 档" label="重点跟踪"></qc-stat-card>
+                            <qc-stat-card v-if="showAllAiStats" @click="currentSubPage = 'focus'" tabindex="0" role="button" aria-label="重点跟踪" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" tone="info" icon="target" value="5 档" label="重点跟踪"></qc-stat-card>
                             <!-- V6.6: 启用/暂停 — 图标随状态切换，语义色走 tone=warning -->
-                            <qc-stat-card @click="showAutoEvaluateSettings = true" tabindex="0" role="button" aria-label="自动评估设置" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" :style="{opacity: autoEvaluateConfig.enabled ? 1 : 0.6}" tone="warning" :icon="autoEvaluateConfig.enabled ? 'play' : 'pause'" :value="autoEvaluateConfig.enabled ? t('ai.running') : t('ai.paused')" :label="t('ai.autoEval')"></qc-stat-card>
+                            <qc-stat-card v-if="showAllAiStats" @click="showAutoEvaluateSettings = true" tabindex="0" role="button" aria-label="自动评估设置" @keydown.enter.prevent="keyClick($event)" @keydown.space.prevent="keyClick($event)" :style="{opacity: autoEvaluateConfig.enabled ? 1 : 0.6}" tone="warning" :icon="autoEvaluateConfig.enabled ? 'play' : 'pause'" :value="autoEvaluateConfig.enabled ? t('ai.running') : t('ai.paused')" :label="t('ai.autoEval')"></qc-stat-card>
                             <!-- v3.5.0-T6: AI 用量统计 -->
                             <!-- v3.17.6: title 提示详细用量位置 (系统→用量统计) -->
-                            <qc-stat-card title="AI 模型调用统计, 模型分布/近30天趋势见 系统→用量统计" tone="info" icon="zap" :value="aiUsage.total_calls || 0" :label="t('ai.aiCalls')"></qc-stat-card>
+                            <qc-stat-card v-if="showAllAiStats" title="AI 模型调用统计, 模型分布/近30天趋势见 系统→用量统计" tone="info" icon="zap" :value="aiUsage.total_calls || 0" :label="t('ai.aiCalls')"></qc-stat-card>
+                        </div>
+                        <div class="ai-more-toggle ai-more-stats">
+                            <el-button size="small" text @click="showAllAiStats = !showAllAiStats">
+                                {{ showAllAiStats ? '收起指标' : '更多指标' }}
+                            </el-button>
                         </div>
 
                         <!-- v3.5.0-T5: 策略推荐 -->
@@ -44,11 +49,8 @@ window.__quantModules.aiPage.part1 = `
                                         <span class="text-semibold">{{ r.name }}</span>
                                         <span class="text-sm-primary-semibold">{{ fmtPct(r.score) }}</span>
                                     </div>
-                                    <div class="text-sm-secondary-mb8">{{ r.desc }}</div>
-                                    <div class="flex-wrap-gap-6">
-                                        <span class="tag-chip" v-for="t in r.tags" :key="t">{{ t }}</span>
-                                    </div>
-                                    <div class="text-xs-tertiary-mt8">{{ r.reason }}</div>
+                                    <div class="rec-card-reason">{{ r.reason || r.desc || '与你的自选股风格匹配' }}</div>
+                                    <el-button size="small" text type="primary" @click="applyRecommendation(r)">用此策略评估</el-button>
                                 </div>
                             </div>
                         </div>
@@ -91,8 +93,9 @@ window.__quantModules.aiPage.part1 = `
                                 <div class="flex-c-gap-8-mb6" v-for="bar in scoreDistribution" :key="bar.label">
                                     <span class="bar-label">{{ bar.label }}</span>
                                     <div class="bar-track">
-                                        <!-- V6.6: scoreDistribution 分数区间枚举色，定义于共享 watchlist.js，跨文件保留内联 -->
-                                        <div :style="{width:bar.pct+'%',height:'100%',background:bar.color,borderRadius:'9px',transition:'width 0.6s ease',minWidth:bar.count>0?'4px':'0'}"></div>
+                                        <!-- v7.36 (R3 / PAG-06): 中性柱 + 低分红色描边 -->
+                                        <div class="score-bar" :class="{ 'is-low': bar.tone === 'low' }"
+                                             :style="{width:bar.pct+'%',minWidth:bar.count>0?'4px':'0'}"></div>
                                     </div>
                                     <span class="bar-count">{{ bar.count }}</span>
                                 </div>

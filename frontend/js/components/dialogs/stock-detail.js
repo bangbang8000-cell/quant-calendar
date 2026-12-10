@@ -237,7 +237,7 @@
                     <!-- Tab: AI智能评估 -->
                     <div v-if="stockDetailTab === 'ai'">
                         <div v-if="aiResult" class="card mb-4">
-                            <div class="card-title m-0-0-16">
+                            <div class="card-title m-0-0-16 ai-eval-head">
                                 <span>{{ t('detail.evalTitle') }}</span>
                                 <!-- v3.15 (15.3): 模型信息展示 -->
                                 <span v-if="aiResult.model_used" class="ai-result-meta" title="模型"><qc-icon name="brain" :size="13" /> {{ aiResult.model_used }}</span>

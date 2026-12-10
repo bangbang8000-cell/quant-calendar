@@ -13,6 +13,7 @@
   /* V6.3 (PRD-6.3 F1): 顶部栏容器化 — 圆角矩形 + 与下方工作区 12px 间隙 */
   border-radius: var(--qc-radius-large);
   margin-bottom: var(--qc-space-3);
+  box-shadow: var(--qc-shadow-sm);
   position: sticky;
   top: 0;
   z-index: 50;
@@ -764,5 +765,11 @@
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--qc-warning-700);
   flex: 0 0 auto;
+}
+/* v7.34 (R1 / SHL-07): 移动端头部控件命中区 >=44 */
+@media (max-width: 768px) {
+  .qc-icon-btn { width: 44px; height: 44px; }
+  .qc-user-avatar { width: 44px; height: 44px; }
+  .qc-subnav-picker { min-height: 44px; }
 }
 

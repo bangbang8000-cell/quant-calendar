@@ -107,6 +107,53 @@
           loadJobQueue();
         } catch (e) { console.warn('[system] 取消任务失败:', e); }
       }
+      // v7.37 (R4 / R4-16): 同名任务汇总为一行 (任务名/失败数/最近失败/重试), 展开看明细
+      const jobQueueGroups = Vue.computed(() => {
+        const map = new Map();
+        (jobQueue.value || []).forEach(function (j) {
+          const key = j.task_type || 'unknown';
+          let g = map.get(key);
+          if (!g) {
+            g = { task_type: key, total: 0, failed: 0, running: 0, completed: 0, lastFailedAt: '', items: [] };
+            map.set(key, g);
+          }
+          g.total += 1;
+          g.items.push(j);
+          if (j.status === 'failed') {
+            g.failed += 1;
+            const ts = j.finished_at || j.created_at || '';
+            if (ts > g.lastFailedAt) g.lastFailedAt = ts;
+          } else if (j.status === 'running' || j.status === 'pending') {
+            g.running += 1;
+          } else if (j.status === 'completed') {
+            g.completed += 1;
+          }
+        });
+        return Array.from(map.values()).sort(function (a, b) {
+          return b.failed - a.failed || b.total - a.total;
+        });
+      });
+      async function retryJob(group) {
+        const failed = (group.items || []).filter(function (j) { return j.status === 'failed'; })[0];
+        if (!failed) return;
+        try {
+          const res = await fetch('/api/jobs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ task_type: failed.task_type, payload: failed.payload || {}, max_retries: failed.max_retries || 0 }),
+          });
+          const data = await res.json();
+          if (data && data.success) {
+            ElementPlus.ElMessage.success('已重新提交任务');
+            loadJobQueue();
+          } else {
+            ElementPlus.ElMessage.error('重试失败');
+          }
+        } catch (e) {
+          console.warn('[system] 重试任务失败:', e);
+          ElementPlus.ElMessage.error('重试失败');
+        }
+      }
       function _startJobQueuePolling() {
         loadJobQueue();
         jobQueueTimer.value = window.setInterval(loadJobQueue, 15000);
@@ -173,6 +220,7 @@
           const url = '/api/data-dict' + (dictCategory.value ? '?category=' + dictCategory.value : '');
           const res = await _healthFetch(url);
           dictData.value = (res && res.data) || { fields: [] };
+          dictPage.value = 1;
         } catch (e) {
           console.warn('[dict] 加载失败:', e);
           dictError.value = '数据字典加载失败: ' + (e.message || '');
@@ -187,10 +235,74 @@
       function statusLabel(st) {
         return { fresh: '正常', stale: '过期', missing: '缺失', unknown: '未知' }[st] || st;
       }
+      // v7.37 (R4 / R4-19): 页面热度显示中文页面名, 不再直接暴露路由 id
+      const PAGE_HEAT_NAMES = {
+        strategies: '策略概览', overview: '概览', merrill: '美林时钟', market: '大盘行情', timing: '择时雷达',
+        calendar: '量化日历', pool: '股票池', consensus: '策略共识榜',
+        shortterm: '短线复盘', 'market-review': '每日复盘', ztpool: '涨停复盘', lhb: '龙虎榜', sector: '板块资金',
+        ai: '智能评估', focus: '重点跟踪', watchlist: '我的自选', history: '评估历史', 'evaluation-analysis': '评估分析', portfolio: '组合持仓', 'chat-history': '问股历史',
+        research: '策略研究', 'research-overview': '研究总览', 'quant-research': '量化研究', 'strategy-workbench': '策略工作台', 'research-history': '研究记录', 'pattern-lab': '形态匹配', marketplace: '策略市场',
+        system: '平台设置', config: '系统配置', autoeval: 'AI 服务', datasource: '数据源', user: '用户与权限', notification: '通知中心', about: '关于',
+        ops: '运行监控', status: '系统状态', health: '数据源健康', schedule: '调度任务', usage: '用量统计', guard: 'AI 事实校验', datadict: '数据字典', execution: '执行看板',
+      };
+      function pageHeatName(page) {
+        return PAGE_HEAT_NAMES[page] || page || '—';
+      }
+      // v7.37 (R4 / R4-14): 数据字典客户端分页 — 100/页, 不新增接口
+      const DICT_PAGE_SIZE = 100;
+      const dictPage = Vue.ref(1);
+      const dictRowsPaged = Vue.computed(function () {
+        const all = (dictData.value && dictData.value.fields) || [];
+        const start = (dictPage.value - 1) * DICT_PAGE_SIZE;
+        return all.slice(start, start + DICT_PAGE_SIZE);
+      });
+      const dictPageCount = Vue.computed(function () {
+        const all = (dictData.value && dictData.value.fields) || [];
+        return Math.max(1, Math.ceil(all.length / DICT_PAGE_SIZE));
+      });
+      function setDictPage(p) {
+        dictPage.value = Math.min(Math.max(1, Number(p) || 1), dictPageCount.value);
+        const el = document.querySelector('.main-content');
+        if (el) el.scrollTop = 0;
+      }
       // V5.3.0 (T-5.3.6.2): 数据旧了 告警 — stale/missing 资产计数
       const staleAssetCount = Vue.computed(() => {
         const items = freshnessData.value ? (freshnessData.value.items || []) : [];
         return items.filter(it => it.status === 'stale' || it.status === 'missing').length;
+      });
+      // v7.37 (R5 / 打磨): 行数整列为空时隐藏该列, 避免一屏 "-"
+      const freshnessHasRows = Vue.computed(function () {
+        return (freshnessItems.value || []).some(function (r) { return r.rows != null; });
+      });
+      // v7.37 (R4 / R4-15): 健康面板三段(新鲜度/自愈/数据源)全空时合并为一张空态
+      const healthAllEmpty = Vue.computed(() => {
+        const items = (freshnessData.value && freshnessData.value.items) || [];
+        const heal = healHistory.value || [];
+        const sources = (sourceHealth.value && sourceHealth.value.data_sources) || [];
+        return items.length === 0 && heal.length === 0 && sources.length === 0;
+      });
+      // v7.36 (R3 / PAG-08): 健康总分 + 4 个关键状态 — 前端聚合现有 health 数据, 不新增接口
+      const healthDashboard = Vue.computed(() => {
+        const items = (freshnessData.value && freshnessData.value.items) || [];
+        const fresh = items.filter(it => it.status === 'fresh').length;
+        const stale = items.filter(it => it.status === 'stale' || it.status === 'missing').length;
+        const sources = (sourceHealth.value && sourceHealth.value.data_sources) || [];
+        const badSources = sources.filter(s => !sourceOk(s)).length;
+        const startupOk = !!(startupReport.value && startupReport.value.healthy);
+        const heal = (healHistory.value || []).length;
+        const score = Math.max(0, Math.min(100, 100 - stale * 10 - badSources * 15 - (startupOk ? 0 : 25)));
+        const level = score >= 90 ? '健康' : score >= 70 ? '注意' : '异常';
+        return {
+          score,
+          level,
+          key: score >= 90 ? 'ok' : score >= 70 ? 'warn' : 'bad',
+          items: [
+            { label: '启动自检', ok: startupOk, text: startupOk ? '通过' : '异常' },
+            { label: '数据新鲜度', ok: items.length > 0 && stale === 0, text: items.length ? fresh + '/' + items.length + ' 正常' : '暂无数据' },
+            { label: '数据源', ok: sources.length === 0 || badSources === 0, text: sources.length ? (sources.length - badSources) + '/' + sources.length + ' 正常' : '暂无数据' },
+            { label: '自愈记录', ok: heal === 0, text: heal ? heal + ' 条待关注' : '无异常' },
+          ],
+        };
       });
       // V5.0.4 T-5.0.45: 通知中心 (规则/投递历史/通道状态+静默) — 本地状态
       const ncTab = Vue.ref('rules');
@@ -491,15 +603,18 @@
         healthRows, healthClass, fmtAge,
         // V5.3.0 (T-5.3.6.2): 数据旧了告警
         staleAssetCount,
+        healthDashboard,
         // V5.3.0 (T-5.3.3.5): 任务队列
-        jobQueue, loadJobQueue, cancelJob, jobStatusText,
+        jobQueue, loadJobQueue, cancelJob, jobStatusText, jobQueueGroups, retryJob,
         auditLogs, auditLoading, loadAuditLogs,
         // V5.0 T-5.0.6: 健康与可靠性面板
         healthLoading, healthError, healthUpdatedAt,
-        freshnessData, healHistory, startupReport, sourceHealth,
-        refreshHealth, statusColor, statusLabel, sourceOk,
+        freshnessData, healHistory, startupReport, sourceHealth, freshnessHasRows,
+        healthAllEmpty,
+        refreshHealth, statusColor, statusLabel, sourceOk, pageHeatName,
         // V5.0.1 T-5.0.14: 数据字典
         dictLoading, dictError, dictCategory, dictData, loadDataDict,
+        dictPage, dictRowsPaged, dictPageCount, setDictPage,
         // V5.0.4 T-5.0.45: 通知中心
         ncTab, ncRules, ncHistory, ncChannels, ncLoading, ncNewCode, ncNewType,
         ncNewThreshold, ncSilence, ncSilenceMinutes, ncMsg, ncTypeLabel,

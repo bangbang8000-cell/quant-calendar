@@ -70,12 +70,12 @@ const scoreDistribution = computed(() => {
     const total = aiHistory.value.length;
     if (total === 0) return [];
     const bins = [
-        // V6.12 (需求轮3·item3): 原用「文字色」当条填充 (过深) → 改柔和条填充档
-        { label: '90+', min: 90, max: 100, color: 'var(--bar-fill-ok)' },
-        { label: '80-89', min: 80, max: 89, color: 'var(--bar-fill-ok)' },
-        { label: '70-79', min: 70, max: 79, color: 'color-mix(in srgb, var(--state-success-solid) 42%, var(--surface-card))' },
-        { label: '60-69', min: 60, max: 69, color: 'var(--bar-fill-warn)' },
-        { label: '<60', min: 0, max: 59, color: 'var(--bar-fill-bad)' },
+        // v7.36 (R3 / PAG-06): 评分分布改中性柱, 低分只加红色描边, 不再整条高饱和红
+        { label: '90+', min: 90, max: 100, color: 'color-mix(in srgb, var(--state-info-solid) 12%, var(--surface-card))' },
+        { label: '80-89', min: 80, max: 89, color: 'color-mix(in srgb, var(--state-info-solid) 12%, var(--surface-card))' },
+        { label: '70-79', min: 70, max: 79, color: 'color-mix(in srgb, var(--state-info-solid) 12%, var(--surface-card))' },
+        { label: '60-69', min: 60, max: 69, color: 'color-mix(in srgb, var(--state-info-solid) 12%, var(--surface-card))' },
+        { label: '<60', min: 0, max: 59, color: 'color-mix(in srgb, var(--state-info-solid) 12%, var(--surface-card))', tone: 'low' },
     ];
     return bins.map(b => {
         const count = aiHistory.value.filter(r => r.result.total_score >= b.min && r.result.total_score <= b.max).length;

@@ -28,25 +28,62 @@ MANIFEST = os.path.join(CSS, "app.manifest.json")
 OUT = os.path.join(CSS, "app.css")
 
 
+def _minify(css):
+    """保守压缩：去注释、折叠空白、去掉标点周边空格；不处理字符串内容与 calc 运算符。"""
+    out = []
+    i = 0
+    n = len(css)
+    quote = None
+    while i < n:
+        ch = css[i]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(css[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "\"'":
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and css[i + 1] == "*":
+            end = css.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            continue
+        if ch.isspace():
+            if out and out[-1] not in "{}:;,>~":
+                out.append(" ")
+            i += 1
+            continue
+        if ch in "{}:;,>~":
+            while out and out[-1] == " ":
+                out.pop()
+            out.append(ch)
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out).strip()
+
+
 def build():
     order = json.load(io.open(MANIFEST, encoding="utf-8"))
     missing = [f for f in order if not os.path.isfile(os.path.join(CSS, f))]
     if missing:
         raise SystemExit("清单中的文件不存在: %s" % ", ".join(missing))
 
-    parts = [
-        "/*! app.css — 由 scripts/build_css.py 从 css/app.manifest.json 拼接生成，请勿手改。",
-        " *  源文件顺序即层叠顺序，改动必须同步 app.manifest.json。",
-        " *  条数: %d" % len(order),
-        " */",
-        "",
-    ]
+    parts = ["/*! app.css — scripts/build_css.py 生成，请勿手改 */"]
     for name in order:
         body = io.open(os.path.join(CSS, name), encoding="utf-8").read()
         parts.append("/* ===== %s ===== */" % name)
         parts.append(body.rstrip("\n"))
         parts.append("")
-    return "\n".join(parts), order
+    return _minify("\n".join(parts)), order
 
 
 def main():

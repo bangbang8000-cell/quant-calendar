@@ -12,6 +12,8 @@
 阈值说明:
 - 亮色 `--surface-raised` 由 **阴影** 承载 (值等于卡片白), 不参与亮度阶梯 → 仅暗色断言。
 - 输入框边界由 `--border-control` 的 3:1 控制件门禁负责 (test_theme_contrast.py), 不在此重复。
+- v7.34 (R1): 画布/卡片、卡片/凹陷面提升到 **1.3** (原 1.18 在实际显示器上仍偏弱);
+  卡片/凸起面承载浮层, 保持 1.18 的层级下限。
 """
 import os
 import sys
@@ -21,12 +23,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import color_gate as g  # noqa: E402
 
 MIN_RATIO = 1.18
+MIN_RATIO_CORE = 1.3
 
-# (说明, 前景面, 背景面, 适用模式)
+# (说明, 前景面, 背景面, 适用模式, 阈值)
 PAIRS = (
-    ("画布/卡片", "--surface-canvas", "--surface-card", ("light", "dark")),
-    ("卡片/凹陷面", "--surface-card", "--surface-sunken", ("light", "dark")),
-    ("卡片/凸起面", "--surface-card", "--surface-raised", ("dark",)),   # 亮色凸起由阴影承载
+    ("画布/卡片", "--surface-canvas", "--surface-card", ("light", "dark"), MIN_RATIO_CORE),
+    ("卡片/凹陷面", "--surface-card", "--surface-sunken", ("light", "dark"), MIN_RATIO_CORE),
+    ("卡片/凸起面", "--surface-card", "--surface-raised", ("dark",), MIN_RATIO),   # 亮色凸起由阴影承载
 )
 
 
@@ -45,17 +48,17 @@ def test_surface_roles_exist():
 
 
 def test_adjacent_surfaces_are_distinguishable():
-    """相邻表面亮度比 >= 1.18 (14 套配置)。"""
+    """相邻表面亮度比 >= 1.3 (核心) / 1.18 (浮层), 14 套配置。"""
     failures = []
-    for label, top, bottom, modes in PAIRS:
+    for label, top, bottom, modes, need in PAIRS:
         for mode, hue in g.CONFIGS:
             if mode not in modes:
                 continue
             v = g.pair(mode, hue, top, bottom)
             if v is None:
                 failures.append("%s @%s: 令牌缺失 (%s / %s)" % (label, _fmt(mode, hue), top, bottom))
-            elif v < MIN_RATIO:
-                failures.append("%s @%s: %.3f < %.2f" % (label, _fmt(mode, hue), v, MIN_RATIO))
+            elif v < need:
+                failures.append("%s @%s: %.3f < %.2f" % (label, _fmt(mode, hue), v, need))
     assert not failures, "表面阶梯不足 (%d 项):\n  %s" % (len(failures), "\n  ".join(failures[:20]))
 
 

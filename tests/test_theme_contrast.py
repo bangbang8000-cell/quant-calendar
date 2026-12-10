@@ -169,3 +169,31 @@ def test_neutral_brand_has_zero_saturation():
             m = re.match(r"hsl\(([\d.]+),\s*([\d.]+)%,", val or "")
             assert m, "%s: %s 不是 hsl 值 (%s)" % (mode, token, val)
             assert float(m.group(2)) == 0, "%s: %s 彩度非 0 (%s)" % (mode, token, val)
+
+
+# v7.34 (R1): 暗色中性令牌集合 — 表面/文字/描边/导航必须为「石墨」低饱和 (<=8%),
+# 不再随品牌色相漂移 (原实现暗色边框被染成品牌色相, 观感偏咖啡/偏彩)。
+DARK_NEUTRAL_TOKENS = (
+    "--surface-canvas", "--surface-card", "--surface-raised", "--surface-sunken",
+    "--surface-input", "--surface-hover",
+    "--bg-page", "--bg-card", "--bg-card-header", "--bg-stripe", "--bg-hover", "--bg-tertiary",
+    "--border-light", "--border-base", "--border-color", "--border-heavy", "--qc-border",
+    "--text-primary", "--text-secondary", "--text-tertiary", "--qc-muted",
+    "--qc-nav-bg", "--qc-nav-border", "--qc-nav-item-hover-bg",
+    "--chart-split",
+)
+
+
+def test_dark_neutral_tokens_low_saturation():
+    """R1 契约: 暗色中性令牌饱和度 <=8% (石墨系, 品牌色只出现在强调位)。"""
+    failures = []
+    for hue in g.HUES + (-1,):
+        r = g.resolved("dark", hue)
+        for token in DARK_NEUTRAL_TOKENS:
+            val = r.get(token, "") or ""
+            m = re.match(r"hsl\(([\d.]+),\s*([\d.]+)%,", val)
+            if not m:
+                failures.append("dark/%s: %s 非 hsl (%s)" % (hue, token, val))
+            elif float(m.group(2)) > 8:
+                failures.append("dark/%s: %s 饱和度 %.1f%% > 8%%" % (hue, token, float(m.group(2))))
+    assert not failures, "暗色中性饱和度超标 (%d 项):\n  %s" % (len(failures), "\n  ".join(failures[:20]))

@@ -176,8 +176,10 @@ export default {
     })
     // 6.5.4 (FR-654.3): 二级阈值统一走 nav-merge-core (上限 7, 兜底回退同值)
     const MAX_VISIBLE = (window.QuantNavMerge && window.QuantNavMerge.MAX_VISIBLE_SUBS) || 7
-    const primaryTabs = computed(() => tabs.value.slice(0, MAX_VISIBLE))
-    const moreTabs = computed(() => tabs.value.slice(MAX_VISIBLE))
+    // v7.35 (R2 / PAG-04): 短线复盘二级标签最多 5 个, 其余进「更多」
+    const maxVisible = computed(() => (currentPage.value === 'shortterm' ? 5 : MAX_VISIBLE))
+    const primaryTabs = computed(() => tabs.value.slice(0, maxVisible.value))
+    const moreTabs = computed(() => tabs.value.slice(maxVisible.value))
     // 键盘 ←/→ 滚动标签条
     function onTabKeydown(e, tab) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); scrollByStep(-1) }

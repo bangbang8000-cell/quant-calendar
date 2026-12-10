@@ -66,13 +66,14 @@ window.__quantModules.systemPage.part1b = `
                         <div v-if="freshnessLoading" class="qc-glossary-loading">加载中…</div>
                         <qc-state-panel v-else-if="freshnessError" type="error" :title="t('state.freshnessError')" :desc="t('state.descService')" @retry="loadFreshness"></qc-state-panel>
                         <qc-state-panel v-else-if="freshnessItems.length === 0" type="empty" icon="inbox" :title="t('state.emptyFreshness')" :desc="t('state.descEmptyFreshness')" action-text="去刷新数据" action-key="go_status"></qc-state-panel>
-                        <el-table v-else :data="freshnessItems" size="small" max-height="320">
-                            <el-table-column prop="label" label="数据表" width="120" />
-                            <el-table-column prop="source" label="来源" width="110" />
-                            <el-table-column label="最后成功" width="150">
+                        <!-- v7.37 (R4 / R4-01): 去掉 max-height — 7 行数据不再被卡片底边裁掉半行 -->
+                        <el-table v-else :data="freshnessItems" size="small">
+                            <el-table-column prop="label" label="数据表" min-width="140" />
+                            <el-table-column prop="source" label="来源" min-width="120" />
+                            <el-table-column label="最后成功" min-width="150">
                                 <template #default="{ row }">{{ row.last_success ? row.last_success.slice(5, 16) : '-' }}</template>
                             </el-table-column>
-                            <el-table-column label="行数" width="80">
+                            <el-table-column v-if="freshnessHasRows" label="行数" width="90">
                                 <template #default="{ row }">{{ row.rows != null ? row.rows : '-' }}</template>
                             </el-table-column>
                             <el-table-column label="间隔" width="80">

@@ -1,0 +1,344 @@
+[
+  {
+    "file": "01-strategies-overview.png",
+    "page": "strategies",
+    "tab": "overview",
+    "label": "策略概览",
+    "title": "策略概览 › 概览",
+    "height": 2655,
+    "width": 1600
+  },
+  {
+    "file": "01-strategies-merrill.png",
+    "page": "strategies",
+    "tab": "merrill",
+    "label": "策略概览",
+    "title": "策略概览 › 美林时钟",
+    "height": 1473,
+    "width": 1600
+  },
+  {
+    "file": "01-strategies-market.png",
+    "page": "strategies",
+    "tab": "market",
+    "label": "策略概览",
+    "title": "策略概览 › 大盘行情",
+    "height": 1589,
+    "width": 1600
+  },
+  {
+    "file": "01-strategies-timing.png",
+    "page": "strategies",
+    "tab": "timing",
+    "label": "策略概览",
+    "title": "策略概览 › 择时雷达",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "02-calendar-calendar.png",
+    "page": "calendar",
+    "tab": "calendar",
+    "label": "量化日历",
+    "title": "量化日历 › 日历视图",
+    "height": 1852,
+    "width": 1600
+  },
+  {
+    "file": "02-calendar-pool.png",
+    "page": "calendar",
+    "tab": "pool",
+    "label": "量化日历",
+    "title": "量化日历 › 股票池",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "02-calendar-consensus.png",
+    "page": "calendar",
+    "tab": "consensus",
+    "label": "量化日历",
+    "title": "量化日历 › 策略共识榜",
+    "height": 1637,
+    "width": 1600
+  },
+  {
+    "file": "03-shortterm-overview.png",
+    "page": "shortterm",
+    "tab": "overview",
+    "label": "短线复盘",
+    "title": "短线复盘 › 概览",
+    "height": 3404,
+    "width": 1600
+  },
+  {
+    "file": "03-shortterm-market-review.png",
+    "page": "shortterm",
+    "tab": "market-review",
+    "label": "短线复盘",
+    "title": "短线复盘 › 每日复盘",
+    "height": 1450,
+    "width": 1600
+  },
+  {
+    "file": "03-shortterm-ztpool.png",
+    "page": "shortterm",
+    "tab": "ztpool",
+    "label": "短线复盘",
+    "title": "短线复盘 › 涨停复盘",
+    "height": 4617,
+    "width": 1600
+  },
+  {
+    "file": "03-shortterm-lhb.png",
+    "page": "shortterm",
+    "tab": "lhb",
+    "label": "短线复盘",
+    "title": "短线复盘 › 龙虎榜",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "03-shortterm-sector.png",
+    "page": "shortterm",
+    "tab": "sector",
+    "label": "短线复盘",
+    "title": "短线复盘 › 板块资金",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "04-ai-overview.png",
+    "page": "ai",
+    "tab": "overview",
+    "label": "智能评估",
+    "title": "智能评估 › 概览",
+    "height": 1080,
+    "width": 1600
+  },
+  {
+    "file": "04-ai-focus.png",
+    "page": "ai",
+    "tab": "focus",
+    "label": "智能评估",
+    "title": "智能评估 › 重点跟踪",
+    "height": 2193,
+    "width": 1600
+  },
+  {
+    "file": "04-ai-watchlist.png",
+    "page": "ai",
+    "tab": "watchlist",
+    "label": "智能评估",
+    "title": "智能评估 › 我的自选",
+    "height": 1719,
+    "width": 1600
+  },
+  {
+    "file": "04-ai-history.png",
+    "page": "ai",
+    "tab": "history",
+    "label": "智能评估",
+    "title": "智能评估 › 评估历史",
+    "height": 1430,
+    "width": 1600
+  },
+  {
+    "file": "04-ai-evaluation-analysis.png",
+    "page": "ai",
+    "tab": "evaluation-analysis",
+    "label": "智能评估",
+    "title": "智能评估 › 评估分析",
+    "height": 1509,
+    "width": 1600
+  },
+  {
+    "file": "04-ai-portfolio.png",
+    "page": "ai",
+    "tab": "portfolio",
+    "label": "智能评估",
+    "title": "智能评估 › 组合持仓",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "04-ai-chat_history.png",
+    "page": "ai",
+    "tab": "chat_history",
+    "label": "智能评估",
+    "title": "智能评估 › 问股历史",
+    "height": 8436,
+    "width": 1600
+  },
+  {
+    "file": "05-research-research-overview.png",
+    "page": "research",
+    "tab": "research-overview",
+    "label": "策略研究",
+    "title": "策略研究 › 研究总览",
+    "height": 1356,
+    "width": 1600
+  },
+  {
+    "file": "05-research-quant-research.png",
+    "page": "research",
+    "tab": "quant-research",
+    "label": "策略研究",
+    "title": "策略研究 › 量化研究",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "05-research-strategy-workbench.png",
+    "page": "research",
+    "tab": "strategy-workbench",
+    "label": "策略研究",
+    "title": "策略研究 › 策略工作台",
+    "height": 1687,
+    "width": 1600
+  },
+  {
+    "file": "05-research-research-history.png",
+    "page": "research",
+    "tab": "research-history",
+    "label": "策略研究",
+    "title": "策略研究 › 研究记录",
+    "height": 7212,
+    "width": 1600
+  },
+  {
+    "file": "05-research-pattern-lab.png",
+    "page": "research",
+    "tab": "pattern-lab",
+    "label": "策略研究",
+    "title": "策略研究 › 形态匹配",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "05-research-marketplace.png",
+    "page": "research",
+    "tab": "marketplace",
+    "label": "策略研究",
+    "title": "策略研究 › 策略市场",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "06-ops-status.png",
+    "page": "ops",
+    "tab": "status",
+    "label": "运行监控",
+    "title": "运行监控 › 系统状态",
+    "height": 1711,
+    "width": 1600
+  },
+  {
+    "file": "06-ops-health.png",
+    "page": "ops",
+    "tab": "health",
+    "label": "运行监控",
+    "title": "运行监控 › 数据源健康",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "06-ops-schedule.png",
+    "page": "ops",
+    "tab": "schedule",
+    "label": "运行监控",
+    "title": "运行监控 › 调度任务",
+    "height": 1429,
+    "width": 1600
+  },
+  {
+    "file": "06-ops-usage.png",
+    "page": "ops",
+    "tab": "usage",
+    "label": "运行监控",
+    "title": "运行监控 › 用量统计",
+    "height": 1183,
+    "width": 1600
+  },
+  {
+    "file": "06-ops-guard.png",
+    "page": "ops",
+    "tab": "guard",
+    "label": "运行监控",
+    "title": "运行监控 › AI 事实校验",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "06-ops-datadict.png",
+    "page": "ops",
+    "tab": "datadict",
+    "label": "运行监控",
+    "title": "运行监控 › 数据字典",
+    "height": 3514,
+    "width": 1600
+  },
+  {
+    "file": "06-ops-execution.png",
+    "page": "ops",
+    "tab": "execution",
+    "label": "运行监控",
+    "title": "运行监控 › 执行看板",
+    "height": 2560,
+    "width": 1600
+  },
+  {
+    "file": "07-system-config.png",
+    "page": "system",
+    "tab": "config",
+    "label": "平台设置",
+    "title": "平台设置 › 系统配置",
+    "height": 2858,
+    "width": 1600
+  },
+  {
+    "file": "07-system-autoeval.png",
+    "page": "system",
+    "tab": "autoeval",
+    "label": "平台设置",
+    "title": "平台设置 › AI 服务",
+    "height": 1253,
+    "width": 1600
+  },
+  {
+    "file": "07-system-datasource.png",
+    "page": "system",
+    "tab": "datasource",
+    "label": "平台设置",
+    "title": "平台设置 › 数据源",
+    "height": 1051,
+    "width": 1600
+  },
+  {
+    "file": "07-system-user.png",
+    "page": "system",
+    "tab": "user",
+    "label": "平台设置",
+    "title": "平台设置 › 用户与权限",
+    "height": 1200,
+    "width": 1600
+  },
+  {
+    "file": "07-system-notification.png",
+    "page": "system",
+    "tab": "notification",
+    "label": "平台设置",
+    "title": "平台设置 › 通知中心",
+    "height": 1000,
+    "width": 1600
+  },
+  {
+    "file": "07-system-about.png",
+    "page": "system",
+    "tab": "about",
+    "label": "平台设置",
+    "title": "平台设置 › 关于",
+    "height": 1552,
+    "width": 1600
+  }
+]

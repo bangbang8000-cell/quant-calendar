@@ -47,16 +47,6 @@ LONG_LISTS = [
         "gap": 0,
         "row_height": 66,
     },
-    {
-        "file": "js/components/research/view-part2.js",
-        "label": "每日复盘列表 marketReviews",
-        "array": "marketReviews",
-        "vlist_class": "market-review-list-vlist",
-        "item_selector": "market-review-list-vlist",
-        "item_height": 52,
-        "gap": 8,
-        "row_height": 60,
-    },
 ]
 
 # 不接入虚拟滚动的长表：有界或变高，排除理由必须成立

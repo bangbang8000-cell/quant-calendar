@@ -379,6 +379,17 @@
                     return NC ? NC.memberLabel(member)
                               : ((subPageNames[member.sub]) || member.sub);
                 });
+                // v7.34 (R1 / SHL-01): 一级页一句说明 —— 与标题同排渲染, 让「我在哪/这页做什么」一次说清。
+                const PAGE_DESCS = {
+                    strategies: '今日决策要素与策略信号，一屏掌握',
+                    calendar: '按日期查看量化选股结果与策略命中',
+                    shortterm: '涨停梯队与龙虎榜资金动向复盘',
+                    ai: 'AI 评估结果、命中率与决策复盘',
+                    research: '策略编写、回测与研究分析工作台',
+                    system: '系统配置、数据源与通知管理',
+                    ops: '运行状态、调度任务与数据健康监控',
+                };
+                const currentPageDesc = computed(() => PAGE_DESCS[currentPage.value] || '');
                 // V4.3-S3: 动态页面组件名映射 — currentPage -> qc-xxx-page
                 // <component :is> 每次渲染重新解析组件名, 懒加载 chunk 注册后即可命中
                 const lazyTick = ref(0);  // V5.2.12 (FIX-2): 懒加载组件补注册后 tick 强制 pageComp 重算
@@ -828,7 +839,7 @@ return {
         backtestSelected, backtestBatchRows, backtestPortfolio,
         backtestProgress, backtestMessage, backtestJobId,
         cancelBacktest, pickBacktestStrategy, refreshBacktestRange,
-        currentPageName, currentSubName, lazyTick, pageComp, showUserMenu,
+        currentPageName, currentSubName, currentPageDesc, lazyTick, pageComp, showUserMenu,
         dashboardData, healthMetrics, dashboardDate, views, currentView, statusFilter,
         stockDetailVisible, stockDetailTab, stockDetail, stockDetailLoading,
         detailDisplayMode, setDetailDisplayMode, isNarrow, detailSplitEnabled,

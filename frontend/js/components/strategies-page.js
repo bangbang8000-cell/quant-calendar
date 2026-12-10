@@ -14,8 +14,11 @@
       const merrillConfigOpen = Vue.ref(false);  // V4.5 (FR-4.5.1): 内联配置展开
       if (!state) return {};
       const { computed } = Vue;
-      // V5.2.8 (T-5.2.53): 竞态防护推广 — 页面级请求序号
-      let _reqSeq = 0;
+      // v7.37 (R4 / R4-02): 执行看板三个加载器原先共用同一个请求序号, 监控/追溯请求会顶掉
+      // 执行历史的序号, 导致 finally 永不复位 execLoading (骨架屏常驻)。现按加载器隔离。
+      let _execHistSeq = 0;
+      let _execMonSeq = 0;
+      let _execTraceSeq = 0;
 
       // ===== v3.11 (FR-3.11.7) 今日一屏: 聚合当日决策要素的派生视图 =====
       const merrill = computed(() => state.merrillData?.value || {});
@@ -175,6 +178,22 @@
       const execDays = Vue.ref(7);
       const execTaskFilter = Vue.ref('');
       const execStatusFilter = Vue.ref('');
+      // v7.37 (R5 / 打磨): 执行历史客户端分页 — 50/页, 避免单页 1 万像素
+      const EXEC_PAGE_SIZE = 50;
+      const execPage = Vue.ref(1);
+      const execPaged = Vue.computed(function () {
+        const all = execHistory.value || [];
+        const start = (execPage.value - 1) * EXEC_PAGE_SIZE;
+        return all.slice(start, start + EXEC_PAGE_SIZE);
+      });
+      const execPageCount = Vue.computed(function () {
+        return Math.max(1, Math.ceil(((execHistory.value || []).length) / EXEC_PAGE_SIZE));
+      });
+      function setExecPage(p) {
+        execPage.value = Math.min(Math.max(1, Number(p) || 1), execPageCount.value);
+        const el = document.querySelector('.main-content');
+        if (el) el.scrollTop = 0;
+      }
       const execTaskOptions = Vue.computed(() => {
         const tasks = new Set();
         (execHistory.value || []).forEach(function (r) { if (r.task) tasks.add(r.task); });
@@ -194,7 +213,7 @@
       }
 
       async function loadExecutionData() {
-        const seq = ++_reqSeq;
+        const seq = ++_execHistSeq;
         execLoading.value = true;
         execError.value = false;
         try {
@@ -207,14 +226,15 @@
             fetch('/api/system/execution-history?' + params.toString(), { headers }).then(function (r) { return r.json(); }),
             fetch('/api/system/execution-summary?days=' + execDays.value, { headers }).then(function (r) { return r.json(); }),
           ]);
-          if (seq !== _reqSeq) return;
+          if (seq !== _execHistSeq) return;
           execHistory.value = (histRes && histRes.data) || [];
+          execPage.value = 1;
           execSummary.value = (sumRes && sumRes.data) || null;
         } catch (e) {
           console.error('[execution] 执行数据加载失败:', e);
           execError.value = true;
         } finally {
-          if (seq === _reqSeq) execLoading.value = false;
+          if (seq === _execHistSeq) execLoading.value = false;
         }
       }
 
@@ -282,14 +302,14 @@
       }
 
       async function loadExecutionMonitor() {
-        const seq = ++_reqSeq;
+        const seq = ++_execMonSeq;
         try {
           const [planRes, statusRes, resRes] = await Promise.all([
             _execFetch('/api/strategies/execution/plan'),
             _execFetch('/api/strategies/execution/status'),
             _execFetch('/api/strategies/execution/results?days=7'),
           ]);
-          if (seq !== _reqSeq) return;
+          if (seq !== _execMonSeq) return;
           execPlan.value = (planRes && planRes.data && planRes.data.plans) || [];
           execStatus.value = (statusRes && statusRes.data) || null;
           execResults.value = (resRes && resRes.data) || null;
@@ -321,17 +341,17 @@
 
       async function loadExecutionTrace(date) {
         if (!date) return;
-        const seq = ++_reqSeq;
+        const seq = ++_execTraceSeq;
         execTraceLoading.value = true;
         try {
           const res = await _execFetch('/api/strategies/execution/trace/' + encodeURIComponent(date));
-          if (seq !== _reqSeq) return;
+          if (seq !== _execTraceSeq) return;
           const data = (res && res.data) || null;
           execTraceSteps.value = (data && data.steps) || [];
         } catch (e) {
           console.error('[execution-trace] 追溯加载失败:', e);
         } finally {
-          if (seq === _reqSeq) execTraceLoading.value = false;
+          if (seq === _execTraceSeq) execTraceLoading.value = false;
         }
       }
 
@@ -601,12 +621,45 @@
         };
       });
 
+      // v7.36 (R3 / PAG-05): 美林标题区一句结论 — 只做 UI 解读, 不改后端口径
+      const merrillConclusion = Vue.computed(function () {
+        const md = (state.merrillData && state.merrillData.value) || state.merrillData || {};
+        const name = md.stage_cn || md.name;
+        if (!name) return '阶段结论计算中，先关注宏观指标与仓位纪律。';
+        const hints = {
+          recovery: '增长修复、通胀温和，可逐步提高风险资产配置。',
+          overheat: '增长与通胀同步上行，关注政策收紧与估值压力。',
+          stagflation: '增长放缓、通胀高位，控制仓位、偏向防御。',
+          recession: '增长与通胀双降，等待流动性拐点再进攻。',
+        };
+        return '当前处于「' + name + '」阶段，' + (hints[md.stage] || '关注下一阶段切换信号。');
+      });
+
+      // v7.36 (R3 / PAG-05): 四象限各补一个“阶段关键指标”，值取现有 merrillData.indicators
+      function stageIndicator(s) {
+        const md = (state.merrillData && state.merrillData.value) || state.merrillData || {};
+        const ind = md.indicators || {};
+        const map = {
+          recovery: { label: 'PMI', value: ind.pmi },
+          overheat: { label: 'CPI', value: ind.cpi, suffix: '%' },
+          stagflation: { label: 'GDP', value: ind.gdp_growth, suffix: '%' },
+          recession: { label: 'M2', value: ind.m2_growth, suffix: '%' },
+        };
+        const hit = map[s && s.key] || {};
+        const n = Number(hit.value);
+        const text = (hit.value === null || hit.value === undefined || hit.value === '' || !isFinite(n))
+          ? '—'
+          : n.toFixed(2) + (hit.suffix || '');
+        return { label: hit.label || '关键指标', value: text };
+      }
+
       // 6.3.1 (T-6.3.1.3): 总览/美林/行情/共识 四子页四态
       // 错误标志 (overviewError/merrillError/marketError/consensusError) 均下沉到真实取数 loader
       // (system.loadDashboardData / merrill.fetchMerrillClock / market.fetchMarketData /
       //  data.loadConsensusData) 内真实置位, 经 qcState 展开, 本页直接引用, @retry 指向同一 loader。
 
       return { ...state, todayText, tradingStatus, merrillNext, todayFocus, todaySignals, merrillConfigOpen,
+        merrillConclusion, stageIndicator,
         getTimelineStageColor, getTimelineStageName, getTimelineStageDesc, merrillChipStyle,
         // V5.21: 周期演进板
         mcHistView, mcCurrentBand, mcHistoryBands, mcStageKeys, mcMatrix, mcTrailRuns,
@@ -614,6 +667,7 @@
         merrillTimeline, timelineLoading, showTimelineStage,
         execHistory, execSummary, execLoading, execError,
         execDays, execTaskFilter, execStatusFilter, execTaskOptions, execSuccessClass,
+        execPage, execPaged, execPageCount, setExecPage,
         loadExecutionData,
         execRateClass,
         execPlan, execStatus, execResults, execTraceDate, execTraceSteps, execTraceLoading,

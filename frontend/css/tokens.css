@@ -250,6 +250,7 @@
   --qc-font-size-md: 16px;
   --qc-font-size-lg: 18px;
   --qc-font-size-xl: 22px;      /* 页面标题档 (原 lg2 20px 并入此档) */
+  --qc-font-size-xl-mobile: 20px;  /* 移动端页面标题档 */
   --qc-font-size-2xl: 28px;     /* 页面级关键数值档 (原 32px) */
   --qc-font-size-3xl: 28px;     /* 别名 → 2xl (原 36px, 与 2xl 差 4px 视为同档) */
   /* 6.5.8 (C3): 图标尺寸与字号解耦 (原 --qc-font-size-icon 40px 混在字号阶梯里) */
@@ -302,7 +303,7 @@
   /* ─── Typography: Font Size (值一致者别名, 不一致保留) ─── */
   --font-xs: var(--qc-font-size-xs);
   --font-2xs: 9px;   --font-icon: 44px;   --font-hero: 64px;
-  --font-sm: var(--qc-font-size-sm);   --font-base: var(--qc-font-size-base);  --font-md: var(--qc-font-size-md);
+  --font-sm: var(--qc-font-size-sm);     --font-md: var(--qc-font-size-md);
   --font-2xl: 26px;
   /* V6.10 (D): V6.6 M2 兼容层 (--sp-*/--r-*/--easing-exit) —— 旧组件与外部脚本仍可能引用,
      属「设计标尺别名」而非死代码, 由 test_v66_m2_tokens.py 作为契约固定。 */
@@ -344,9 +345,9 @@
   --lh-normal: 1.5;   --lh-relaxed: 1.8;
 
   /* ─── Transitions ─── */
-  --duration-fast: 150ms;
-  --duration-base: 250ms;
-  --duration-slow: 400ms;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
   /* 6.2.2 (F7): 骨架屏 shimmer 档 (原 1.5s/1.6s 硬编码) */
   --duration-skeleton: 1500ms;
   /* 6.5.1 (FR-655.5): 动效令牌补全 — 语义档, animation-duration 禁硬编码 (门禁豁免 reduced-motion) */
@@ -372,7 +373,7 @@
   /* ─── 6.5.1 (FR-655.2): 标题层级令牌 — h1/h2/h3 字号/行高/字重 ─── */
   /* 6.5.8 (C1-a): display 栈与正文栈同源, 中文回退序一致 */
   --qc-font-display: 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  --qc-h1-size: 18px;  --qc-h1-line: 1.4;  --qc-h1-weight: 600;
+  --qc-h1-size: var(--qc-font-size-xl);  --qc-h1-line: 1.3;  --qc-h1-weight: 600;
   --qc-h2-size: 16px;  --qc-h2-line: 1.45; --qc-h2-weight: 600;
   --qc-h3-size: 14px;  --qc-h3-line: 1.5;  --qc-h3-weight: 600;
 

@@ -41,7 +41,7 @@
                                 <el-date-picker v-else v-model="selectedDate" type="year"
                                     format="YYYY" value-format="YYYY-MM-DD" :placeholder="t('calendar.selectYear')"
                                     :disabled-date="disabledDate" size="small" @change="onDateChange"></el-date-picker>
-                                <el-button size="small" :loading="loading" :title="t('calendar.refreshData')" @click="refreshCalendarData">
+                                <el-button size="small" type="primary" :loading="loading" :title="t('calendar.refreshData')" @click="refreshCalendarData">
                                     <span aria-hidden="true"><qc-icon name="refresh" :size="14" /></span> {{ t('common.refresh') }}
                                 </el-button>
                                 <el-button size="small" :title="t('calendar.exportCsv')" @click="exportCSV">
@@ -52,7 +52,8 @@
                             <div class="flex-c-gap-12">
                                 <el-button size="small" @click="navigateDate(-1)" :disabled="!canNavPrev">« {{ t('calendar.prev') }}{{ viewUnit }}</el-button>
                                 <el-button size="small" @click="navigateDate(1)" :disabled="!canNavNext">{{ t('calendar.next') }}{{ viewUnit }} »</el-button>
-                                <el-button v-if="['day','week'].includes(currentView)" size="small" type="primary" plain @click="openStrategyCompare">{{ t('calendar.strategyCompare') }}</el-button>
+                                <el-button v-if="['day','week'].includes(currentView)" size="small" @click="openStrategyCompare">{{ t('calendar.strategyCompare') }}</el-button>
+                                <el-button size="small" @click="openStrategyCard">策略口径</el-button>
                             </div>
                         </div>
 
@@ -110,32 +111,21 @@
                                 </button>
                             </div>
 
-                            <!-- v7.28 (FR-7.28-B1/B7/D1/D2): 来源/ST/版本标识 + 口径卡入口 -->
-                            <div class="cal-provenance-bar" v-if="provenanceInfo" role="status">
-                                <span class="cal-prov-item">来源：{{ provenanceInfo.sourceLabel }}</span>
-                                <span class="cal-prov-item">ST：{{ provenanceInfo.stLabel }}</span>
-                                <span class="cal-prov-item" v-if="provenanceInfo.version">引擎 {{ provenanceInfo.version }}</span>
-                                <el-button size="small" text type="primary" @click="openStrategyCard">策略口径</el-button>
-                            </div>
+                            <!-- v7.35 (R2 / PAG-03): 来源/引擎/ST 口径默认收进「策略口径」弹层, 不再常驻 -->
 
-                            <!-- v7.28 (FR-7.28-F1): 四池并列 — 当日各策略池规模/新进/退出 -->
-                            <div class="cal-pool-strip" v-if="currentView === 'day' && strategyPools.length">
-                                <div class="cal-pool-card" v-for="p in strategyPools" :key="p.name">
-                                    <div class="cal-pool-name">
-                                        {{ p.name }}
-                                        <span class="cal-pool-source" v-if="p.status === 'inherited'">沿用</span>
-                                    </div>
-                                    <div class="cal-pool-counts">
-                                        <span class="cal-pool-total">{{ p.count }}</span>
-                                        <template v-if="p.status === 'inherited' || p.in_count === null">
-                                            <span class="cal-pool-delta">—</span>
-                                        </template>
-                                        <template v-else>
-                                            <span class="cal-pool-delta in" v-if="p.in_count">+{{ p.in_count }}</span>
-                                            <span class="cal-pool-delta out" v-if="p.out_count">-{{ p.out_count }}</span>
-                                        </template>
-                                    </div>
-                                </div>
+                            <!-- v7.35 (R2 / PAG-03): 四张策略小卡合并为一行摘要, 降低首屏视觉密度 -->
+                            <div class="cal-pool-strip is-summary" v-if="currentView === 'day' && strategyPools.length">
+                                <span class="cal-pool-summary" v-for="p in strategyPools" :key="p.name">
+                                    <b>{{ p.name }}</b>
+                                    <span class="cal-pool-total">{{ p.count }}</span>
+                                    <template v-if="p.status === 'inherited' || p.in_count === null">
+                                        <span class="cal-pool-delta">—</span>
+                                    </template>
+                                    <template v-else>
+                                        <span class="cal-pool-delta in" v-if="p.in_count">+{{ p.in_count }}</span>
+                                        <span class="cal-pool-delta out" v-if="p.out_count">-{{ p.out_count }}</span>
+                                    </template>
+                                </span>
                             </div>
 
                             <!-- V5.16 (F1): 股票池 中栏+右栏详情工作区 (弹窗模式时仅中栏全宽, 面板不渲染) -->
@@ -219,13 +209,8 @@
                     <!-- 股票池管理视图 -->
                     <template v-else>
                         <div class="card">
-                            <div class="card-title"><qc-icon name="gem" :size="16" /> {{ t('calendar.poolManage') }}</div>
-                            <div class="cal-provenance-bar" v-if="provenanceInfo" role="status">
-                                <span class="cal-prov-item">来源：{{ provenanceInfo.sourceLabel }}</span>
-                                <span class="cal-prov-item">ST：{{ provenanceInfo.stLabel }}</span>
-                                <span class="cal-prov-item" v-if="provenanceInfo.version">引擎 {{ provenanceInfo.version }}</span>
-                                <el-button size="small" text type="primary" @click="openStrategyCard">策略口径</el-button>
-                            </div>
+                            <div class="card-title flex-between"><span><qc-icon name="gem" :size="16" /> {{ t('calendar.poolManage') }}</span><el-button size="small" text type="primary" @click="openStrategyCard">策略口径</el-button></div>
+                            <!-- v7.35 (R2 / PAG-03): 口径明细收进弹层, 默认不常驻 -->
                             <!-- v7.29 (DS2 M3): 指标卡走 StatCard 契约 (紧凑档, 值+标签同排) -->
                             <div class="qc-stat-row">
                                 <qc-stat-card size="compact" :value="statusCounts.all" :label="t('calendar.totalStocks')"></qc-stat-card>
@@ -261,6 +246,15 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                        <!-- v7.37 (R4 / R4-10): 补充说明区块, 页面不再半屏空白 -->
+                        <div class="qc-page-note">
+                            <div class="qc-page-note-title"><qc-icon name="info" :size="14" /> 使用说明</div>
+                            <ul class="qc-page-note-list">
+                                <li>股票池按交易日生成；新入池 / 当前持仓 / 已出池 与「日历视图」同源，切换日期即可回看历史。</li>
+                                <li>点击股票代码或名称可查看详情、加自选或发起 AI 评估；策略分布中的数量为该策略当前入选股票数。</li>
+                                <li>数据截止与生成时间展示在「日历视图」底部；非交易日或未生成时计数显示「—」，不伪造 0。</li>
+                            </ul>
                         </div>
                     </template>
 

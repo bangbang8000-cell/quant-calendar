@@ -45,7 +45,14 @@
               <button v-for="a in alternatives" :key="a" type="button" class="qc-search-alt" @click="query = a">{{ a }}</button>
             </div>
           </div>
-          <div v-else class="command-empty">输入关键词搜索股票、板块、策略、页面、指令或记录 · ↑↓ 选择 · Tab 切组 · Enter 执行 · Esc 关闭</div>
+          <div v-else class="command-empty">输入关键词搜索股票、板块、策略、页面、指令或记录</div>
+          <!-- v7.34 (R1 / SHL-04): 快捷键提示常驻页脚 -->
+          <div class="command-footer" aria-hidden="true">
+            <span><kbd>↑↓</kbd> 选择</span>
+            <span><kbd>Tab</kbd> 切组</span>
+            <span><kbd>Enter</kbd> 执行</span>
+            <span><kbd>Esc</kbd> 关闭</span>
+          </div>
         </div>
       </el-dialog>
     `,

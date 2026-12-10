@@ -13,7 +13,8 @@
       <div class="qc711-panel">
         <qc-page-head icon="package" title="策略市场" desc="发布为不可变快照 · 导入生成副本，不影响原物"></qc-page-head>
 
-        <div class="qc711-stats">
+        <!-- v7.37 (R5 / 打磨): 市场为空时不展示 4 个 0 值 KPI, 避免与空态重复表达 -->
+        <div class="qc711-stats" v-if="(stats.total || 0) > 0">
           <div class="qc711-stat"><div class="qc711-stat-v">{{ stats.total || 0 }}</div><div class="qc711-stat-l">条目总数</div></div>
           <div class="qc711-stat"><div class="qc711-stat-v">{{ publishedOf('strategy') }}</div><div class="qc711-stat-l">在架策略</div></div>
           <div class="qc711-stat"><div class="qc711-stat-v">{{ publishedOf('pattern_case') }}</div><div class="qc711-stat-l">在架案例</div></div>
@@ -55,7 +56,9 @@
               </template>
             </el-table-column>
           </el-table>
-          <div v-else class="qc711-empty">市场暂无条目。可在下方发布本机策略或形态案例。</div>
+          <!-- v7.37 (R4 / R4-18): 空态统一为图标+说明+行动, 不再是单行灰字 -->
+          <qc-state-panel v-if="loading" type="loading"></qc-state-panel>
+          <qc-state-panel v-else-if="!items.length" type="empty" icon="package" title="市场暂无条目" desc="可在下方「发布条目」发布本机策略或形态案例；发布物为不可变快照，不包含私有持仓数据" action-text="刷新数据" action-key="refresh"></qc-state-panel>
 
           <div v-if="opened && payloadText" class="qc711-json">
             <div class="qc711-card-title">快照内容（{{ opened }}）</div>
@@ -82,6 +85,16 @@
             <el-input v-model="form.summary" size="small" placeholder="一句话说明" class="qc711-grow" />
           </div>
           <div class="qc711-note">同 类型 + 引用 + 版本 再次发布会覆盖并在审计日志留痕；快照只含能力，不含私有持仓数据。</div>
+        </div>
+
+        <!-- v7.37 (R4 / R4-10): 使用说明区块 -->
+        <div class="qc-page-note">
+          <div class="qc-page-note-title"><qc-icon name="info" :size="14" /> 使用说明</div>
+          <ul class="qc-page-note-list">
+            <li>发布物是不可变快照：同「类型 + 引用 + 版本」再次发布会覆盖并留痕，不会修改原策略/案例。</li>
+            <li>导入会在本机生成副本（策略 mk_* / 案例 case_mk_*），可继续编辑与回测，不影响原物。</li>
+            <li>下架只对市场可见性生效，不删除本机策略或案例。</li>
+          </ul>
         </div>
       </div>
     `,

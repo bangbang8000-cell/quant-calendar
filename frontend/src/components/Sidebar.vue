@@ -136,7 +136,7 @@ export default {
         <rect x="63" y="26" width="15" height="14" rx="3.5" fill="var(--logo-white)" opacity="0.35"/>
         <path d="M24 70 L42 56 L58 46 L74 34" fill="none" stroke="var(--logo-border)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
       </svg>
-      <span v-if="!sidebarCollapsed" class="qc-logo-text">{{ state.t('login.title') }}</span>
+      <span v-if="!sidebarCollapsed" class="qc-logo-text qc-wordmark">{{ state.t('login.title') }}</span>
     </div>
 
     <!-- 菜单区 -->

@@ -172,9 +172,25 @@
         if (r && typeof r.loadAll === 'function') r.loadAll();
       }
 
+      // v7.36 (R3 / PAG-06): 概览默认只露 4 张核心指标; 其余收进“更多指标”
+      const showAllAiStats = ref(false);
+      // v7.36 (R3 / PAG-06): 推荐卡只留 1 个行动 — 把推荐策略映射到快捷评估策略档
+      function applyRecommendation(r) {
+        const name = String((r && (r.name || r.strategy_name)) || '');
+        let key = 'default';
+        if (/趋势|trend/i.test(name)) key = 'trend';
+        else if (/价值|value/i.test(name)) key = 'value';
+        else if (/短线|short/i.test(name)) key = 'short_term';
+        if (state.evalStrategy) state.evalStrategy.value = key;
+        if (window.ElementPlus && ElementPlus.ElMessage) {
+          ElementPlus.ElMessage.success('已切换为「' + (name || '综合') + '」策略，选择自选股后点击快速评估');
+        }
+      }
+
       return {
         ...state, trackData, trackLoading, trackError, trackWindows, fmtTrackRate, loadTrack,
         trackWindow, setTrackWindow, trackHitText,
+        showAllAiStats, applyRecommendation,
         focusState, focusViewRef, onFocusLoadState, reloadFocus,
         positions, summary, trades, loading, loadError,
         showAddForm, addForm, addSaving,
