@@ -2223,19 +2223,19 @@
 
 /* v7.36 (R3 / PAG-05): 美林结论 / 激活态 / 阶段关键指标 / 时间轴图例 */
 /* v7.37 (R4 / R4-04): 美林头部改两行 — 标题/徽标单行, 免责与结论各占一行, 避免挤压断行 */
-.merrill-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.merrill-head-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.merrill-head { display: flex; justify-content: space-between; align-items: center; gap: var(--qc-space-3); flex-wrap: wrap; margin-bottom: var(--qc-space-2); }
+.merrill-head-main { display: flex; align-items: center; gap: var(--qc-space-2); flex-wrap: wrap; min-width: 0; }
 .merrill-head-main .strategy-title-bar,
 .merrill-head-main .strategy-tag-pill,
 .merrill-head-main .merrill-correction-badge { white-space: nowrap; flex-shrink: 0; }
-.merrill-head-sub { margin: 0 0 8px; font-size: var(--qc-font-size-xs); opacity: .8; }
+.merrill-head-sub { margin: 0 0 var(--qc-space-2); font-size: var(--qc-font-size-xs); opacity: .8; }
 
 /* v7.37 (R4 / R4-05): 评估标题单行, 模型 chips 换行到下一行 */
-.ai-eval-head { flex-wrap: wrap; row-gap: 6px; }
+.ai-eval-head { flex-wrap: wrap; row-gap: var(--qc-space-2); }
 .ai-eval-head > span:first-child { white-space: nowrap; flex-shrink: 0; }
 
 /* v7.37 (R4 / R4-06): 复盘未选日期时的轻提示 (不再重复渲染整张日期列表) */
-.market-review-pick-hint { display: flex; align-items: center; gap: 8px; padding: 16px; color: var(--text-secondary); font-size: var(--qc-font-size-sm); }
+.market-review-pick-hint { display: flex; align-items: center; gap: var(--qc-space-2); padding: var(--qc-space-4); color: var(--text-secondary); font-size: var(--qc-font-size-sm); }
 
 .merrill-conclusion {
     margin: 0 0 var(--qc-space-4);
@@ -2374,7 +2374,7 @@
 .merrill-timeline-legend-item i.is-ghost { background: repeating-linear-gradient(45deg, var(--primary-color) 0, var(--primary-color) 3px, transparent 3px, transparent 6px); border: 1px solid var(--primary-color); }
 .merrill-timeline-legend-item i.is-width { width: 22px; background: var(--border-light); }
 .merrill-timeline-legend-item i.is-now { width: 2px; height: 10px; border-radius: 0; background: var(--state-warning-text); }
-.meta-tags { margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px; }
+.meta-tags { margin-top: var(--qc-space-2); display:flex; flex-wrap:wrap; gap: var(--qc-space-1) var(--qc-space-3); }
 .min-h-280 { min-height: 280px; }
 
 .rec-card-reason { margin-bottom: var(--qc-space-2); color: var(--text-secondary); font-size: var(--qc-font-size-sm); line-height: 1.5; }
@@ -2394,7 +2394,7 @@
     display: inline-flex;
     align-items: center;
     margin-left: var(--qc-space-2);
-    padding: 0 8px;
+    padding: 0 var(--qc-space-2);
     border-radius: 9999px;
     background: var(--brand-soft-bg);
     color: var(--brand-soft-text);
@@ -2435,7 +2435,7 @@
 .login-brand-visual {
     display: flex;
     align-items: flex-end;
-    gap: 4px;
+    gap: var(--qc-space-1);
     height: 72px;
     margin: var(--qc-space-4) 0 var(--qc-space-3);
     opacity: 0.34;
@@ -2462,7 +2462,7 @@
 
 /* v7.36 (R3 / PAG-05): 择时图例 4 chip + 查看口径 */
 .qc711-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--qc-space-2); margin-right: var(--qc-space-4); }
-.qc711-legend-chip { display: inline-flex; align-items: center; padding: 0 8px; line-height: 20px; border-radius: 9999px; border: 1px solid transparent; font-size: var(--qc-font-size-xs); }
+.qc711-legend-chip { display: inline-flex; align-items: center; padding: 0 var(--qc-space-2); line-height: 20px; border-radius: 9999px; border: 1px solid transparent; font-size: var(--qc-font-size-xs); }
 .qc711-legend-chip.tone-up { color: var(--qc-signal-up-text); background: var(--qc-signal-up-bg); border-color: var(--qc-signal-up-border); }
 .qc711-legend-chip.tone-down { color: var(--qc-signal-down-text); background: var(--qc-signal-down-bg); border-color: var(--qc-signal-down-border); }
 .qc711-legend-chip.tone-hold { color: var(--qc-signal-hold-text); background: var(--qc-signal-hold-bg); border-color: var(--qc-signal-hold-border); }
