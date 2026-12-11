@@ -178,12 +178,21 @@ def test_rise_fall_tokens_defined():
 
 
 def test_quote_colors_no_el_success_danger():
-    """FR-3.16.3 (16.5): 涨跌色不得再混用 --el-danger/--el-success（应使用 --color-rise/fall）"""
+    """FR-3.16.3 (16.5): 涨跌色不得再混用 --el-danger/--el-success（应使用 --color-rise/fall）
+
+    v7.39 (FR-13): 个股详情行情卡改由 quoteTodayCards 输出 tone 类，
+    语义色下沉到 .quote-grid 的 CSS 规则；指数详情仍内联 --color-rise/fall。
+    """
     for rel in ["js/components/dialogs/stock-detail.js", "js/components/dialogs/index-detail.js"]:
         src = _read(rel)
-        # 涨跌幅/涨跌额/MA20 偏离 等行情涨跌语义不再用 el-danger/success
         assert "pct_chg >= 0 ? 'var(--el-" not in src, f"{rel} 涨跌色仍混用 el-danger/success"
-        assert "var(--color-rise)" in src and "var(--color-fall)" in src, f"{rel} 应使用 --color-rise/fall"
+    idx = _read("js/components/dialogs/index-detail.js")
+    assert "var(--color-rise)" in idx and "var(--color-fall)" in idx, "指数详情应使用 --color-rise/fall"
+    stock = _read("js/components/dialogs/stock-detail.js")
+    assert "'is-up'" in stock and "'is-down'" in stock, "个股行情卡应使用 is-up/is-down 语义类"
+    css = _themes_css()
+    assert ".quote-grid .is-up" in css and "var(--color-rise)" in css, "行情卡涨色未落到 --color-rise"
+    assert ".quote-grid .is-down" in css and "var(--color-fall)" in css, "行情卡跌色未落到 --color-fall"
 
 
 def test_light_theme_tertiary_contrast():

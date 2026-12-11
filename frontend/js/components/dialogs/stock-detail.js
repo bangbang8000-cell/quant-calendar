@@ -123,62 +123,26 @@
                     <!-- Tab: K线图表 -->
                     <div v-if="stockDetailTab === 'kline'">
                     <div class="page-section-title">{{ t('detail.sectionQuote') }}</div>
-                    <div class="grid-auto">
-                        <div class="stat-box">
-                            <div class="stat-label">{{ t('detail.close') }}</div>
-                            <div class="stat-value">{{ (stockDetail.daily_data?.close != null ? stockDetail.daily_data.close.toFixed(2) : '—') }}</div>
-                        </div>
-                        <div class="stat-box">
-                            <div class="stat-label">{{ t('detail.pctChg') }}</div>
-                            <div class="stat-value" :style="{color: stockDetail.daily_data?.pct_chg >= 0 ? 'var(--color-rise)' : 'var(--color-fall)'}">
-                                {{ (stockDetail.daily_data?.pct_chg != null ? stockDetail.daily_data.pct_chg.toFixed(2) : '—') }}%
+                    <!-- v7.39 (FR-13): daily_data 整体缺失时只渲染一条空态条, 不再出现多张空卡 -->
+                    <div v-if="!hasDailyQuote" class="quote-empty" :title="quoteEmptyReason">{{ t('detail.quoteEmpty') }}</div>
+                    <template v-else>
+                        <div class="quote-block-label">{{ t('detail.quoteToday') }}</div>
+                        <div class="quote-grid">
+                            <div v-for="c in quoteTodayCards" :key="c.key" class="stat-box" :title="c.title || (c.label + ' ' + c.value)">
+                                <div class="stat-label">{{ c.label }}</div>
+                                <div class="stat-value" :class="c.tone">{{ c.value }}<span v-if="c.sub" class="stat-sub" :class="c.subTone">{{ c.sub }}</span></div>
                             </div>
                         </div>
-                        <div class="stat-box">
-                            <div class="stat-label">{{ t('detail.highLow') }}</div>
-                            <div class="text-md-semibold">
-                                <span class="color-danger">{{ stockDetail.daily_data?.high != null ? stockDetail.daily_data.high.toFixed(2) : '—' }}</span>
-                                <span class="color-tertiary-mx4">/</span>
-                                <span class="color-primary">{{ stockDetail.daily_data?.low != null ? stockDetail.daily_data.low.toFixed(2) : '—' }}</span>
+                        <template v-if="quoteRangeCards.length">
+                            <div class="quote-block-label">{{ t('detail.quoteRange') }}</div>
+                            <div class="quote-grid quote-grid-range">
+                                <div v-for="c in quoteRangeCards" :key="c.key" class="stat-box" :title="c.title">
+                                    <div class="stat-label">{{ c.label }}</div>
+                                    <div class="stat-value" :class="c.tone">{{ c.value }}</div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="stat-box">
-                            <div class="stat-label">{{ t('detail.volume') }}</div>
-                            <div class="stat-value text-md">{{ stockDetail.daily_data?.vol != null ? Math.round(stockDetail.daily_data.vol / 10000).toLocaleString() + '万' : '—' }}</div>
-                        </div>
-                        <div class="stat-box">
-                            <div class="stat-label">{{ t('detail.turnover') }}</div>
-                            <!-- 6.6 (T-6.6.44, AC-18): 无数据时只显示「—」, 不输出「--%」——
-                                 孤立的百分号让人以为数值是 0。保留 stat-box 以稳定栅格。 -->
-                            <div class="stat-value text-md">{{ stockDetail.daily_data?.turnover_rate != null ? stockDetail.daily_data.turnover_rate.toFixed(2) + '%' : '—' }}</div>
-                        </div>
-                        <!-- 6.6 (T-6.6.26, PRD FR-6.6.5): 总市值 —— 过亿按亿为单位(≤2 位小数)。
-                             tushare total_mv 单位万元, 换算集中在后端 quote-summary。 -->
-                        <div class="stat-box" v-if="stockQuoteSummary">
-                            <div class="stat-label">总市值</div>
-                            <div class="stat-value text-md">{{ stockQuoteSummary.total_mv_text }}</div>
-                        </div>
-                        <div class="stat-box">
-                            <div class="stat-label">{{ t('detail.amplitude') }}</div>
-                            <div class="stat-value text-md">{{ stockDetail.daily_data?.pre_close ? ((stockDetail.daily_data.high - stockDetail.daily_data.low) / stockDetail.daily_data.pre_close * 100).toFixed(2) + '%' : '—' }}</div>
-                        </div>
-                        <!-- 6.6 (T-6.6.27, PRD FR-6.6.5): 多周期涨跌幅（日/周/月/季/年, ≤2 位小数） -->
-                        <template v-if="stockQuoteSummary && stockQuoteSummary.changes"
-                                  v-for="p in [['day','当日'],['week','近一周'],['month','近一月'],['quarter','近一季'],['year','近一年']]"
-                                  :key="'chg-' + p[0]">
-                        <div class="stat-box" :title="p[1] + '涨跌幅 ' + (stockQuoteSummary.changes_text[p[0]] || '—')">
-                            <div class="stat-label">{{ p[1] }}</div>
-                            <div class="stat-value text-md"
-                                 :class="stockQuoteSummary.changes[p[0]] >= 0 ? 'color-rise' : 'color-fall'">
-                                {{ stockQuoteSummary.changes_text[p[0]] || '—' }}
-                            </div>
-                        </div>
                         </template>
-                        <div class="stat-box">
-                            <div class="stat-label">{{ t('detail.ma20Dev') }}</div>
-                            <div class="stat-value" :style="{fontSize:'var(--font-md)',color:(stockDetail.ma_data?.ma20 && stockDetail.daily_data?.close > stockDetail.ma_data.ma20) ? 'var(--color-rise)' : 'var(--color-fall)'}">{{ (stockDetail.ma_data?.ma20 && stockDetail.daily_data?.close) ? ((stockDetail.daily_data.close - stockDetail.ma_data.ma20) / stockDetail.ma_data.ma20 * 100).toFixed(2) + '%' : '--' }}</div>
-                        </div>
-                    </div>
+                    </template>
 
                     <!-- K线图区域 -->
                     <div class="section-title">{{ t('detail.sectionKline') }}</div>
@@ -687,8 +651,90 @@
         return '\u7b56\u7565\u6301\u4ed3 ' + n + ' \u5929';
       }
 
+      // v7.39 (FR-13): 行情卡 6+4 两行重排 — 指标合并同卡、不可用即隐藏、daily_data 缺失只留空态条
+      function _qFixed(v, digits) {
+        if (v === null || v === undefined || v === '') return '';
+        const n = Number(v);
+        return Number.isNaN(n) ? '' : n.toFixed(digits);
+      }
+      const hasDailyQuote = computed(() => {
+        const d = state.stockDetail && state.stockDetail.value;
+        return !!(d && d.daily_data);
+      });
+      const quoteEmptyReason = computed(() => {
+        const sd = state.selectedDate && state.selectedDate.value;
+        return (sd ? sd + ' · ' : '') + state.t('detail.quoteEmptyReason');
+      });
+      const quoteTodayCards = computed(() => {
+        const tt = state.t;
+        const detail = (state.stockDetail && state.stockDetail.value) || {};
+        const d = detail.daily_data || null;
+        if (!d) return [];
+        const sum = (state.stockQuoteSummary && state.stockQuoteSummary.value) || null;
+        const ma = detail.ma_data || {};
+        const cards = [];
+        const close = _qFixed(d.close, 2);
+        const pct = _qFixed(d.pct_chg, 2);
+        if (close) {
+          cards.push({
+            key: 'price', label: tt('detail.lastPrice'), value: close,
+            sub: pct ? (Number(d.pct_chg) >= 0 ? '+' : '') + pct + '%' : '',
+            subTone: pct ? (Number(d.pct_chg) >= 0 ? 'is-up' : 'is-down') : '',
+          });
+        }
+        const high = _qFixed(d.high, 2);
+        const low = _qFixed(d.low, 2);
+        if (high || low) {
+          cards.push({ key: 'highLow', label: tt('detail.highLow'), value: (high || '—') + ' / ' + (low || '—') });
+        }
+        const vol = _qFixed(d.vol, 0);
+        const amount = sum && sum.amount_yi != null ? _qFixed(sum.amount_yi, 2) : '';
+        if (vol || amount) {
+          const volText = vol ? Math.round(Number(vol) / 10000).toLocaleString() + '万' : '';
+          const amtText = amount ? amount + '亿' : '';
+          cards.push({ key: 'volAmount', label: tt('detail.volAmount'), value: [volText, amtText].filter(Boolean).join(' / ') });
+        }
+        const turn = _qFixed(d.turnover_rate, 2);
+        const amp = (d.high != null && d.low != null && d.pre_close)
+          ? _qFixed((Number(d.high) - Number(d.low)) / Number(d.pre_close) * 100, 2) : '';
+        if (turn || amp) {
+          cards.push({ key: 'turnAmp', label: tt('detail.turnoverAmp'),
+            value: (turn ? turn + '%' : '—') + ' / ' + (amp ? amp + '%' : '—') });
+        }
+        if (sum && sum.total_mv_yi != null) {
+          cards.push({ key: 'totalMv', label: tt('detail.totalMv'),
+            value: sum.total_mv_text || (_qFixed(sum.total_mv_yi, 2) + '亿') });
+        }
+        const dev = (ma.ma20 && d.close != null)
+          ? _qFixed((Number(d.close) - Number(ma.ma20)) / Number(ma.ma20) * 100, 2) : '';
+        if (dev) {
+          cards.push({ key: 'ma20', label: tt('detail.ma20Dev'),
+            value: (Number(dev) >= 0 ? '+' : '') + dev + '%',
+            sub: 'MA20 ' + _qFixed(ma.ma20, 2),
+            tone: Number(dev) >= 0 ? 'is-up' : 'is-down' });
+        }
+        return cards;
+      });
+      const quoteRangeCards = computed(() => {
+        const tt = state.t;
+        const sum = (state.stockQuoteSummary && state.stockQuoteSummary.value) || null;
+        if (!sum || !sum.changes) return [];
+        const defs = [['week', 'detail.chgWeek'], ['month', 'detail.chgMonth'],
+                      ['quarter', 'detail.chgQuarter'], ['year', 'detail.chgYear']];
+        const out = [];
+        defs.forEach(function (p) {
+          const v = sum.changes[p[0]];
+          if (v === null || v === undefined) return;
+          const text = (sum.changes_text && sum.changes_text[p[0]]) || _qFixed(v, 2) + '%';
+          out.push({ key: p[0], label: tt(p[1]), value: text,
+            tone: Number(v) >= 0 ? 'is-up' : 'is-down', title: tt(p[1]) + ' ' + text });
+        });
+        return out;
+      });
+
       return { ...state, aiStageText, levelRingColor, copyAiReport, factorLoading, factorError, factorSummary, factorGroups, factorSemClass, loadFactorPanel, factorIc, loadFactorIc, factorIcGrade,
-        perfLoading, perfError, perfForecast, perfExpress, fmtY, loadPerformance, poolInfo, loadPoolInfo, fmtHoldDays, fmtTotalDays };
+        perfLoading, perfError, perfForecast, perfExpress, fmtY, loadPerformance, poolInfo, loadPoolInfo, fmtHoldDays, fmtTotalDays,
+        hasDailyQuote, quoteEmptyReason, quoteTodayCards, quoteRangeCards };
     },
   };
 })();

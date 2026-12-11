@@ -27,6 +27,9 @@ PENDING_SPLIT = {
     # v7.29: 回测页新增多选批量/任务进度/日期自动后超限, 待拆任务 v7.29-T1
     # (按「视图/状态/取数」三段拆分: 回测取数+轮询可独立成 workspace-backtest.js)
     'frontend/js/app-logic/workspace.js': 'v7.29-T1',
+    # v7.39: FR-13 行情卡 6+4 重排（卡片计算/空态/区间合并）后 stock-detail.js 达 740 行;
+    # 待拆任务 v7.40-T1: 把行情卡计算与因子/绩效面板拆到 dialogs/stock-detail-panels.js
+    'frontend/js/components/dialogs/stock-detail.js': 'v7.40-T1',
     # v7.31: A 线计算口径修复使 backend/backtest.py(798) 与 backend/factor_ic.py(707) 超限；
     # v7.32-T1 已完成拆分并**按纪律移除条目**（反向门禁生效，两文件不得再超 700 行）：
     #   backtest.py     → backtest_metrics.py（纯指标） + backtest_loader.py（取数/区间解析）

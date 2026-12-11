@@ -23,9 +23,13 @@
       const MAX = SHARED.max;
       const TTL_MARKET = 60 * 1000;
       const TTL_RESEARCH = 600 * 1000;
+      // v7.39 (FR-7.39-09): 复盘日期摘要列表 — 后端已缓存 5 分钟, 前端同步 5 分钟
+      const TTL_SUMMARY = 300 * 1000;
 
       function cacheTtl(url) {
-        return /\/api\/(research|dwh)\//.test(String(url)) ? TTL_RESEARCH : TTL_MARKET;
+        const u = String(url);
+        if (/\/api\/shortterm\/dates\/summary/.test(u)) return TTL_SUMMARY;
+        return /\/api\/(research|dwh)\//.test(u) ? TTL_RESEARCH : TTL_MARKET;
       }
 
       function cachedGet(url, force) {

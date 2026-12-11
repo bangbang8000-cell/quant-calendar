@@ -41,7 +41,9 @@ def test_merrill_active_state_and_timeline_legend():
 def test_market_unavailable_metric_reason():
     detail = _read("js/components/dialogs/index-detail.js")
     assert "指数不适用" not in detail, "指数总市值不应再用大号「指数不适用」占位"
-    assert "indexNaText" in detail and "market-metric-na" in detail, "不可用指标应显示「—」并给原因"
+    # v7.39 (FR-13): 指数弹窗不再渲染「总市值」卡（不适用 ≠ 空值），占位工具函数一并移除
+    assert "总市值" not in detail, "指数弹窗不应再出现「总市值」卡"
+    assert "indexNaText" not in detail
     charts = _read("js/charts.js")
     assert "总市值: ' + summary.total_mv_text" not in charts, "图表 tooltip 不应原样输出「指数不适用」"
     assert "不适用" in charts, "tooltip 应过滤不可用文案"

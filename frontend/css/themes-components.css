@@ -360,7 +360,8 @@
         flex: 1;
     }
     .status-tab .count {
-        font-size: var(--qc-font-size-xs) !important;
+        font-size: var(--qc-role-caption-size) !important;
+        font-variant-numeric: tabular-nums;
         margin-left: 0 !important;
     }
     /* 输入框高度优化 */

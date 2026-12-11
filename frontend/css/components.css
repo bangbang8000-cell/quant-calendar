@@ -968,7 +968,7 @@
 .shortterm-date-skeleton { display: flex; flex-direction: column; gap: var(--qc-space-3); padding: var(--qc-space-3); }
 .shortterm-date-skeleton .skeleton-text { height: 14px; margin: 0; }
 /* v7.35 (R2 / PAG-02): KPI 一句解释 + 时间轴 */
-.qc-stat__hint { display: block; margin-top: 2px; font-size: var(--qc-font-size-xs); color: var(--text-tertiary); }
+.qc-stat__hint { display: block; margin-top: 2px; font-size: var(--qc-font-size-xs); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .time-axis {
   display: flex;
   align-items: center;

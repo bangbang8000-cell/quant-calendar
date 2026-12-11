@@ -238,6 +238,17 @@ async def get_stock_history(stock_code: str, date: Optional[str] = None):
     # 如果指定了日期，获取当日行情和评分 (V4.2: 同步数据源调用迁 to_thread)
     if date:
         daily_data = await asyncio.to_thread(stock_manager.get_daily_data, stock_code, date)
+        # v7.39 (FR-13): tushare daily 不含换手率 — 用 daily_basic 回填 (失败不阻断详情)
+        if daily_data is not None and daily_data.get('turnover_rate') in (None, ''):
+            try:
+                db = await asyncio.to_thread(data_source_manager.get_daily_basic, stock_code)
+                if db:
+                    if db.get('turnover_rate') is not None:
+                        daily_data['turnover_rate'] = db['turnover_rate']
+                    if daily_data.get('total_mv') is None and db.get('total_mv') is not None:
+                        daily_data['total_mv'] = db['total_mv']
+            except Exception as exc:  # noqa: BLE001 — 回填失败不阻断详情
+                logger.warning('turnover_rate 回填失败 %s: %s', stock_code, exc)
         ma_data = await asyncio.to_thread(stock_manager.get_ma_data, stock_code, date, 30)
         score_data = await asyncio.to_thread(stock_manager.calculate_score, daily_data, ma_data)
 

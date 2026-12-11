@@ -73,10 +73,10 @@ window.__quantModules.strategiesPage.part1 = `
                         <div class="card skeleton skeleton-card" v-for="i in 4" :key="i"></div>
                     </div>
                     <div v-else class="dashboard-grid">
-                        <qc-stat-card tone="info" icon="calendar" :value="dashboardData.stats?.total_trading_days || 0" :label="t('strategies.tradingDays')"><span class="qc-stat__hint">已覆盖的交易日数量</span></qc-stat-card>
-                        <qc-stat-card tone="success" icon="trending-up" :value="dashboardData.stats?.total_stocks_covered || 0" :label="t('strategies.coveredStocks')"><span class="qc-stat__hint">策略池累计覆盖标的</span></qc-stat-card>
-                        <qc-stat-card tone="gold" icon="target" :value="dashboardData.stats?.strategy_count || 0" :label="t('strategies.strategyCount')"><span class="qc-stat__hint">当前启用的选股策略</span></qc-stat-card>
-                        <qc-stat-card tone="warning" icon="sparkles" :value="currentPoolSize" :label="t('strategies.currentPool')"><template #meta><span v-if="poolChangeBadge" :class="poolChangeBadge.dir" class="stat-trend">{{ poolChangeBadge.text }}</span></template><span class="qc-stat__hint">今日在池标的数量</span></qc-stat-card>
+                        <qc-stat-card tone="info" icon="calendar" :value="dashboardData.stats?.total_trading_days || 0" :label="t('strategies.tradingDays')"><span class="qc-stat__hint" title="已覆盖交易日">已覆盖交易日</span></qc-stat-card>
+                        <qc-stat-card tone="success" icon="trending-up" :value="dashboardData.stats?.total_stocks_covered || 0" :label="t('strategies.coveredStocks')"><span class="qc-stat__hint" title="累计覆盖标的">累计覆盖标的</span></qc-stat-card>
+                        <qc-stat-card tone="gold" icon="target" :value="dashboardData.stats?.strategy_count || 0" :label="t('strategies.strategyCount')"><span class="qc-stat__hint" title="启用策略数">启用策略数</span></qc-stat-card>
+                        <qc-stat-card tone="warning" icon="sparkles" :value="currentPoolSize" :label="t('strategies.currentPool')"><template #meta><span v-if="poolChangeBadge" :class="poolChangeBadge.dir" class="stat-trend">{{ poolChangeBadge.text }}</span></template><span class="qc-stat__hint" title="今日在池标的">今日在池标的</span></qc-stat-card>
                     </div>
 
                     <!-- 子页: 策略总览 -->
@@ -313,6 +313,7 @@ window.__quantModules.strategiesPage.part1 = `
                             <div class="mc-band-block" v-if="mcCurrentBand.segs.length">
                                 <div class="mc-band-title">
                                     <qc-icon name="activity" :size="14" /> 本轮演进
+                                    <span v-if="mcCurrentBand.syncWarning" class="mc-sync-chip" title="时间轴当前阶段与顶部「当前周期」不一致，已按顶部阶段展示">数据未同步</span>
                                     <span class="mc-band-hint">实色=已发生 · 斜纹=预测 · 宽度∝持续时长 · 阶段首尾相接</span>
                                 </div>
                                 <!-- v7.36 (R3 / PAG-05): 时间轴图例常驻 -->
@@ -326,6 +327,7 @@ window.__quantModules.strategiesPage.part1 = `
                                     <div v-for="(g, i) in mcCurrentBand.segs" :key="i" class="mc-seg"
                                          :class="{ 'is-ghost': g.ghost, 'is-cur': g.live }" :style="mcSegStyle(g)"
                                          @click.prevent="g.stage && showTimelineStage(g.stage)" :title="mcSegTitle(g)">
+                                        <span v-if="g.ghost && g.width > 8" class="mc-seg-badge">预测</span>
                                         <span class="mc-seg-name" v-if="g.width > 9">{{ g.name }}</span>
                                         <span class="mc-seg-months" v-if="g.width > 17 && g.months">{{ fmtNum(g.months) }}月</span>
                                     </div>

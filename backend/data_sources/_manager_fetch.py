@@ -15,6 +15,8 @@ from ._constants import *  # noqa: F401,F403
 from ._mapping import *  # noqa: F401,F403
 from ._mapping import (_safe_float, _ts_code_to_akshare_index, _ts_code_to_akshare_stock,
               _ts_code_to_sina_symbol, _is_index_code, _map_akshare_columns)
+# v7.39 (FR-7.39-05): akshare 指数日线新旧接口统一封装
+from ._index_daily import fetch_index_daily
 
 logger = logging.getLogger(__name__)
 
@@ -149,11 +151,10 @@ class DataSourceFetchMixin:
 
         elif src_name == 'akshare':
             symbol = _ts_code_to_akshare_index(ts_code)
-            import akshare as ak
-            df = ak.stock_zh_index_daily(symbol=symbol)
+            # v7.39 (FR-7.39-05): 走兼容封装（新接口优先，旧接口回退，列名已归一）
+            df = fetch_index_daily(symbol)
             if df is None or len(df) == 0:
                 return None
-            df = _map_akshare_columns(df, AKSHARE_INDEX_COLUMN_MAP)
             df = df.sort_values('trade_date', ascending=False)
             row = df.iloc[0].to_dict()
             row['ts_code'] = ts_code
@@ -212,9 +213,8 @@ class DataSourceFetchMixin:
             import akshare as ak
             if is_index:
                 symbol = _ts_code_to_akshare_index(ts_code)
-                df = ak.stock_zh_index_daily(symbol=symbol)
-                df = _map_akshare_columns(df, AKSHARE_INDEX_COLUMN_MAP)
-                return df.tail(limit)
+                df = fetch_index_daily(symbol)
+                return df.tail(limit) if df is not None else None
             elif period in MINUTE_PERIODS:
                 # V5.4.0 (FR-5.4.8): akshare 分钟线 stock_zh_a_hist_min_em(period='60'/'30'/'15')
                 # V5.4.1 (R1): 中文列归一化 (时间/开盘→trade_date/open)

@@ -290,8 +290,12 @@
 .usage-card-grid + .usage-card-extra {
   margin-top: 16px;
 }
+/* v7.39 (FR-06): 页面热度卡并入网格, 半宽同规格; 单列断点自然整行 */
+.usage-card-extra { grid-column: auto; }
+.usage-rank-scroll { max-height: 220px; overflow-y: auto; }
 @media (max-width: 1024px) {
   .usage-card-grid { grid-template-columns: 1fr; }
+  .usage-card-extra { grid-column: 1 / -1; }
 }
 .w-full { width: 100%; }
 .custom-bt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--qc-space-4); margin-top: var(--qc-space-4); }
@@ -1030,6 +1034,15 @@ body.qc-split-resizing * {
    左侧 3px 阶段色条保留阶段身份 —— 亮/暗与 6 色相下都与主题协调 (原直接铺后端 Material 浅色)。 */
 .mc-seg:hover { filter: brightness(1.08); box-shadow: 0 4px 12px var(--qc-shadow-sm); z-index: 3; }
 .mc-seg.is-ghost { font-weight: var(--font-normal); }
+/* v7.39 (FR-02): 预测段视觉权重低于实色段 — 名称次级色 + 段内「预测」标识 */
+.mc-seg.is-ghost .mc-seg-name { color: var(--text-secondary); }
+.mc-seg-badge { flex: none; padding: 0 var(--qc-space-1); border-radius: var(--qc-radius-small);
+  font-size: var(--qc-font-size-xs); font-weight: var(--font-medium); line-height: 1.5;
+  background: var(--surface-card); color: var(--text-secondary); }
+/* v7.39 (FR-02): 时间轴与顶部当前阶段不一致时的提示 chip */
+.mc-sync-chip { padding: 0 var(--qc-space-2); border-radius: var(--qc-radius-full);
+  font-size: var(--qc-font-size-xs); font-weight: var(--font-medium);
+  color: var(--warning-text); background: var(--state-warning-tint); }
 .mc-seg.is-cur { box-shadow: inset 0 0 0 4px var(--color-primary); z-index: 2; }
 .mc-seg-name { overflow: hidden; text-overflow: ellipsis; }
 .mc-seg-months { opacity: 0.85; font-weight: var(--font-normal); }

@@ -343,6 +343,8 @@ def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_guest_us
     - 每行 = 一只标的, 每列 = 一个择时策略, 单元格 = 当前信号(action+仓位系数)
     - 仍是 Overlay 契约: 单元格只承载仓位系数, 不产持仓矩阵、不进日历
     - 单只标的数据失败不阻塞整表 (行内 honest error)
+    - v7.39 (FR-7.39-03): 结果按「标的+策略+参数」哈希缓存 (默认 24h, 可配; 0 关闭),
+      `force_refresh=true` 跳过缓存并回写; 响应含 cached/cached_at/ttl_hours
     """
     from timing import gates as timing_gates
     from timing.overlay import signal_to_exposure
@@ -376,6 +378,30 @@ def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_guest_us
         strategies.append({"id": sid, "name": st.name})
 
     by_code = {m["code"]: m["name"] for m in rows_meta}
+
+    # v7.39 (FR-7.39-03): 矩阵结果 TTL 缓存 — 键 = 标的集合 + 策略集合 + 参数, 全用户共享;
+    # 默认 24h 可配 (TIMING_CACHE_TTL_HOURS=0 关闭), force_refresh 跳过读缓存并回写。
+    import hashlib
+    import json as _json
+    import ttl_cache
+    from config import settings as _settings
+    force_refresh = bool(payload.get("force_refresh", False))
+    ttl_hours = max(0, int(getattr(_settings, "TIMING_CACHE_TTL_HOURS", 0) or 0))
+    cache_key = None
+    if ttl_hours > 0:
+        cache_key = "timing_matrix|" + hashlib.sha256(_json.dumps({
+            "symbols": sorted(symbols), "sids": sorted(sids),
+            "use_prev": use_prev, "params": params,
+        }, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+        if not force_refresh:
+            hit = ttl_cache.get(cache_key)
+            if hit is not None:
+                out = dict(hit)
+                out["cached"] = True
+                out["ttl_hours"] = ttl_hours
+                logger.info("[timing] 矩阵缓存命中 symbols=%d sids=%d", len(symbols), len(sids))
+                return out
+
     matrix_rows: List[Dict[str, Any]] = []
     date_ranges: List[List[str]] = []
     for sym in symbols:
@@ -460,6 +486,12 @@ def timing_matrix(payload: Dict[str, Any], user: Dict = Depends(get_non_guest_us
         "signal_dictionary": SIGNAL_DICTIONARY,  # v7.20: 矩阵文案同源下发
         "legend": matrix_legend(),  # v7.21: 图例同源, 前端不硬编码颜色/动作说明
     }
+    # v7.39 (FR-7.39-03): 缓存元信息始终存在, 前端据此显示「缓存于 X 分钟前」/「实时计算」
+    result["cached"] = False
+    result["cached_at"] = result["generated_at"]
+    result["ttl_hours"] = ttl_hours
+    if cache_key:
+        ttl_cache.put(cache_key, result, ttl_hours * 3600)
     _record("timing_matrix", ",".join(symbols[:5]) + ("..." if len(symbols) > 5 else ""),
             {"sids": sids, "use_prev_day_signal": use_prev, "from_watchlist": from_watchlist},
             all_dates, {"symbol_count": len(matrix_rows), "error_count": result["error_count"]},

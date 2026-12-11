@@ -224,18 +224,21 @@ def test_index_detail_shows_market_cap_and_periods():
     src = open(os.path.join(BASE, "frontend", "js", "components", "dialogs",
                             "index-detail.js"), encoding="utf-8").read()
     assert "indexQuoteSummary" in src, "指数详情未接入行情摘要"
-    assert "total_mv_text" in src, "指数详情未显示总市值（指数应显示「指数不适用」）"
-    for label in ("当日", "近一周", "近一月", "近一季", "近一年"):
+    # v7.39 (FR-13): 指数不适用市值, 弹窗不再渲染该卡
+    assert "total_mv_text" not in src, "指数弹窗不应再渲染总市值卡"
+    for label in ("近一周", "近一月", "近一季", "近一年"):
         assert label in src, f"指数详情缺少 {label} 涨跌幅"
+    assert "当日" not in src, "「当日」与头部涨跌幅重复, 应删除"
 
 
 def test_stock_detail_shows_market_cap_and_periods():
     src = open(os.path.join(BASE, "frontend", "js", "components", "dialogs",
                             "stock-detail.js"), encoding="utf-8").read()
     assert "stockQuoteSummary" in src, "个股详情未接入行情摘要"
-    assert "总市值" in src and "total_mv_text" in src, "个股详情未显示总市值"
-    for label in ("当日", "近一周", "近一月", "近一季", "近一年"):
-        assert label in src, f"个股详情缺少 {label} 涨跌幅"
+    # v7.39 (FR-13): 总市值走 i18n 键 + quoteTodayCards 渲染
+    assert "detail.totalMv" in src and "total_mv_text" in src, "个股详情未显示总市值"
+    for key in ("detail.chgWeek", "detail.chgMonth", "detail.chgQuarter", "detail.chgYear"):
+        assert key in src, f"个股详情缺少 {key} 涨跌幅"
 
 
 def test_kline_tooltip_includes_summary():

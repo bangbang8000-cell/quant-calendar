@@ -55,6 +55,30 @@
             grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
             gap: 12px;
         }
+        /* v7.39 (FR-13): 详情弹窗行情区 — 今日 6 张 + 区间 4 张两行固定列, 密度收紧 */
+        .quote-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: var(--qc-space-2);
+        }
+        .quote-grid.quote-grid-range { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .quote-grid .stat-label { font-size: var(--qc-role-caption-size); margin-bottom: 0; }
+        .quote-grid .stat-value { font-size: var(--qc-font-size-base); line-height: 1.15; font-variant-numeric: tabular-nums; }
+        .quote-grid .stat-sub { display: block; font-size: var(--qc-role-caption-size); font-weight: var(--font-medium); }
+        .quote-grid .is-up { color: var(--color-rise); }
+        .quote-grid .is-down { color: var(--color-fall); }
+        .quote-block-label { margin: var(--qc-space-2) 0 var(--qc-space-1); font-size: var(--qc-role-caption-size);
+            font-weight: var(--font-semibold); color: var(--text-tertiary); }
+        .quote-empty { padding: var(--qc-space-3); border: 1px dashed var(--border-light);
+            border-radius: var(--qc-radius-medium); text-align: center;
+            font-size: var(--qc-role-caption-size); color: var(--text-tertiary); }
+        @media (max-width: 720px) {
+            .quote-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .quote-grid.quote-grid-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 520px) {
+            .quote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
         .stat-box {
             padding: 12px 12px;
             border-radius: var(--qc-radius-large);
@@ -72,6 +96,8 @@
             align-items: center;
             gap: 8px;
         }
+        /* v7.39 (FR-13): 行情卡密度收紧 — 放在 .stat-box 定义之后, 保持基础规则仍是首个匹配 */
+        .quote-grid .stat-box { padding: var(--qc-space-2); }
         .hold-item {
             padding: 12px 16px;
             background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.08), color-mix(in srgb, var(--color-ai) 5%, transparent));
@@ -269,6 +295,17 @@
             margin-left: 4px;
             background: var(--bg-hover);
         }
+        /* v7.39 (FR-11): 日历状态计数与策略计数器统一规格 — 字号/字重/等宽数字/内边距/圆角/行高,
+           仅颜色不同 (新入池=上涨色、已出池=下跌色、策略计数=主色) */
+        .status-tab .count,
+        .strategy-count {
+            font-size: var(--qc-role-caption-size);
+            font-weight: var(--font-semibold);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.5;
+            padding: 0 6px;
+            border-radius: var(--qc-radius-medium);
+        }
         .status-tab.active .count {
             background: color-mix(in srgb, var(--white) 25%, transparent);
         }
@@ -313,14 +350,14 @@
             border-radius: var(--qc-radius-small);
             font-size: var(--qc-font-size-xs);
         }
-        /* 主题选择 */
+        /* 主题选择 (v7.39 FR-04: 6 档一行 + 24px 圆点, 选中用双环而非缩放) */
         .theme-list {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: var(--qc-space-3);
         }
         .theme-item {
-            padding: 8px;
+            padding: var(--qc-space-1);
             border-radius: var(--qc-radius-large);
             text-align: center;
             cursor: pointer;
@@ -328,8 +365,8 @@
             transition: all 0.2s ease-out;
         }
         .theme-item.active {
-            border-color: var(--primary-color);
-            transform: scale(1.02);
+            border-color: transparent;
+            transform: none;
         }
         .theme-current-badge {
             display: inline-block;
@@ -340,28 +377,36 @@
             color: var(--white);
             margin-top: 4px;
         }
-        /* v7.37 (R4 / R4-12): 7 个主题色块统一尺寸与选中环, 不再出现「金色大块 + 其余圆点」 */
+        /* v7.37 (R4 / R4-12): 主题色块统一尺寸与选中环
+           v7.39 (FR-04): 48px 大色块 → 24px 圆形色点, 与右上角主题切换器视觉语言一致 */
         .theme-color {
-            width: 100%;
-            height: 48px;
-            border-radius: var(--qc-radius-medium);
-            margin: 0 auto 8px auto;
+            width: 24px;
+            height: 24px;
+            border-radius: var(--qc-radius-full);
+            margin: 0 auto var(--qc-space-1) auto;
         }
         .theme-item.active .theme-color {
             box-shadow: 0 0 0 2px var(--surface-card), 0 0 0 4px var(--primary-color);
+        }
+        @media (max-width: 768px) {
+            .theme-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
 
         /* ===== 策略总览新样式 ===== */
         .dashboard-grid {
             display: grid;
-            /* v7.29.1 (全站空间治理): 内容驱动列宽 — 指标卡不再被 1fr 拉满整行 */
-            grid-template-columns: repeat(auto-fit, minmax(148px, 168px));
-            justify-content: start;
+            /* v7.39 (FR-01): 内容驱动列宽 — 去掉 168px 上限, 4 卡铺满内容区, 提示不再折行 */
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            justify-content: stretch;
             /* v7.31.4: 行内等高 —— 原来 start 会让带副行/角标的卡片比同排高出一行,
                用户实测 79px vs 104px。列宽仍由内容决定, 只把行内拉到同高。 */
             align-items: stretch;
             gap: var(--qc-card-gap);
             margin-bottom: var(--qc-section-gap);
+        }
+        /* v7.39 (FR-01): 内容区 520–800px (视口约 800–1080px) 回退 2×2, 四卡等高 */
+        @media (max-width: 1100px) {
+            .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         .dashboard-grid > .qc-stat { height: 100%; }
         .stat-card {
@@ -626,6 +671,23 @@
             font-weight: var(--font-semibold);
             color: var(--primary-text);   /* V5.31: 原 2.88:1 */
         }
+        /* v7.39 (FR-08): 执行看板字号收敛为四级 — 区块标题14/600、任务名14/500、
+           数值13/600等宽、辅助信息12/400; 仅颜色表达状态 */
+        .qc-exec-board { font-size: var(--qc-font-size-sm); }
+        .qc-exec-board .card-title { font-size: var(--qc-font-size-base); font-weight: var(--font-semibold); }
+        .qc-exec-board .strategy-name { font-size: var(--qc-font-size-base); font-weight: var(--font-medium); }
+        .qc-exec-board .strategy-count {
+            font-size: var(--qc-font-size-sm);
+            font-weight: var(--font-semibold);
+            font-variant-numeric: tabular-nums;
+        }
+        .qc-exec-board .text-xs-tertiary,
+        .qc-exec-board .text-sm-tertiary,
+        .qc-exec-board .text-xs {
+            font-size: var(--qc-font-size-xs);
+            font-weight: var(--font-normal);
+        }
+        .qc-exec-board .stat-sub { font-size: var(--qc-font-size-xs); font-weight: var(--font-normal); }
         .strategy-percent {
             color: var(--text-secondary);
             font-weight: var(--font-normal);

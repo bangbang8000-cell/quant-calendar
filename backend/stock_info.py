@@ -186,7 +186,9 @@ class StockInfoManager:
                     "ts_code": ts_code,
                     "trade_date": trade_date.replace('-', '')
                 },
-                "fields": "ts_code,trade_date,open,high,low,close,pre_close,vol,amount,change,pct_chg,turnover_rate"
+                # v7.39 (FR-13): tushare daily 接口无 turnover_rate 字段, 不再请求;
+                # 换手率由 /api/calendar/stock 用 daily_basic 回填。
+                "fields": "ts_code,trade_date,open,high,low,close,pre_close,vol,amount,change,pct_chg"
             }
 
             response = requests.post(url, json=params, timeout=10)

@@ -288,9 +288,7 @@ window.__quantModules.systemPage.part2b = `
                             </div>
                         </div>
                         </div><!-- /AI用量卡 -->
-                        </div><!-- /usage-card-grid -->
-
-                        <!-- 额外全宽卡: 页面热度 -->
+                        <!-- v7.39 (FR-06): 页面热度并入用量卡网格（半宽同规格），排行条不再横跨整行 -->
                         <div class="usage-card-extra usage-card">
                             <div class="usage-card-title"><qc-icon name="flame" :size="14" /> 页面热度<span class="usage-card-title-sub">近 {{ analyticsDays }} 天</span></div>
                             <div class="section-block-top">
@@ -303,7 +301,7 @@ window.__quantModules.systemPage.part2b = `
                                 </div>
                             </div>
                             <div class="usage-ai-panel">
-                                <div class="flex-col-gap-6" v-if="analyticsRank.length">
+                                <div class="flex-col-gap-6 usage-rank-scroll" v-if="analyticsRank.length">
                                     <div class="rank-row" v-for="(r, i) in analyticsRank.slice(0, 10)" :key="r.page">
                                         <span class="rank-no" :class="i < 3 ? 'rank-no-top' : ''">{{ i + 1 }}</span>
                                         <span class="rank-name flex-1">{{ pageHeatName(r.page) }}</span>
@@ -315,6 +313,7 @@ window.__quantModules.systemPage.part2b = `
                             </div>
                         </div>
                         </div><!-- /页面热度卡 -->
+                        </div><!-- /usage-card-grid -->
                         </template>
                     </div>
 

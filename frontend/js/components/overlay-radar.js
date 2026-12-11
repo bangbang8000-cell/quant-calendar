@@ -86,6 +86,7 @@
                 <span v-else>· 显式标的</span>
                 <span v-if="matrix.truncated"> · 已评估 {{ matrix.symbol_count }} / 请求 {{ matrix.requested_count }} 只，超出上限已截断</span>
               </span>
+              <span class="qc711-matrix-meta" v-if="matrix && matrixCacheText">{{ matrixCacheText }}</span>
             </div>
             <div class="qc711-toolbar">
               <!-- v7.33 FR-5: 雷达从"当前快照"扩到"历史效能"——后者直接调共用回测引擎 -->
@@ -93,15 +94,19 @@
                 <el-radio-button value="signal">当前信号</el-radio-button>
                 <el-radio-button value="efficacy">近12个月效能</el-radio-button>
               </el-radio-group>
-              <el-radio-group v-model="matrixSource" size="mini" @change="loadMatrix">
+              <el-radio-group v-model="matrixSource" size="mini" @change="loadMatrix(false)">
                 <el-radio-button value="watchlist">自选股</el-radio-button>
                 <el-radio-button value="calendar">日历新增</el-radio-button>
               </el-radio-group>
               <el-date-picker v-if="matrixSource === 'calendar'" v-model="calendarDate" type="date"
                               size="mini" value-format="YYYY-MM-DD" placeholder="选池日期"
-                              class="qc711-w160" @change="loadMatrix" />
-              <el-button size="mini" :loading="matrixLoading" @click="loadMatrix">
+                              class="qc711-w160" @change="loadMatrix(false)" />
+              <el-button size="mini" :loading="matrixLoading" @click="loadMatrix(false)">
                 <qc-icon name="refresh" :size="12" /> 刷新矩阵
+              </el-button>
+              <!-- v7.39 (FR-7.39-03): 跳过缓存强制重算 -->
+              <el-button size="mini" :loading="matrixLoading" @click="loadMatrix(true)" title="跳过缓存, 重新计算全部标的">
+                重算
               </el-button>
             </div>
           </div>
@@ -110,7 +115,7 @@
             池日期 = {{ calendarDate }}；信号取数 = {{ matrix && matrix.data_sources && matrix.data_sources.join('/') || '实时/模拟' }}（实时行情，非该历史日的信号）。
             <span v-if="calendarInherited">当日沿用上一交易日持仓，无新增股票。</span>
           </div>
-          <qc-state-panel v-if="matrixError" type="error" title="矩阵加载失败" :desc="matrixError" @retry="loadMatrix"></qc-state-panel>
+          <qc-state-panel v-if="matrixError" type="error" title="矩阵加载失败" :desc="matrixError" @retry="loadMatrix(false)"></qc-state-panel>
           <template v-else-if="matrix">
             <div v-if="!matrix.rows.length" class="qc711-empty timing-matrix-empty">
               <span v-if="matrixSource === 'calendar'">{{ calendarInherited ? '当日沿用上一交易日持仓，无新增股票。' : '该日期无新增股票（或非真实持仓日），请换一个交易日。' }}</span>
@@ -579,7 +584,8 @@
         return st.name + ' · ' + label + ' · ' + exp + msg;
       }
 
-      async function loadMatrix() {
+      async function loadMatrix(force) {
+        const forceRefresh = force === true;
         matrixLoading.value = true;
         matrixError.value = '';
         calendarInherited.value = false;
@@ -601,12 +607,12 @@
               matrix.value = empty;
               return;
             }
-            const m = await S_().post('/api/timing/matrix', { symbols: codes });
+            const m = await S_().post('/api/timing/matrix', { symbols: codes, force_refresh: forceRefresh });
             m.poolDate = calendarDate.value;
             matrix.value = m;
           } else {
             // 不传 symbols: 后端自动读当前用户自选股
-            const m = await S_().post('/api/timing/matrix', {});
+            const m = await S_().post('/api/timing/matrix', { force_refresh: forceRefresh });
             m.poolDate = null;
             matrix.value = m;
           }
@@ -617,6 +623,19 @@
           matrixLoading.value = false;
         }
       }
+
+      // v7.39 (FR-7.39-03): 缓存状态文案 — 命中显示「缓存于 X 分钟前」, 未命中显示「实时计算」
+      const matrixCacheText = computed(() => {
+        const m = matrix.value;
+        if (!m) return '';
+        if (!m.cached) return m.ttl_hours > 0 ? '实时计算' : '';
+        const ts = m.cached_at ? new Date(m.cached_at).getTime() : 0;
+        if (!ts || isNaN(ts)) return '缓存命中';
+        const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+        if (mins < 1) return '缓存于刚刚';
+        if (mins < 60) return '缓存于 ' + mins + ' 分钟前';
+        return '缓存于 ' + Math.round(mins / 60) + ' 小时前';
+      });
 
       onMounted(async () => {
         await loadStrategies();
@@ -631,6 +650,7 @@
         points, perf, timeline, sourceText,
         loadStrategies, runEvaluate, loadState,
         matrix, matrixLoading, matrixError, simulatedWarn, aggText, cellTitle, loadMatrix,
+        matrixCacheText,
         matrixSource, calendarDate, calendarInherited, onMatrixEmptyAction,
         renderMode, efficacy, effBySid, effLoading, effDone, effTotal,
         effCell, effTitle, effChipText, effChipTitle, fmtPP,

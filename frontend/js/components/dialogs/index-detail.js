@@ -31,13 +31,13 @@
                     </div>
                 </div>
 
-                <!-- 指数基本信息 -->
+                <!-- 指数基本信息 (v7.39 FR-13: 4 列固定栅格, 不可用卡隐藏, 去掉不适用卡) -->
                 <div class="stats-grid mt-4">
-                    <div class="stat-box">
+                    <div class="stat-box" v-if="indexDetail.close != null">
                         <div class="stat-label">最新点位</div>
                         <div class="stat-value">{{ Number(indexDetail.close).toFixed(2) }}</div>
                     </div>
-                    <div class="stat-box">
+                    <div class="stat-box" v-if="indexDetail.change != null">
                         <div class="stat-label">涨跌额</div>
                         <div class="stat-value" :style="{color: indexDetail.pct_chg >= 0 ? 'var(--color-rise)' : 'var(--color-fall)'}">
                             {{ indexDetail.change >= 0 ? '+' : '' }}{{ Number(indexDetail.change).toFixed(2) }}
@@ -53,21 +53,14 @@
                              千元→亿元须 /1e5。旧代码 /1e4 导致成交额 10 倍虚高(71,562亿 vs 真实 7,156亿)。 -->
                         <div class="stat-value">{{ indexDetail.amount == null ? '—' : (indexDetail.amount / 100000).toFixed(2) + '亿' }}</div>
                     </div>
-                    <div class="stat-box" v-if="indexQuoteSummary">
-                        <div class="stat-label">总市值</div>
-                        <!-- v7.36 (R3 / PAG-05): 不可用指标显示「—」+ 原因 -->
-                        <div class="stat-value market-metric-na" :class="{ 'is-na': indexNaText(indexQuoteSummary.total_mv_text) === '—' }"
-                             :title="indexNaReason(indexQuoteSummary.total_mv_text)">
-                            {{ indexNaText(indexQuoteSummary.total_mv_text) }}
-                        </div>
-                    </div>
                 </div>
 
-                <!-- 6.6 (T-6.6.27, PRD FR-6.6.5): 多周期涨跌幅（日/周/月/季/年, ≤2 位小数）。
-                     用户需求: 「当日（周 月 季 年）涨跌幅度，鼠标悬浮后信息也要展示」。 -->
+                <!-- 6.6 (T-6.6.27, PRD FR-6.6.5): 多周期涨跌幅（周/月/季/年, ≤2 位小数）。
+                     v7.39 (FR-13): 删除与头部涨跌幅重复的日涨跌卡; 不可用项直接隐藏。 -->
                 <div class="stats-grid mt-4" v-if="indexQuoteSummary && indexQuoteSummary.changes">
-                    <div class="stat-box" v-for="p in [['day','当日'],['week','近一周'],['month','近一月'],['quarter','近一季'],['year','近一年']]"
-                         :key="p[0]" :title="p[1] + '涨跌幅 ' + (indexQuoteSummary.changes_text[p[0]] || '—')">
+                    <div class="stat-box" v-for="p in [['week','近一周'],['month','近一月'],['quarter','近一季'],['year','近一年']]"
+                         :key="p[0]" v-show="indexQuoteSummary.changes[p[0]] != null"
+                         :title="p[1] + '涨跌幅 ' + (indexQuoteSummary.changes_text[p[0]] || '—')">
                         <div class="stat-label">{{ p[1] }}</div>
                         <div class="stat-value"
                              :class="indexQuoteSummary.changes[p[0]] >= 0 ? 'color-rise' : 'color-fall'">
@@ -128,15 +121,8 @@
     setup() {
       const state = inject('qcState');
       if (!state) return {};
-      // v7.36 (R3 / PAG-05): 指数无总市值概念 → 显示「—」+ 原因, 不再使用大号占位文案
-      function indexNaText(v) {
-        if (!v || String(v).indexOf('不适用') >= 0) return '—';
-        return v;
-      }
-      function indexNaReason(v) {
-        return (!v || String(v).indexOf('不适用') >= 0) ? '指数无总市值概念' : '';
-      }
-      return { ...state, indexNaText, indexNaReason };
+      // v7.39 (FR-13): 指数弹窗不再渲染市值卡, 原占位工具函数一并移除
+      return { ...state };
     },
   };
 })();

@@ -156,9 +156,20 @@ async def get_dates_summary(limit: int = 15,
 
     每行复用 _cached_bundle (TTL 缓存) 提取 赚钱效应均值 / 情绪读数 / 涨停家数;
     单日异常降级为 None, 不拖垮整体。
+
+    v7.39 (FR-7.39-09): 列表级缓存 5 分钟（键含限值与最新日期），
+    抓取/生成复盘后主动失效；响应新增 cached 标识。
     """
+    import ttl_cache
+
     dates = (store.list_dates() or [])[:max(1, min(limit, 60))]
+    cache_key = 'dates_summary|%d|%s' % (limit, dates[0] if dates else '')
+    hit = ttl_cache.get(cache_key)
+    if hit is not None:
+        return {'success': True, 'dates': hit, 'cached': True}
+
     out = []
+    degraded = False
     for d in dates:
         try:
             bundle = _cached_bundle(d)
@@ -173,10 +184,13 @@ async def get_dates_summary(limit: int = 15,
                 'zt_count': len(zt),
             })
         except Exception as ex:  # noqa: BLE001 — 单日异常降级
+            degraded = True
             logger.warning('dates/summary %s 摘要失败: %s', d, ex)
             out.append({'date': d, 'money_effect': None, 'emotion_score': None,
                         'emotion_rising': None, 'zt_count': None})
-    return {'success': True, 'dates': out}
+    if not degraded:
+        ttl_cache.put(cache_key, out, 300)
+    return {'success': True, 'dates': out, 'cached': False}
 
 
 @router.post("/capture")
@@ -195,6 +209,9 @@ async def capture(date: str = None, user: dict = Depends(get_current_active_user
             results[pool_type] = len(out['rows'])
         else:
             results[pool_type] = None
+    # v7.39 (FR-7.39-09): 新抓取可能改变涨停家数/最新日期 → 失效列表缓存
+    import ttl_cache
+    ttl_cache.invalidate('dates_summary')
     return {'success': True, 'date': d, 'captured': results}
 
 
@@ -454,6 +471,9 @@ async def run_review(date: str = None, user: dict = Depends(get_current_active_u
     verdict = synthesizer.judge_review(reports, invoke)
     result = {'date': d, 'reports': reports, **verdict}
     store.save_pool(d, 'review', [result])
+    # v7.39 (FR-7.39-09): 新复盘可能改变日期列表的可用性 → 失效列表缓存
+    import ttl_cache
+    ttl_cache.invalidate('dates_summary')
     return {'success': True, 'date': d, **verdict, 'reports': reports}
 
 

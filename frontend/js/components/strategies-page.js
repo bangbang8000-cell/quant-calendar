@@ -439,9 +439,10 @@
           const nm = s.name || getTimelineStageName(s.stage);
           if (isCur && avg > 0) {
             const elapsed = avg * prog / 100;
-            if (elapsed > 0.5) parts.push({ stage: s.stage, name: nm, months: elapsed, live: true, start: s.start });
+            if (elapsed > 0.5) parts.push({ stage: s.stage, name: nm, months: elapsed, live: true, cur: true, start: s.start });
             const remain = avg - elapsed;
-            if (remain > 0.5) parts.push({ stage: s.stage, name: '剩余(预测)', months: remain, ghost: true, start: s.start });
+            // v7.39 (FR-02): 段内「预测」标识由模板 badge 表达, 名称不再重复后缀
+            if (remain > 0.5) parts.push({ stage: s.stage, name: '剩余', months: remain, ghost: true, cur: true, start: s.start });
           } else {
             let months = Number(s.duration_months) || 0;
             if (!months && t0 != null) {
@@ -453,7 +454,7 @@
           }
           if (isCur && withNext && avg > 0) {
             const np = state.merrillData && state.merrillData.value && state.merrillData.value.next_stage_prediction;
-            if (np) parts.push({ stage: np.next_stage, name: (np.next_stage_name || '下一阶段') + ' (预测)',
+            if (np) parts.push({ stage: np.next_stage, name: np.next_stage_name || '下一阶段',
                                  months: avg, ghost: true, prob: np.transition_probability });
           }
         });
@@ -466,7 +467,7 @@
           if (!p.ghost) doneMonths += p.months;
           acc += p.months;
           const seg = { stage: p.stage, name: p.name, months: Math.round(p.months), ghost: !!p.ghost, live: !!p.live,
-                        prob: p.prob, left: leftM / total * 100, width: Math.max(2, p.months / total * 100) };
+                        cur: !!p.cur, prob: p.prob, left: leftM / total * 100, width: Math.max(2, p.months / total * 100) };
           // 时间信息统一为"年-月": 源数据里 end 与 duration_months 口径不一致,
           // 故只展示 真实起始月 + 时长(与带宽一致), 不展示推算区间。
           const ss = _mcYm(p.start), ee = _mcYm(p.end);
@@ -486,11 +487,29 @@
       }
       const mcCurrentBand = Vue.computed(function () {
         const cycles = (state.merrillTimeline && state.merrillTimeline.value && state.merrillTimeline.value.cycles) || [];
-        if (!cycles.length) return { segs: [], axisStart: '', axisEnd: '', nowPct: null };
+        if (!cycles.length) return { segs: [], axisStart: '', axisEnd: '', nowPct: null, syncWarning: false };
         let cur = null;
         for (let i = cycles.length - 1; i >= 0; i--) { if (_mcIsCurrentCycle(cycles[i])) { cur = cycles[i]; break; } }
         if (!cur) cur = cycles[cycles.length - 1];
-        return _mcBand(cur.stages, true);
+        const band = _mcBand(cur.stages, true);
+        // v7.39 (FR-02): live 段必须与顶部「当前周期」同源 — 以 merrillData.stage 为准;
+        // 时间轴当前阶段与之不一致时给出「数据未同步」提示, 不把历史阶段当成当前。
+        const md = (state.merrillData && state.merrillData.value) || {};
+        const liveStage = md.stage || '';
+        const tlStage = (function () {
+          const list = (cur.stages || []).filter(function (s) { return s.is_current; });
+          return list.length ? list[list.length - 1].stage : '';
+        })();
+        const syncWarning = !!(liveStage && (!tlStage || liveStage !== tlStage));
+        if (liveStage) {
+          band.segs.forEach(function (g) {
+            if (!g.cur) return;
+            g.stage = liveStage;
+            if (!g.ghost) g.name = md.stage_cn || md.name || g.name;
+          });
+        }
+        band.syncWarning = syncWarning;
+        return band;
       });
       // V4.0.5-A: 轮次年份范围 (首阶段 start → 末阶段 end 取年)
       // V6.11: 仍被 mcHistoryBands 使用 (历史周期行左侧「轮次 + 年份」标签), 不属于死代码。
@@ -581,20 +600,22 @@
       function mcSegStyle(g) {
         const c = getTimelineStageColor(g.stage) || 'var(--color-primary)';
         if (g.ghost) {
-          // 预测段: 低透明度斜纹 + 正文色文字
-          return { left: g.left + '%', width: g.width + '%', color: 'var(--text-primary)',
-                   borderLeft: '3px solid ' + c,
+          // v7.39 (FR-02): 预测段权重低于实色段 — 斜纹加宽 6px、虚线阶段色条、次级文字色
+          return { left: g.left + '%', width: g.width + '%', color: 'var(--text-secondary)',
+                   borderLeft: '3px dashed ' + c,
                    background: 'repeating-linear-gradient(45deg, ' + _segFill(c) + ' 0, '
-                     + _segFill(c) + ' 5px, var(--surface-card) 5px, var(--surface-card) 10px)' };
+                     + _segFill(c) + ' 6px, var(--surface-card) 6px, var(--surface-card) 12px)' };
         }
         return { left: g.left + '%', width: g.width + '%', background: _segFill(c), color: 'var(--text-primary)',
                  borderLeft: '3px solid ' + c };
       }
       function mcSegTitle(g) {
-        const parts = [g.name];
+        const parts = [];
+        // v7.39 (FR-02): ghost 段前缀「预测」, 与图例/badge 措辞统一
+        if (g.ghost) parts.push('预测');
+        parts.push(g.name);
         if (g.start) parts.push((g.predicted ? '预计起始 ' : '起始 ') + g.start + (g.end ? ' → ' + g.end : ''));
         if (g.months) parts.push('约 ' + g.months + ' 个月');
-        if (g.ghost) parts.push('预测(尚未发生)');
         if (g.prob != null) parts.push('转移概率 ' + (g.prob * 100).toFixed(0) + '%');
         return parts.join(' · ');
       }

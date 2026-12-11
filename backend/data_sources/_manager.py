@@ -352,11 +352,15 @@ class DataSourceManager(DataSourceFetchMixin):
                 return {"success": True, "message": f"✅ 连接成功，返回 {len(df)} 条数据"}
 
             elif source_name == 'akshare':
-                import akshare as ak
-                df = ak.stock_zh_index_daily(symbol="sh000001")
+                # v7.39 (FR-7.39-05): 新旧接口兼容封装；旧版本给出升级提示但不判失败
+                from ._index_daily import fetch_index_daily, akshare_version, is_legacy_akshare
+                df = fetch_index_daily("sh000001")
                 if df is not None and len(df) > 0:
                     record_call(source_name, True, (time.monotonic() - _t0) * 1000)
-                    return {"success": True, "message": "✅ 连接成功"}
+                    hint = ''
+                    if is_legacy_akshare():
+                        hint = f"（akshare {akshare_version()}，建议升级至 1.20.44+）"
+                    return {"success": True, "message": f"✅ 连接成功{hint}"}
                 record_call(source_name, False, (time.monotonic() - _t0) * 1000)
                 return {"success": False, "message": "❌ 返回数据为空"}
 

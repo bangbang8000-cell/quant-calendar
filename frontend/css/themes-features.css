@@ -424,7 +424,8 @@
     .sector-item:last-child { border-bottom: none; }
     
     /* 统计网格 */
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 220px)); justify-content: start; align-items: start; gap: 16px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; align-items: stretch; gap: var(--qc-space-3); }
+    @media (max-width: 720px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .stat-item { text-align: left; padding: var(--qc-space-3) var(--qc-space-4); background: var(--surface-sunken); border-radius: var(--qc-radius-lg); border: 1px solid var(--border-light); }
     .stat-value { font-size: var(--qc-role-metric-size); font-weight: var(--qc-role-metric-weight); color: var(--text-primary); margin-bottom: var(--qc-space-1); font-variant-numeric: tabular-nums; }
     .stat-label { font-size: var(--qc-role-caption-size); color: var(--text-secondary); font-weight: var(--qc-font-weight-medium); }

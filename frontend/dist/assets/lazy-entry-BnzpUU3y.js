@@ -375,8 +375,18 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                                     <span class="sys-health-meta">{{ factCheck.failures.length }} 条 · 以下数值未在数据卡中找到</span>
                                 </div>
                                 <!-- v7.37 (R4 / R4-03): 明细必须可见 — 原实现只显示条数, 卡内无表格 -->
+                                <!-- v7.39 (FR-7.39-07): 增加股票/日期两列, 便于定位是哪只票哪一天的数字 -->
                                 <el-table v-if="factCheck.failures && factCheck.failures.length" :data="factCheck.failures" size="small" max-height="360">
-                                    <el-table-column type="index" label="#" width="60" />
+                                    <el-table-column type="index" label="#" width="56" />
+                                    <el-table-column label="股票" min-width="150" show-overflow-tooltip>
+                                        <template #default="{ row }">
+                                            <span>{{ row.stock_name || '—' }}</span>
+                                            <span v-if="row.stock_code" class="text-xs-tertiary"> {{ row.stock_code }}</span>
+                                        </template>
+                                    </el-table-column>
+                                    <el-table-column label="日期" width="110">
+                                        <template #default="{ row }">{{ row.date || '—' }}</template>
+                                    </el-table-column>
                                     <el-table-column prop="number" label="未匹配数值" />
                                 </el-table>
                                 <div v-else class="text-sm-tertiary">本次抽查无失败明细：抽取到的数值均能在数据卡中匹配。</div>
@@ -388,7 +398,7 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                             <ul class="qc-page-note-list">
                                 <li>抽查会从 AI 评估结果中抽取数值，与当日数据卡逐项比对；未匹配的数值列入「失败明细」。</li>
                                 <li>通过率 = 已验证数值 / 检查数值；未验证表示数据卡未提供可比对字段，不计入通过率。</li>
-                                <li>失败明细只展示抽取到的原始数值，便于回溯 AI 输出与数据源是否一致。</li>
+                                <li>失败明细展示股票、评估日期与抽取到的原始数值，便于回溯 AI 输出与数据源是否一致。</li>
                             </ul>
                         </div>
                         </template>
@@ -1392,9 +1402,7 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                             </div>
                         </div>
                         </div><!-- /AI用量卡 -->
-                        </div><!-- /usage-card-grid -->
-
-                        <!-- 额外全宽卡: 页面热度 -->
+                        <!-- v7.39 (FR-06): 页面热度并入用量卡网格（半宽同规格），排行条不再横跨整行 -->
                         <div class="usage-card-extra usage-card">
                             <div class="usage-card-title"><qc-icon name="flame" :size="14" /> 页面热度<span class="usage-card-title-sub">近 {{ analyticsDays }} 天</span></div>
                             <div class="section-block-top">
@@ -1407,7 +1415,7 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                                 </div>
                             </div>
                             <div class="usage-ai-panel">
-                                <div class="flex-col-gap-6" v-if="analyticsRank.length">
+                                <div class="flex-col-gap-6 usage-rank-scroll" v-if="analyticsRank.length">
                                     <div class="rank-row" v-for="(r, i) in analyticsRank.slice(0, 10)" :key="r.page">
                                         <span class="rank-no" :class="i < 3 ? 'rank-no-top' : ''">{{ i + 1 }}</span>
                                         <span class="rank-name flex-1">{{ pageHeatName(r.page) }}</span>
@@ -1419,6 +1427,7 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.systemPage
                             </div>
                         </div>
                         </div><!-- /页面热度卡 -->
+                        </div><!-- /usage-card-grid -->
                         </template>
                     </div>
 

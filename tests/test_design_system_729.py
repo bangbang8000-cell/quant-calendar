@@ -128,7 +128,9 @@ def test_unified_space_rules():
     market = _read(os.path.join(BASE, "frontend", "css", "themes-market.css"))
     # 指标卡内容驱动上限 168px
     assert "minmax(132px, 168px)" in css, "qc-stat-row 未收敛到 168px"
-    assert "minmax(148px, 168px)" in market, "dashboard-grid 未收敛到 168px"
+    # v7.39 (FR-01): 概览四卡改内容驱动（去掉 168px 上限），窄容器回退 2×2
+    assert "minmax(190px, 1fr)" in market, "dashboard-grid 未改为内容驱动列宽"
+    assert "repeat(2, minmax(0, 1fr))" in market, "dashboard-grid 缺少窄容器 2×2 回退"
     # 栅格等高拉伸关闭
     assert ".qc-stat-row" in css and "align-items: start" in css
     # 空/载态收敛

@@ -55,10 +55,10 @@
       // V5.15 (F7): 复盘日期列表 (近 N 日核心指标摘要)
       const dateList = ref([]);
       const dateListLoading = ref(false);
-      async function loadDateList() {
+      async function loadDateList(force) {
         dateListLoading.value = true;
         try {
-          const res = await cachedGet('/api/shortterm/dates/summary', false);
+          const res = await cachedGet('/api/shortterm/dates/summary', !!force);
           if (res && res.success) dateList.value = res.dates || [];
         } catch (e) {
           dateList.value = [];
@@ -429,6 +429,18 @@
       const intradayMsgType = ref('info');
 
       // V5.2.0 (FR-5.2.0.7): 连板梯队条形图(复用 charts.js 通用简单图模式, 主题切换重绘)
+      // v7.39 (FR-10): 按连板高度取语义色阶, 灰色只表示无数据, 不再用于「未选中」
+      const LADDER_TONES = {
+        1: 'var(--state-info-solid)',
+        2: 'var(--state-success-solid)',
+        3: 'var(--state-warning-solid)',
+        high: 'var(--state-danger-solid)',
+      };
+      function ladderTone(board) {
+        const n = Number(board);
+        if (n >= 4) return LADDER_TONES.high;
+        return LADDER_TONES[n] || 'var(--border-light)';
+      }
       function renderLadderChart() {
         const tiers = pools.value && pools.value.ladder && pools.value.ladder.tiers;
         if (!tiers || !Object.keys(tiers).length) return;
@@ -443,14 +455,16 @@
             tooltip: { trigger: 'axis' },
             xAxis: { type: 'category', data: boards.map(function (b) { return b + '板'; }) },
             yAxis: { type: 'value', minInterval: 1 },
-            // V5.2.4 (T-5.2.45): 选中档高亮
             series: [{ type: 'bar', barWidth: '45%',
                        label: { show: true, position: 'top' },
-                       itemStyle: { color: function (p) {
-                           return sel && Number(boards[p.dataIndex]) === sel
-                             ? 'var(--color-accent)' : 'var(--chart-split)';
-                       } },
-                       data: boards.map(function (b) { return tiers[b]; }) }],
+                       // 选中档满色、未选中同色相降透明度; 无数据才用灰色
+                       data: boards.map(function (b) {
+                           const value = tiers[b];
+                           const on = sel && Number(b) === sel;
+                           return { value: value,
+                                    itemStyle: { color: value ? ladderTone(b) : 'var(--border-light)',
+                                                 opacity: on ? 1 : 0.55 } };
+                       }) }],
           };
         }, { key: 'shortterm-ladder' });
         // 点击梯队档 → 三池表格过滤(再点取消)
@@ -607,6 +621,8 @@
             review.value = res;
             // v7.3.2: 缓存已下沉到 logic-cache.js，这里通过域对象回填（生成后刷新缓存）
             _cacheDomain.put(url, res);
+            // v7.39 (FR-7.39-09): 新复盘可能改变日期列表 → 强制刷新左栏
+            loadDateList(true);
           }
         } catch (e) { /* 失败保持原态 */ } finally {
           reviewRunning.value = false;

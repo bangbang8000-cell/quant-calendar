@@ -25,7 +25,6 @@
       "_load_usage",
       "_match_catalog",
       "_migrate_v1_to_v2",
-      "_models_file",
       "_normalize_name",
       "_purge_r1",
       "_record_usage",

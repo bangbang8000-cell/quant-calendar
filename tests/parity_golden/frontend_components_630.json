@@ -1156,9 +1156,7 @@
       "!==",
       "'color-fall'",
       "'color-rise'",
-      "'is-na':",
       "'qc-embedded-dialog':",
-      "'—'",
       "0",
       ":",
       "===",
@@ -1175,7 +1173,6 @@
       "detail-subtitle",
       "embedded",
       "false",
-      "indexNaText(indexQuoteSummary.total_mv_text)",
       "indexQuoteSummary.changes[p[0]]",
       "kline-chart",
       "kline-container",
@@ -1186,7 +1183,6 @@
       "ma-toggle-hint",
       "ma-toggle-label",
       "ma-toggle-row",
-      "market-metric-na",
       "ml-12-base-secondary",
       "mt-20",
       "mt-20-center",
@@ -1205,7 +1201,8 @@
       "v-for",
       "v-html",
       "v-if",
-      "v-model"
+      "v-model",
+      "v-show"
     ],
     "i18n_keys": [],
     "icons": [
@@ -1217,12 +1214,10 @@
     ],
     "name": "qc-index-detail-dialog",
     "setup_keys": [
-      "...state",
-      "indexNaReason",
-      "indexNaText"
+      "...state"
     ],
-    "template_len": 6769,
-    "template_sha": "52ef463de5272dd1"
+    "template_len": 6381,
+    "template_sha": "c5679da6f532e0f7"
   },
   "LazyFallback": {
     "classes": [],
@@ -2550,17 +2545,11 @@
       "!==",
       "'analyzing'",
       "'calculating'",
-      "'color-fall'",
-      "'color-rise'",
       "'done'",
       "'done',",
       "'fetching'",
       "'qc-embedded-dialog':",
-      "0",
-      ":",
       "===",
-      ">=",
-      "?",
       "['kline-tab',",
       "['ma-toggle-btn',",
       "active:",
@@ -2581,16 +2570,15 @@
       "ai-stage-line",
       "ai-stage-text",
       "aiEvalStage",
+      "c.subTone",
+      "c.tone",
       "card",
       "card-title",
       "chat-bubble-user",
       "chat-scroll",
       "chip-info",
       "chip-success",
-      "color-danger",
-      "color-primary",
       "color-success",
-      "color-tertiary-mx4",
       "currentKlinePeriod",
       "detail-content",
       "detail-header",
@@ -2653,7 +2641,6 @@
       "grid-2col-gap10-mt12",
       "grid-3col-gap10-mt12",
       "grid-3col-gap12",
-      "grid-auto",
       "hold-days",
       "hold-item",
       "hold-name",
@@ -2696,6 +2683,10 @@
       "qc-disclaimer",
       "qc-stale-note",
       "qc711-note",
+      "quote-block-label",
+      "quote-empty",
+      "quote-grid",
+      "quote-grid-range",
       "ring-box",
       "ring-center-text",
       "ring-value",
@@ -2704,17 +2695,15 @@
       "section-title",
       "stat-box",
       "stat-label",
+      "stat-sub",
       "stat-value",
-      "stockQuoteSummary.changes[p[0]]",
       "text-3xl-mb12",
       "text-base-tertiary",
       "text-center-tertiary-pad12",
       "text-center-tertiary-pad40",
-      "text-md",
       "text-md-medium-primary",
       "text-md-muted",
       "text-md-secondary-lh",
-      "text-md-semibold",
       "text-right",
       "text-sm",
       "text-sm-primary",
@@ -2740,10 +2729,8 @@
     "i18n_keys": [
       "common.disclaimer",
       "detail.addWatch",
-      "detail.amplitude",
       "detail.cachedResult",
       "detail.clickToLoadKline",
-      "detail.close",
       "detail.copyReport",
       "detail.crosshairHint",
       "detail.evalTitle",
@@ -2752,16 +2739,13 @@
       "detail.factorEmpty",
       "detail.factorNoData",
       "detail.factorPercentile",
-      "detail.highLow",
       "detail.inWatch",
       "detail.loadKline",
       "detail.loading",
       "detail.loadingHint",
       "detail.loadingKline",
-      "detail.ma20Dev",
       "detail.maLabel",
       "detail.noEvalYet",
-      "detail.pctChg",
       "detail.perfAnnDate",
       "detail.perfChange",
       "detail.perfEmpty",
@@ -2772,6 +2756,9 @@
       "detail.perfNetProfit",
       "detail.perfRevenue",
       "detail.perfType",
+      "detail.quoteEmpty",
+      "detail.quoteRange",
+      "detail.quoteToday",
       "detail.range1M",
       "detail.range3M",
       "detail.range6M",
@@ -2786,9 +2773,7 @@
       "detail.tabEval",
       "detail.tabFactor",
       "detail.tabKline",
-      "detail.tabPerformance",
-      "detail.turnover",
-      "detail.volume"
+      "detail.tabPerformance"
     ],
     "icons": [
       "alert-triangle",
@@ -2831,6 +2816,7 @@
       "fmtHoldDays",
       "fmtTotalDays",
       "fmtY",
+      "hasDailyQuote",
       "levelRingColor",
       "loadFactorIc",
       "loadFactorPanel",
@@ -2840,10 +2826,13 @@
       "perfExpress",
       "perfForecast",
       "perfLoading",
-      "poolInfo"
+      "poolInfo",
+      "quoteEmptyReason",
+      "quoteRangeCards",
+      "quoteTodayCards"
     ],
-    "template_len": 40987,
-    "template_sha": "8289bc0048142e91"
+    "template_len": 37825,
+    "template_sha": "58705a6b3fb65181"
   },
   "StockReportPanel": {
     "classes": [
@@ -3066,8 +3055,10 @@
       "mc-prog-meta",
       "mc-prog-track",
       "mc-seg",
+      "mc-seg-badge",
       "mc-seg-months",
       "mc-seg-name",
+      "mc-sync-chip",
       "mc-trail",
       "mc-trail-dot",
       "mc-trail-lab",
@@ -3111,6 +3102,7 @@
       "poolChangeBadge.dir",
       "progress-bar",
       "qc-bt-quick",
+      "qc-exec-board",
       "qc-page-tools",
       "qc-pager",
       "qc-stat__hint",
@@ -3327,8 +3319,8 @@
       "todayText",
       "tradingStatus"
     ],
-    "template_len": 65360,
-    "template_sha": "f83c33542b1cea85"
+    "template_len": 65674,
+    "template_sha": "df82fa0643181ce2"
   },
   "StrategyBoard": {
     "classes": [
@@ -3682,6 +3674,7 @@
       "usage-card-grid",
       "usage-card-title",
       "usage-card-title-sub",
+      "usage-rank-scroll",
       "usage-src-card",
       "usage-src-grid",
       "usage-src-head",
@@ -3927,8 +3920,8 @@
       "toggleAlertRule",
       "viewIcon"
     ],
-    "template_len": 124696,
-    "template_sha": "d3f1e0814703056f"
+    "template_len": 125564,
+    "template_sha": "941f85819c94014e"
   },
   "TimingRadar": {
     "classes": [
@@ -4038,6 +4031,7 @@
       "loadState",
       "loadStrategies",
       "matrix",
+      "matrixCacheText",
       "matrixError",
       "matrixLoading",
       "matrixOnlySignaled",
@@ -4063,8 +4057,8 @@
       "symbol",
       "timeline"
     ],
-    "template_len": 18406,
-    "template_sha": "a9a0d766a1298265"
+    "template_len": 18752,
+    "template_sha": "4c534b337bd3df32"
   },
   "TourDialog": {
     "classes": [

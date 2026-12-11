@@ -267,7 +267,7 @@ window.__quantModules.strategiesPage.part2 = `                                <s
                     </div>
                     <!-- v3.17.4 (FR-3.17.4): 回测工作台 代码终点 -->
                     <!-- V4.9 (P1): 执行看板子页 -->
-                    <div v-else-if="currentSubPage === 'execution'" class="card">
+                    <div v-else-if="currentSubPage === 'execution'" class="card qc-exec-board">
                         <div class="card-title flex-between">
                             <span><qc-icon name="zap" :size="14" /> 策略执行看板</span>
                             <div class="flex-c-gap-8">

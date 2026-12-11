@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     SXSC_TUSHARE_ENABLED: bool = True
     AKSHARE_ENABLED: bool = True
 
+    # v7.39 (FR-7.39-03): 择时矩阵缓存 TTL（小时，全用户共享）；0 = 关闭缓存
+    TIMING_CACHE_TTL_HOURS: int = 24
+
     # 同花顺 Fuyao 数据源（v6.7.0 / B1.2；D25：兼容官方名）
     # 注意：pydantic-settings 默认 extra=forbid，.env 里出现未声明变量会直接启动失败，
     # 故此处显式声明；解析顺序见 data_sources/_fuyao.py::resolve_api_key
