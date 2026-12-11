@@ -96,7 +96,9 @@ def test_resume_pending_then_runs(jobs):
     assert jobs.pause_task(jid) is True
     assert jobs.resume_task(jid) is True
     j = jobs.get_task(jid)
-    assert j["status"] == "pending"
+    # v7.39: worker 每 POLL_INTERVAL 轮询, 恢复后可能在断言前就被拾取甚至完成,
+    # 「pending」是瞬时态; 这里校验已脱离 paused 且最终成功, 避免 CI 时序偶发红。
+    assert j["status"] != "paused"
     assert jobs.is_paused(jid) is False
     done = _wait(jobs, jid)
     assert done["status"] == "success"
