@@ -9,7 +9,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
     <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="python">
     <img src="https://img.shields.io/badge/vue-3.x-42b883" alt="vue">
-    <img src="https://img.shields.io/badge/tests-5318%20passed-success" alt="tests">
+    <img src="https://img.shields.io/badge/tests-5337%20passed-success" alt="tests">
     <a href="https://github.com/bangbang8000-cell/quant-calendar/stargazers"><img src="https://img.shields.io/github/stars/bangbang8000-cell/quant-calendar?style=social" alt="stars"></a>
   </p>
 </p>
@@ -37,7 +37,7 @@
 
 把「今天该看什么」做成一个日历：**宏观周期 → 策略选股 → AI 评估 → 短线复盘 → 研究验证**，全部本地跑、数据可追溯、口径写在页面上。
 
-自 v6.7 起接入同花顺（Fuyao）数据平台，形成一条完整的数据产品线（v6.7 → v7.3），当前开发版本 **v7.33.1**（UI 迭代 v7.38 / R7）。
+自 v6.7 起接入同花顺（Fuyao）数据平台，形成一条完整的数据产品线（v6.7 → v7.39），当前版本 **v7.39.0**（界面与功能 13 项，含容器镜像）。
 
 | 维度 | 现状 |
 |---|---|
@@ -126,13 +126,17 @@
 ### Docker（推荐）
 
 ```bash
-docker pull ghcr.io/bangbang8000-cell/quant-calendar:6.6.0
+# 固定版本（推荐，便于回滚）
+docker pull ghcr.io/bangbang8000-cell/quant-calendar:7.39.0
 docker run -d --name quant-calendar -p 8000:8000 \
   -v "$PWD/data:/app/data" -v "$PWD/.env:/app/.env:ro" \
-  ghcr.io/bangbang8000-cell/quant-calendar:6.6.0
+  ghcr.io/bangbang8000-cell/quant-calendar:7.39.0
+
+# 跟随最新发行版
+docker pull ghcr.io/bangbang8000-cell/quant-calendar:latest
 ```
 
-> 镜像只对**关键版本**（`x.y.0`）构建，最近可用标签为 `6.6.0`；7.x 目前以源码方式部署。
+> 镜像只对**关键版本**（`x.y.0`）在推送 tag 时自动构建，多架构推送至 GHCR；当前可用 `7.39.0`、`7.39`、`v7.39.0`、`latest`。小版本（如 `7.39.1`）仅打 tag，需要镜像时可在 Actions 手动触发 `Docker Build & Publish`（mode=build）。
 
 ### 源码安装
 
@@ -299,8 +303,8 @@ quant-calendar/
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| **v7.39.0** | 2026-12 | **当前版本** — 界面与功能 13 项：akshare 1.20.44 指数接口更名兼容（新接口优先/旧接口回退）、AI 校验失败明细增股票与日期列、美林「本轮演进」预测段可辨识且 live 段与顶部同源、择时矩阵 24h TTL 缓存（可配置关闭+强制重算）、短线复盘日期列表 5 分钟缓存、概览四卡不折行、详情弹窗行情卡 6+4 重排与空值隐藏（换手率由 daily_basic 回填、指数弹窗去掉市值卡）、执行看板字号四级、主题色 6 档圆点一行、页面热度卡半宽、连板梯队语义色、日历计数 chip 与策略计数器同规格。全量 5337 用例通过；容器镜像 `ghcr.io/bangbang8000-cell/quant-calendar:7.39.0`。详见 [验收记录](docs/ACCEPTANCE-v7.39.md) |
 | **v7.38 (UI-R7)** | 2026-12 | 全站留白与间距规范化（APP_VERSION 维持 7.33.0）：small 表格 cell 8→12px、首列 20–21→29–30px 且 14 页无横向滚动；短线/市场复盘卡片 12→16px；左栏日期列表 16px（修复选中态左跳）；评估历史 87→69px；`focus-row` 行距 4→8px；择时矩阵 chips 行距 4→8px、chip 4/12px、图例与契约分行，卡片 314→344px。另含 R6 美林时钟四卡与详情弹框重排。测试 25/25 通过，详见 [测试报告](docs/TEST-REPORT-v7.38-UI-R7.md) |
-| **v7.39.0** | 2026-12 | **当前开发版本** — 7.39.X 迭代（见 docs/PRD-7.39.X.md） |
 | **v7.33.1** | 2026-12 | 7.33.X 迭代（见 docs/PRD-7.33.X.md） |
 | **v7.33.0** | 2026-12 | 择时口径统一 + 策略迭代 + 雷达效能联动：①**修「卖出后自动满仓」**（暴露必须保持到下一个动作，原实现只改"有买卖点的日期"，导致改策略逻辑回测数字一位不差、成交笔数虚高、过滤买点凭空生出躲跌收益）；②统一资金/费用/约束（过户费万0.1双边、滑点千1归一为万5、涨停不可买跌停不可卖、覆盖率"缺失即未知"）；③择时绩效改走共用引擎（删零成本的 `_simple_performance`）；④回测窗口由请求驱动（39天→383天）、选股池 `universe_codes` 真正生效；⑤策略迭代：顺势宝买点改金叉**事件**（笔数 −40%、回撤 −6pp，收益持平）、支撑位破位冷静期（超额 −10.95→−7.28、笔数 37→19）；**撤回两条被实测否决的改动**（海龟 ATR 吊灯默认、MA60 门槛默认开——门槛样本内全正、样本外全负）；⑥雷达新增「近12个月效能」模式（每格 = 该策略该标的真实回测超额，走同一引擎，判定门槛服务端单点、0笔成交记"未检验"而非"无效"）。范围回归 310 项 / 全量见 CI；详见 docs/PRD-7.33.0、EVAL-7.33（含 §9 修订）|
 | **v7.31.5** | 2026-12 | 修 CI 门禁双源：GitHub 的锁漂移门禁仍是旧「整文件逐行 diff」版，上游发个 patch（akshare 1.20.74→1.20.75）就红，与 GitLab 的「只比包名集合」版结论相反；现改为转发到 `scripts/gitlab/gate-lock-drift.sh`（单一来源），两平台口径一致 |
