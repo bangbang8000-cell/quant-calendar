@@ -15,6 +15,7 @@ from typing import Dict, List, Optional
 import pandas as pd
 
 import cache as cache_mod
+from periods import resample, to_daily_format
 
 from . import chan, cyq, dow, elliott, gap, harmonic, ichimoku, smc, td, volatility, vsa, wyckoff
 
@@ -42,8 +43,6 @@ def _key(ts_code: str, period: str, frameworks: List[str], version: str) -> str:
 
 def _load(ts_code: str, period: str, limit: int):
     from data_sources import data_source_manager as dsm  # noqa: PLC0415
-
-    from ..periods import resample, to_daily_format
 
     mult = {"daily": 1, "weekly": 7, "monthly": 31, "quarterly": 95, "yearly": 380}
     daily_limit = max(limit * mult.get(period, 1), 300)
