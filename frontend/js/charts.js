@@ -110,28 +110,17 @@
 
   // 6.6 (T-6.6.28, PRD FR-6.6.5): 第 6 参 summary = 行情摘要(总市值/多周期涨跌幅),
   // 由图表 tooltip 展示 —— 用户要求「鼠标悬浮后信息也要展示」。可空, 空了不影响原行为。
-  // ===== v7.40 形态标注层：实现已迁至 js/pattern-marks.js（window.__quantPatterns）=====
-  // 抽出原因：charts.js 单文件 700 行上限与「内联 style ≤5/文件」预算（test_module_size_630 / test_release_651_design）。
-  // 本文件只留代理，缺失实现时自动降级为空标注。
-  function buildPatternMarks(dates, data, colors) {
+  // ===== v7.40 形态标注层：实现见 js/pattern-marks.js（window.__quantPatterns）=====
+  // v7.40.1 修复：此前这里只有一批转发函数而**没有任何调用方** → events 恒为空、图上永远无标注。
+  // 现收敛为单一入口 attachPatternLayer()，由 renderKlineChart 在 setOption 之后调用
+  // （本函数用 notMerge=true，旧 series 会被清掉，所以每次重绘都必须重挂）。
+  function attachPatternLayer(chart, tsCode, period, dates, data, colors) {
     const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
-    return mod ? mod.buildMarks(dates, data, colors) : [];
+    if (!mod || typeof mod.mount !== 'function') return;   // 标注层缺失时静默降级，不影响 K 线本体
+    mod.mount(chart, tsCode, period, { dates: dates, data: data, colors: colors });
   }
-  function attachPatternEvents(events) {
-    const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
-    if (mod) mod.attachEvents(events);
-  }
-  function clearPatternEvents() {
-    const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
-    if (mod) mod.clearEvents();
-  }
-  function loadPatterns(code, period, opts) {
-    const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
-    return mod ? mod.loadPatterns(code, period, opts) : Promise.resolve(null);
-  }
-  function ensurePatternPanel() { return null; }   // 面板已迁至 pattern-marks.js
 
-  function renderKlineChart(chart, data, period, isIndex = false, isMobile = false, summary = null) {
+  function renderKlineChart(chart, data, period, isIndex = false, isMobile = false, summary = null, patCtx = null) {
     if (!data || data.length === 0) return;
 
     // v3.17.9 (FR-3.17.9): 大样本降采样 — 超过阈值先做桶式 min/max, 保证 5000 点渲染不卡顿
@@ -263,26 +252,13 @@
       ],
     };
 
-    // v7.40 形态标注层（渲染实现在 pattern-marks.js；面板切换后回调重绘）
-    const _marks = buildPatternMarks(dates, data, colors);
-    if (_marks.length) {
-      option.series.push({
-        name: '形态标注',
-        type: 'scatter',
-        z: 20,
-        data: _marks,
-        tooltip: { formatter: function (p) {
-          const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
-          return mod ? mod.tooltip(p.data._events || []) : '';
-        } },
-      });
-      if (typeof window !== 'undefined' && window.__quantPatterns) {
-        window.__quantPatterns.ensurePanel(chart, function (set) {
-          window.__quantPatterns.reload(set, chart, dates, data, colors);
-        });
-      }
-    }
     chart.setOption(option, true);
+
+    // v7.40 形态标注层：取数 / 面板 / 注入 series 全部在 pattern-marks.js，异步故放在 setOption 之后。
+    // 指数（isIndex）不挂形态；无 tsCode 时自然跳过。
+    if (!isIndex && patCtx && patCtx.tsCode) {
+      attachPatternLayer(chart, patCtx.tsCode, period, dates, data, colors);
+    }
   }
 
   // ─── v3.16 (16.4): K线实例生命周期 — 从 app-logic 下沉，统一按 containerId 管理 ───
@@ -322,8 +298,10 @@
         rec.chart.on('legendselectchanged', (p) => { if (p && p.selected) onLegend(p.selected); });
       }
     }
-    renderKlineChart(rec.chart, data, period, isIndex, !!opts.isMobile, opts.summary || null);
-    rec.cache = { data, period, isIndex, isMobile: !!opts.isMobile, summary: opts.summary || null };
+    renderKlineChart(rec.chart, data, period, isIndex, !!opts.isMobile, opts.summary || null,
+                     { tsCode: opts.tsCode || null });
+    rec.cache = { data, period, isIndex, isMobile: !!opts.isMobile, summary: opts.summary || null,
+                  tsCode: opts.tsCode || null };
     return rec.chart;
   }
 
@@ -356,7 +334,8 @@
     const rec = _klineRegistry.get(containerId);
     if (!rec || !rec.chart || !rec.cache || rec.chart.isDisposed()) return;
     const prevSel = rec.chart.getOption()?.legend?.[0]?.selected || null;
-    renderKlineChart(rec.chart, rec.cache.data, rec.cache.period, rec.cache.isIndex, rec.cache.isMobile, rec.cache.summary || null);
+    renderKlineChart(rec.chart, rec.cache.data, rec.cache.period, rec.cache.isIndex, rec.cache.isMobile, rec.cache.summary || null,
+                     { tsCode: rec.cache.tsCode || null });
     if (prevSel) rec.chart.setOption({ legend: { selected: prevSel } });
   }
 

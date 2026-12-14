@@ -109,6 +109,8 @@
                             isMobile: getIsMobile().value,
                             // 6.6 (T-6.6.28): tooltip 展示总市值与多周期涨跌幅
                             summary: stockQuoteSummary.value,
+                            // v7.40.1: 形态标注层要靠它去取 /api/market/patterns/{ts_code}
+                            tsCode: stockDetail.value.stock,
                             onLegend: (sel) => {
                                 Object.keys(klineMaVisible.value).forEach((k) => { if (k in sel) klineMaVisible.value[k] = !!sel[k]; });
                             },
