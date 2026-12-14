@@ -61,6 +61,16 @@ mdurl==0.1.2
     # via markdown-it-py
 msgpack==1.2.4
     # via cachecontrol
+numpy==2.4.6 ; python_full_version < '3.12'
+    # via
+    #   -c requirements.lock
+    #   pandas
+    #   pandas-ta-classic
+numpy==2.5.5 ; python_full_version >= '3.12'
+    # via
+    #   -c requirements.lock
+    #   pandas
+    #   pandas-ta-classic
 packageurl-python==0.17.6
     # via cyclonedx-python-lib
 packaging==26.4
@@ -69,6 +79,12 @@ packaging==26.4
     #   pip-audit
     #   pip-requirements-parser
     #   pytest
+pandas==3.1.2
+    # via
+    #   -c requirements.lock
+    #   pandas-ta-classic
+pandas-ta-classic==0.9.0
+    # via -r requirements-dev.in
 pillow==13.0.0
     # via -r requirements-dev.in
 pip==26.3
@@ -101,6 +117,10 @@ pytest==9.2.0
     #   pytest-cov
 pytest-cov==7.1.0
     # via -r requirements-dev.in
+python-dateutil==4.0.0
+    # via
+    #   -c requirements.lock
+    #   pandas
 pyyaml==6.0.4
     # via
     #   bandit
@@ -130,8 +150,12 @@ typing-extensions==4.16.0 ; python_full_version < '3.15'
     #   -c requirements.lock
     #   anyio
     #   cyclonedx-python-lib
+tzdata==2026.6
+    # via
+    #   -c requirements.lock
+    #   pandas
+    #   python-dateutil
 urllib3==2.8.0
     # via
     #   -c requirements.lock
     #   requests
-pandas-ta-classic==0.9.0
