@@ -110,135 +110,26 @@
 
   // 6.6 (T-6.6.28, PRD FR-6.6.5): 第 6 参 summary = 行情摘要(总市值/多周期涨跌幅),
   // 由图表 tooltip 展示 —— 用户要求「鼠标悬浮后信息也要展示」。可空, 空了不影响原行为。
-  // ===== v7.40 形态标注层（FR-PS-U02/U07/U08/U09/U10/U11）=====
-  // 独立于价格序列：按 date 对齐，不参与降采样，不改原 K 线接口结构。
-  let _patternEvents = [];
-  let _patternSet = 'core';
-  let _patternCode = null;
-  let _patternPeriod = 'daily';
-  let _patternPanel = null;
-
-  function attachPatternEvents(events) {
-    _patternEvents = Array.isArray(events) ? events.slice() : [];
-  }
-
-  function clearPatternEvents() {
-    _patternEvents = [];
-  }
-
-  // 形态事件 → scatter 数据点：方向箭头 + 2 字缩写，极值外扩，同根合并
+  // ===== v7.40 形态标注层：实现已迁至 js/pattern-marks.js（window.__quantPatterns）=====
+  // 抽出原因：charts.js 单文件 700 行上限与「内联 style ≤5/文件」预算（test_module_size_630 / test_release_651_design）。
+  // 本文件只留代理，缺失实现时自动降级为空标注。
   function buildPatternMarks(dates, data, colors) {
-    if (!_patternEvents.length || !data || !data.length) return [];
-    const idxByDate = new Map();
-    for (let i = 0; i < data.length; i++) {
-      const raw = String(data[i][0]).replace(/-/g, '').slice(0, 8);
-      idxByDate.set(raw, i);
-    }
-    const merged = new Map();
-    for (const e of _patternEvents) {
-      const key = String(e.date).replace(/-/g, '').slice(0, 8);
-      if (!idxByDate.has(key)) continue;   // 不在当前可视/返回区间内
-      if (!merged.has(key)) merged.set(key, []);
-      merged.get(key).push(e);
-    }
-    const out = [];
-    for (const entry of merged) {
-      const key = entry[0], evs = entry[1];
-      const row = data[idxByDate.get(key)];
-      const high = Number(row[4]), low = Number(row[3]);
-      if (!isFinite(high) || !isFinite(low)) continue;
-      const pad = Math.max(high - low, high * 0.004) * 0.6;   // 极值外扩（0.3×ATR 的等价近似）
-      const bull = evs.some(e => Number(e.direction) > 0);
-      const top = evs.slice().sort((a, b) => (Number(b.ctx_level) || 0) - (Number(a.ctx_level) || 0))[0];
-      const solid = (Number(top.ctx_level) || 0) >= 3;        // 三级过滤全过 = 实心
-      const text = (bull ? '▲' : '▼') + (top.abbr || '');
-      out.push({
-        value: [dates[idxByDate.get(key)], bull ? high + pad : low - pad],
-        symbol: solid ? 'circle' : 'emptyCircle',
-        symbolSize: 7,
-        itemStyle: { color: bull ? colors.up : colors.down, borderColor: bull ? colors.up : colors.down },
-        label: {
-          show: true, formatter: text, position: bull ? 'top' : 'bottom',
-          color: bull ? colors.up : colors.down, fontSize: 10, fontWeight: 600,
-        },
-        _events: evs,
-      });
-    }
-    return out;
+    const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
+    return mod ? mod.buildMarks(dates, data, colors) : [];
   }
-
-  function _patternTooltip(evs) {
-    return evs.map(function (e) {
-      const dir = Number(e.direction) > 0 ? '看涨' : '看跌';
-      const c = e.ctx || {};
-      const mark = function (v) { return v ? '✓' : '✗'; };
-      return '<div style="margin-top:2px">' + (e.name || e.pattern_id) + ' · ' + dir +
-        '<br/><span style="opacity:.7">位置' + mark(c.L1) + ' 趋势' + mark(c.L2) + ' 量能' + mark(c.L3) +
-        ' · 等级' + (e.ctx_level || 0) + '/3</span></div>';
-    }).join('');
+  function attachPatternEvents(events) {
+    const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
+    if (mod) mod.attachEvents(events);
   }
-
-  // 形态开关面板：右上角悬浮胶囊（FR-PS-U10）
-  function ensurePatternPanel(chart, onToggle) {
-    if (!chart || typeof document === 'undefined') return null;
-    if (_patternPanel) return _patternPanel;
-    const host = chart.getDom && chart.getDom();
-    if (!host || !host.parentElement) return null;
-    const wrap = document.createElement('div');
-    wrap.className = 'qc-pattern-panel';
-    wrap.style.cssText = 'position:absolute;top:8px;right:8px;z-index:20;font-size:12px;';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'qc-pattern-chip';
-    btn.style.cssText = 'padding:3px 8px;border-radius:999px;border:1px solid var(--border-light);' +
-      'background:var(--bg-card);color:var(--text-secondary);cursor:pointer;';
-    const panel = document.createElement('div');
-    panel.style.cssText = 'display:none;margin-top:6px;padding:8px;border-radius:8px;border:1px solid var(--border-light);' +
-      'background:var(--bg-card);box-shadow:0 4px 12px rgba(0,0,0,.12);min-width:150px;';
-    panel.innerHTML =
-      '<label style="display:block;cursor:pointer"><input type="radio" name="qcPatSet" value="core" checked/> 核心 8 种</label>' +
-      '<label style="display:block;cursor:pointer"><input type="radio" name="qcPatSet" value="all"/> 全部候选 61 种</label>' +
-      '<div style="margin-top:6px;opacity:.6;font-size:11px">实心＝三级过滤全过</div>';
-    btn.onclick = function () {
-      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-    };
-    panel.querySelectorAll('input[name="qcPatSet"]').forEach(function (r) {
-      r.onchange = function () { onToggle && onToggle(r.value); };
-    });
-    wrap.appendChild(btn);
-    wrap.appendChild(panel);
-    host.parentElement.style.position = host.parentElement.style.position || 'relative';
-    host.parentElement.appendChild(wrap);
-    _patternPanel = { wrap: wrap, btn: btn, panel: panel };
-    return _patternPanel;
+  function clearPatternEvents() {
+    const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
+    if (mod) mod.clearEvents();
   }
-
-  async function loadPatterns(tsCode, period, opts) {
-    const set = (opts && opts.set) || _patternSet;
-    _patternCode = tsCode;
-    _patternPeriod = period || 'daily';
-    _patternSet = set;
-    try {
-      const token = (window.__qcAuth && window.__qcAuth.token) || localStorage.getItem('token') || '';
-      const resp = await fetch('/api/market/patterns/' + encodeURIComponent(tsCode) +
-        '?period=' + encodeURIComponent(_patternPeriod) + '&set=' + encodeURIComponent(set),
-        { headers: token ? { Authorization: 'Bearer ' + token } : {} });
-      const body = await resp.json();
-      attachPatternEvents(body && body.events ? body.events : []);
-      if (body && body.meta && body.meta.degraded) {
-        console.warn('[patterns] 降级:', body.meta.reason);
-      }
-      if (_patternPanel) {
-        _patternPanel.btn.textContent = '形态 · ' + _patternEvents.length +
-          (set === 'all' ? ' / 61' : ' / 8');
-      }
-      return body;
-    } catch (e) {
-      console.warn('[patterns] 加载失败', e);
-      attachPatternEvents([]);
-      return null;
-    }
+  function loadPatterns(code, period, opts) {
+    const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
+    return mod ? mod.loadPatterns(code, period, opts) : Promise.resolve(null);
   }
+  function ensurePatternPanel() { return null; }   // 面板已迁至 pattern-marks.js
 
   function renderKlineChart(chart, data, period, isIndex = false, isMobile = false, summary = null) {
     if (!data || data.length === 0) return;
@@ -372,7 +263,7 @@
       ],
     };
 
-    // v7.40: 形态标注层（独立 series，不参与降采样、不遮挡价格主图）
+    // v7.40 形态标注层（渲染实现在 pattern-marks.js；面板切换后回调重绘）
     const _marks = buildPatternMarks(dates, data, colors);
     if (_marks.length) {
       option.series.push({
@@ -380,26 +271,16 @@
         type: 'scatter',
         z: 20,
         data: _marks,
-        tooltip: { formatter: function (p) { return _patternTooltip(p.data._events || []); } },
+        tooltip: { formatter: function (p) {
+          const mod = (typeof window !== 'undefined') ? window.__quantPatterns : null;
+          return mod ? mod.tooltip(p.data._events || []) : '';
+        } },
       });
-      ensurePatternPanel(chart, function (set) {
-        const code = _patternCode;
-        const period0 = _patternPeriod;
-        if (!code) return;
-        loadPatterns(code, period0, { set: set }).then(function () {
-          const inst = chart;
-          if (inst && inst.getOption) {
-            const opt = inst.getOption();
-            if (opt && opt.series) {
-              const idx = opt.series.findIndex(function (s) { return s.name === '形态标注'; });
-              if (idx >= 0) {
-                const fresh = buildPatternMarks(dates, data, colors);
-                inst.setOption({ series: [{ name: '形态标注', data: fresh }] });
-              }
-            }
-          }
+      if (typeof window !== 'undefined' && window.__quantPatterns) {
+        window.__quantPatterns.ensurePanel(chart, function (set) {
+          window.__quantPatterns.reload(set, chart, dates, data, colors);
         });
-      });
+      }
     }
     chart.setOption(option, true);
   }

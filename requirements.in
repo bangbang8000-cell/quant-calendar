@@ -44,4 +44,4 @@ hmmlearn>=0.3.0
 fastdtw>=0.3.4
 
 # v7.40 (FR-PS-P01): K 线经典形态识别内核 —— 61 个 CDL* 形态, BSD-2, wheel 内置 C 库
-TA-Lib>=0.8.0,<0.9
+ta-lib>=0.8.0,<0.9

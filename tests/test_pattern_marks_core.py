@@ -15,10 +15,10 @@ def test_pattern_marks_core():
 
 
 def test_pattern_marks_registered():
-    """charts.js 必须把标注层挂到 __quantModules.charts，app-logic 经此调用。"""
-    p = os.path.join(BASE, "frontend", "js", "charts.js")
+    """标注层必须挂到 window.__quantPatterns，charts.js 经此调用。"""
+    p = os.path.join(BASE, "frontend", "js", "pattern-marks.js")
     with open(p, encoding="utf-8") as f:
         src = f.read()
-    assert "attachPatternEvents" in src
-    assert "loadPatterns" in src
+    assert "window.__quantPatterns" in src
+    assert "attachEvents" in src
     assert "/api/market/patterns/" in src

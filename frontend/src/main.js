@@ -35,6 +35,7 @@ import '../js/v711-shared.js'
 import '../js/tabs-core.js'
 // V6.3 (PRD-6.3 F3/F4): 导航形态/页签开关状态机纯函数 (挂载 __quantModules.navModeCore)
 import '../js/nav-mode-core.js'
+import '../js/pattern-marks.js'   // v7.40: K线形态标注层（须早于 charts.js）
 import '../js/charts.js'
 import '../js/ai.js'
 import '../js/system.js'
