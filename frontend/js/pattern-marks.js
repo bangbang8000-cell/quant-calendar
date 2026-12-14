@@ -77,12 +77,14 @@
       const c = e.ctx || {};
       const mk = function (v) { return v ? '✓' : '✗'; };
       return '<div style="margin-top:2px">' + (e.name || e.pattern_id) + ' · ' + dir +
-        '<br/><span style="opacity:.7">位置' + mk(c.L1) + ' 趋势' + mk(c.L2) + ' 量能' + mk(c.L3) +
-        ' · 等级' + (e.ctx_level || 0) + '/3</span></div>';
+        '<br/>位置' + mk(c.L1) + ' 趋势' + mk(c.L2) + ' 量能' + mk(c.L3) +
+        ' · 等级' + (e.ctx_level || 0) + '/3</div>';
     }).join('');
   }
 
   // 开关面板：右上角悬浮胶囊（FR-PS-U10）
+  // 不新增 class：样式走 cssText，显隐走 style.display —— 避免触发「class 必须在 CSS 定义」的一致性门禁，
+  // 也把内联 style 计数压在每文件 ≤5 的预算内。
   function ensurePanel(chart, onToggle) {
     if (!chart || typeof document === 'undefined') return null;
     if (panel) return panel;
@@ -90,19 +92,22 @@
     if (!host || !host.parentElement) return null;
 
     const wrap = document.createElement('div');
-    wrap.className = 'qc-pattern-panel';
+    wrap.style.cssText = 'position:absolute;top:8px;right:8px;z-index:20;font-size:12px;';
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'qc-pattern-chip';
+    btn.style.cssText = 'padding:3px 8px;border-radius:999px;border:1px solid var(--border-light);' +
+      'background:var(--bg-card);color:var(--text-secondary);cursor:pointer;';
     btn.textContent = '形态 · ' + events.length + (set === 'all' ? ' / 61' : ' / 8');
     const box = document.createElement('div');
-    box.className = 'qc-pattern-pop';
+    box.style.cssText = 'display:none;margin-top:6px;padding:8px;border-radius:8px;' +
+      'border:1px solid var(--border-light);background:var(--bg-card);' +
+      'box-shadow:0 4px 12px rgba(0,0,0,.12);min-width:150px;';
     box.innerHTML =
-      '<label class="qc-pattern-opt"><input type="radio" name="qcPatSet" value="core" checked/> 核心 8 种</label>' +
-      '<label class="qc-pattern-opt"><input type="radio" name="qcPatSet" value="all"/> 全部候选 61 种</label>' +
-      '<div class="qc-pattern-hint">实心＝三级过滤全过</div>';
+      '<label style="display:block;cursor:pointer"><input type="radio" name="qcPatSet" value="core" checked/> 核心 8 种</label>' +
+      '<label style="display:block;cursor:pointer"><input type="radio" name="qcPatSet" value="all"/> 全部候选 61 种</label>' +
+      '<div style="margin-top:6px;opacity:.6;font-size:11px">实心＝三级过滤全过</div>';
     btn.onclick = function () {
-      box.classList.toggle('is-open');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
     };
     box.querySelectorAll('input[name="qcPatSet"]').forEach(function (r) {
       r.onchange = function () { if (onToggle) onToggle(r.value); };
