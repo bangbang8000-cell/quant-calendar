@@ -551,8 +551,8 @@
     renderSimpleChartTo, redrawSimpleChart, disposeSimpleChart, resizeSimpleChart,
     buildNavDrawdownOption, buildIcBandOption, buildSentimentBandOption,
     downsampleSeries, ensureEcharts, KLINE_MAX_RENDER_POINTS, chartPalette,
-    // v7.40 形态标注层
-    attachPatternEvents, clearPatternEvents, loadPatterns, buildPatternMarks, ensurePatternPanel,
+    // v7.40 形态标注层（v7.40.1: 旧转发函数已合并为单一入口 attachPatternLayer）
+    attachPatternLayer,
     init() { return { renderKlineChart, renderKlineTo, disposeKline, resizeKline, zoomKline, redrawKline, getKlineChart, renderBacktestTo, redrawBacktest, disposeBacktest, resizeBacktest, renderPortfolioTo, redrawPortfolio, disposePortfolio, resizePortfolio, renderSimpleChartTo, redrawSimpleChart, disposeSimpleChart, resizeSimpleChart, buildNavDrawdownOption, buildIcBandOption, buildSentimentBandOption, downsampleSeries, ensureEcharts, KLINE_MAX_RENDER_POINTS, chartPalette }; },
   };
   if (typeof window !== 'undefined') {
@@ -564,6 +564,6 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { downsampleSeries, KLINE_MAX_RENDER_POINTS,
                        buildNavDrawdownOption, buildIcBandOption, buildSentimentBandOption,
-                       buildPatternMarks, attachPatternEvents, clearPatternEvents };
+                       attachPatternLayer };
   }
 })();
