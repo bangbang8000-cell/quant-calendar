@@ -72,18 +72,19 @@ PORT=8000 .venv/bin/python -m backend.main_new
 ### 1.3 依赖栈实测版本
 
 ```
-Python 3.11.16 / Node v26.7.0
-fastapi 0.165.0    pydantic 2.14.4    uvicorn 0.54.0
-pandas 3.1.1       numpy 2.4.6        duckdb 2.0.0        pytest 9.2.0
+Windows 开发机  Python 3.13.3 / Node v22.23.4
+ubuntu 部署机   Python 3.14.4（系统 python，无 venv，PEP 668 保护）
+fastapi 0.165.2    pydantic 2.14.4    uvicorn 0.56.0     ta-lib 0.8.4
+pandas 3.1.2       numpy 2.5.5        duckdb 2.0.1       pytest 9.1.1
 ```
 
-**不要用 dev 目录的 Python 3.13/3.14 跑测试**，与锁文件不一致会出假失败。
+锁文件按 `uv pip compile --universal --python-version 3.11` 生成，**两侧 Python 大版本不同（3.13 / 3.14）但依赖版本逐个对齐**，所以判断环境是否可信看的是「逐包版本是否等于 lock」，不是 python 版本号。改依赖必须走 `uv pip compile` 重生成锁，**不要手写 lock 里的包名**：`TA-Lib` 与 uv 归一化的 `ta-lib` 大小写不一致会直接让「锁漂移」门禁变红（v7.40 踩过）。Python 3.14 上 `ta-lib` 有 cp314 manylinux wheel；PyPI 直连可能被 reset，用 `-i https://pypi.tuna.tsinghua.edu.cn/simple` 兜底。
 
 ---
 
 ## 2. 代码地图
 
-### 2.1 后端（FastAPI，`backend/` 311 个 py）
+### 2.1 后端（FastAPI，`backend/` 384 个 py）
 
 分层原则：**领域模块（`backend/*.py`）不依赖 API 层，API 层只做参数校验与编排。**
 
@@ -95,7 +96,7 @@ backend/
 ├── auth.py              get_current_user / get_active_user / get_admin_user / get_non_guest_user
 ├── rbac.py              角色权限矩阵
 ├── api/v1/
-│   ├── router.py        路由汇总（52 个 include_router）—— 新路由必须在此登记
+│   ├── router.py        路由汇总（57 个 include_router）—— 新路由必须在此登记
 │   ├── market.py        行情（673 行，接近 700 上限）
 │   ├── timing_api.py    择时（v7.5）
 │   ├── pattern.py       形态匹配（v7.6）
@@ -109,6 +110,11 @@ backend/
 ├── timing/              v7.5 择时策略实现（8 策略 + Overlay + HMM）
 ├── pattern_match/       v7.6 四维特征 + DTW 匹配 + 案例库
 ├── shortterm/           短线复盘（三池/天梯/龙虎榜/情绪）
+├── patterns/            v7.40 形态引擎（catalog 单一事实源 / engine / context 三级过滤 / service 缓存）
+├── frames/              v7.40 信号框架（13 个算子 + service；道氏/波动带/九转/Ichimoku/缺口/MTF/缠论/谐波/SMC/波浪/威科夫/筹码/VSA）
+├── strength/            v7.42 RS 相对强度（rs.py）与自研趋势拐点（turn.py）
+├── screen/              v7.43 选股向形态（vcp.py 波动收缩）
+├── periods.py           日线→周/月/季/年聚合（形态与框架共用，形态服务与框架服务都从这里取）
 ├── data_sources/        四源管理（sxsc-tushare → tushare → akshare → fuyao）
 ├── dwh/                 DuckDB 面板（唯一允许 import vendor 的地方）
 └── strategy_sdk/        策略编写 SDK 与模板
@@ -372,7 +378,7 @@ if (key === 'open-pattern-lab') { goTab('research', 'pattern-lab'); return; }
 
 ---
 
-## 4. 门禁体系：13 道关卡
+## 4. 门禁体系：17 道关卡
 
 **跑法**：`bash scripts/local-ci-gate.sh`（全量） / `--fast`（只 L1）。
 
@@ -391,6 +397,10 @@ if (key === 'open-pattern-lab') { goTab('research', 'pattern-lab'); return; }
 | 11 | `test_version_governance_610` + `bump_version --check` | 5 类来源版本一致（APP_VERSION / README / HANDOVER / tag / 提交前缀） | `版本不一致` | `python scripts/bump_version.py <新版本>` |
 | 12 | `scripts/five_dim_audit.py` | A/C/E/L/O 五维，无 FAIL | `C1 新功能前端可达性 fail` | 补前端消费（`FRONTEND_MARKERS` 里的路由片段必须在 `frontend/js` 或 `frontend/src` 出现） |
 | 13 | `frontend/scripts/check-templates.js` | 每个组件模板能被 `@vue/compiler-dom` 编译 | `failed=1` | 检查标签闭合 / 属性引号（这是唯一能在构建期发现"静默白屏"的手段） |
+| 14 | `test_pattern_no_lookahead` · `scripts/ci/gate-pattern-no-lookahead.sh` | 截断到 T 日重算，T 日及之前的形态信号必须与全量逐根 **diff=0** | `未来函数: N 处不一致` | 算子里用了 T 之后的数据，改回因果窗口；不准放宽判据 |
+| 15 | `test_pattern_oracle` · `gate-pattern-oracle.sh` | 核心 8 形态与 `pandas-ta-classic` 的 `cdl_pattern` 方向一致率 **100%** | `一致率 xx% < 100%` | 先核 OHLC 顺序与周期口径，再动算子 |
+| 16 | `gate-pattern-copy.sh` | 文案禁词（保证/必涨/稳赚）与冒名（不得称「同花顺 GS」） | `出现禁词` | 改文案；自研信号统一叫「趋势拐点信号」 |
+| 17 | `gate-pattern-visual.sh` | 标注规则静态校验（方向色、缩写映射、同根合并、缩写必须来自 catalog） | 见断言 | 改 `frontend/js/pattern-marks.js` |
 
 ### 4.1 五维审计怎么用
 
@@ -504,9 +514,31 @@ curl -s http://127.0.0.1:8001/api/health | head -c 120
 
 ---
 
+### 坑 10：把被测对象自己 mock 掉 = 那条路径零覆盖
+
+`tests/test_pattern_api.py` 为了不联网，把 `patterns.service._load_frame` 整个用 `monkeypatch` 换掉。
+结果：`_load_frame` 里的真实取数、列映射、周期聚合**一行都没被执行过**，CI 全绿，而线上 `/api/market/frames/*`
+因为 `frames/service._load` 里一个 `from ..periods` 越界导入**全量降级**（v7.40 真实事故）。
+
+**纪律**：只 mock **外部边界**（网络/数据源/时钟），被测函数自身必须真跑。
+判据：新增 API 都要有一条「保留真实组装逻辑、只替换数据源」的测试
+（见 `tests/test_service_load_paths.py`，4 条，只打桩 `dsm.get_kline_data`）。
+自检方法：把 bug 改回去，测试必须立刻变红——不会红就说明测的是假东西。
+
+### 坑 11：跨机部署时，bundle 必须在「含目标提交」的仓库里生成
+
+给 ubuntu 推代码走 `git bundle`（内网 GitLab 从那台不可达、GitHub fetch 超时）。
+第一次在 `quant-calendar-ops` 仓库里跑 `git bundle create ... d6323b2b..master`，
+而 ops 当时还没同步 bump 提交 → 包里 `master` 只到 `5912fe05`，
+`reset --hard` 完看版本号还是 7.39.0，白跑一趟。
+
+**纪律**：bundle 在**包含目标提交的仓库**里生成（本次应在 dev 生成），
+打完先 `git bundle verify <file>` 看它声明的 `refs/heads/master` 是不是你要的 sha，再传。
+传完两端 `sha256sum` 对比，再 `git fetch <bundle> master` + `reset --hard FETCH_HEAD`。
+
 ## 6. 现有能力清单（先查再写，避免重复造）
 
-### 6.1 后端已交付的域（52 个 router）
+### 6.1 后端已交付的域（57 个 router）
 
 | 域 | 主要端点 | 交付版本 |
 |---|---|---|
@@ -515,6 +547,7 @@ curl -s http://127.0.0.1:8001/api/health | head -c 120
 | 自选 | `/api/watchlist/*`、`/api/groups/*` | v6.x |
 | AI 评估 | `/api/ai/*`、`/api/chat/*` | v6.x |
 | 短线 | `/api/shortterm/*`（三池/天梯/龙虎榜/竞价/热榜/异动） | v5.2 / v6.9 |
+| 形态与信号 | `/api/market/patterns/*`（61 形态+`catalog`+`batch`）、`/api/market/frames/*`（5 框架）、`/api/market/strength/*`（RS/拐点/敏感性）、`/api/market/research/*`（波浪/威科夫/筹码/VSA） | v7.40–v7.44 |
 | 研究 | `/api/research/*`（行业强度/情绪脉冲/拓扑/共振/财务/PIT/回测） | v7.0~v7.3 |
 | DWH | `/api/dwh/*`（DuckDB 面板） | v7.0 |
 | 五维评分 | `/api/strategies/*/score` | v7.4 |

@@ -66,6 +66,7 @@
 | 📈 策略选股 | 动量 / 反转 / 质量 / 资金流四套策略、共识榜、入池出池统计 | 策略概览 |
 | 🤖 AI 评估 | DeepSeek / OpenAI / 豆包等（OpenAI 兼容协议），技术指标自动注入，历史可追溯 | AI 评估 |
 | 🗓️ 日历与行情 | 日/周/月/年视图、内置 K 线、多周期涨跌幅 | 量化日历 |
+| 🕯️ K线形态与信号 | 经典形态 61 种（默认 8）、三级上下文过滤、主图标注；道氏 / ATR / 九转 / Ichimoku / 缺口 / MTF；RS 强度与趋势拐点；缠论 / 谐波 / SMC / VCP | 量化日历 · K线 |
 | 🔥 短线复盘 | 三池（涨停/炸板/跌停）、涨停原因、连板梯队、连板天梯、情绪脉冲 | 短线复盘 |
 | 🧪 研究看板 | 行业强度矩阵、龙虎榜资金拓扑、热榜共振、离线单文件导出 | 短线复盘 · 概览 |
 | 🗄️ 数据底座 | DuckDB 面板、复权视图 `v_daily_qfq/v_daily_hfq`、增量同步、7 天备份 | `/api/dwh/*` |
@@ -165,7 +166,7 @@ flowchart LR
   end
   subgraph 服务层
     M --> T{T1/T2/T3 分层}
-    T -->|T1 核心| C[日历/K线/策略/回测]
+    T -->|T1 核心| C[日历/K线/策略/回测<br/>形态引擎·信号框架]
     T -->|T2 周边| P[三池/龙虎榜/热榜/异动/竞价]
     T -->|T3 加速| E[概念图谱/因子面板]
     D --> R[研究看板/回测实验室]
@@ -231,6 +232,10 @@ python3 scripts/drill_zero_fuyao.py --base http://127.0.0.1:8000 --token <jwt>
 | `GET /api/research/industry-export` | 单文件离线 HTML 报告 |
 | `GET /api/research/sentiment-pulse` · `/lhb-topology` · `/attention-resonance` | 情绪脉冲 / 资金拓扑 / 热榜共振 |
 | `GET /api/research/fin-quality` · `/pit-audit` · `/backtest-lab` | 财务分位 / 审计 / 回测 |
+| `GET /api/market/patterns/{ts_code}` · `/catalog` · `/batch` | K 线经典形态（TA-Lib 61 种，`set=core\|all`，带三级上下文 `ctx_level`） |
+| `GET /api/market/frames/{ts_code}` | 信号框架（`dow`/`atr`/`td`/`ichimoku`/`gap`，`?frameworks=` 选择） |
+| `GET /api/market/strength/rs` · `/turn/{ts_code}` | RS 相对强度（价格比 / 横截面百分位）· 趋势拐点与参数敏感性 |
+| `GET /api/market/research/{ts_code}` | 研究模式（波浪 / 威科夫 / 筹码 / VSA，默认关、不进选股） |
 | `GET /api/dwh/status` · `POST /api/dwh/refresh` | DuckDB 面板状态 / 刷新（admin） |
 
 完整 OpenAPI 在 `/docs`（可由配置关闭）。
@@ -254,12 +259,18 @@ quant-calendar/
 │   ├── data_tier.py           ← T1/T2/T3 分层与仲裁
 │   ├── dwh/                   ← DuckDB 面板（adapter 是唯一允许 import vendor 处）
 │   ├── shortterm/             ← 短线复盘（三池/天梯/龙虎榜/情绪）
+│   ├── patterns/            ← 形态引擎（catalog 单一事实源 / engine / context 三级过滤 / service 缓存）
+│   ├── frames/              ← 信号框架（道氏·波动带·九转·Ichimoku·缺口·MTF·缠论·谐波·SMC·波浪·威科夫·筹码·VSA）
+│   ├── strength/            ← RS 相对强度 / 自研趋势拐点
+│   ├── screen/              ← 选股向形态（VCP 波动收缩）
+│   ├── periods.py           ← 日线→周/月/季/年聚合（形态与框架共用）
 │   ├── research 相关模块       ← 行业强度 / 导出 / 脉冲 / 拓扑 / 共振 / 财务 / 审计 / 回测
 │   └── api/v1/                ← REST 路由
 ├── libs/marketdb/             ← vendor 官方 marketdb（附 VENDOR.md，含许可冲突记录）
 ├── frontend/                  ← Vue 3 SPA（Vite 构建，dist 入库）
+│   └── js/pattern-marks.js    ← K 线形态标注层（箭头+缩写 / 同根合并 / 右上角胶囊面板）
 ├── scripts/                   ← 版本 bump / 演练 / Docker 清理等
-├── tests/                     ← pytest 全量 4263 项
+├── tests/                     ← pytest 全量 5400+ 项（CI gate:unit 实测 5412 项）
 └── data/                      ← 本地数据（.gitignore，含 dwh/ 面板与备份）
 ```
 
