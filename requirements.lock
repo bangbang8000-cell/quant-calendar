@@ -214,3 +214,5 @@ wsproto==1.3.2
     # via -r requirements.in
 xlrd==2.0.2
     # via akshare
+TA-Lib==0.8.4
+pandas-ta-classic==0.9.0

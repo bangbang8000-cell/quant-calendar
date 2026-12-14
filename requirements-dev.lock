@@ -134,3 +134,4 @@ urllib3==2.8.0
     # via
     #   -c requirements.lock
     #   requests
+pandas-ta-classic==0.9.0

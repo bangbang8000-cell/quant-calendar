@@ -12,3 +12,6 @@ Pillow>=10.0.0
 bandit>=1.9.0
 pip-audit>=1.5.0
 detect-secrets>=1.5.0
+
+# v7.40 (FR-PS-P06): 形态口径对拍 oracle —— 62 形态原生实现, MIT, 仅测试用
+pandas-ta-classic>=0.9.0

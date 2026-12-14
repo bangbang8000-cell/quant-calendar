@@ -48,6 +48,10 @@ from .strategy_overview import router as strategy_overview_router  # v7.19 (T3.2
 from .strategy_scores import router as strategy_scores_router  # v7.4 五维评分
 from .timing_api import router as timing_router  # v7.5 择时研究
 from .pattern import router as pattern_router  # v7.6 形态匹配实验室
+from .patterns import router as patterns_router  # v7.40 K线经典形态识别（/api/market/patterns/*）
+from .frames import router as frames_router  # v7.41 信号框架（/api/market/frames/*）
+from .strength import router as strength_router  # v7.42 强度与拐点（/api/market/strength/*）
+from .research_lab import router as research_lab_router  # v7.44 研究模式（/api/market/research/*）
 from .param_governance import router as param_governance_router  # v7.7 参数治理
 from .execution import router as execution_router  # v7.8 执行与实盘联动
 from .strategy_execution import router as strategy_execution_router
@@ -124,5 +128,9 @@ api_router.include_router(collab_router)
 api_router.include_router(shortterm_router)
 api_router.include_router(freshness_router)  # 数据新鲜度 (原 glossary.py 迁出)
 api_router.include_router(v3_router)
+api_router.include_router(patterns_router)  # v7.40: /api/market/patterns/*
+api_router.include_router(frames_router)  # v7.41: /api/market/frames/*
+api_router.include_router(strength_router)  # v7.42: /api/market/strength/*
+api_router.include_router(research_lab_router)  # v7.44: /api/market/research/*
 
 __all__ = ["api_router"]
