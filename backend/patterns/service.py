@@ -124,7 +124,7 @@ def _params_hash(ids: List[str], use_adx_gate: bool) -> str:
     import hashlib
 
     raw = "|".join(ids) + ("|adx" if use_adx_gate else "|ma")
-    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]  # 非安全用途，仅作参数指纹
 
 
 def invalidate(ts_code: Optional[str] = None) -> int:

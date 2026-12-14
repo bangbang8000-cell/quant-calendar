@@ -74,7 +74,7 @@ def build(ts_code: str, period: str = "daily", frameworks: Optional[List[str]] =
 
     meta = {
         "data_version": version,
-        "params_hash": hashlib.sha1("|".join(wanted).encode()).hexdigest()[:12],
+        "params_hash": hashlib.sha256("|".join(wanted).encode()).hexdigest()[:12],  # 非安全用途
         "cached": False,
         "degraded": False,
         "reason": None,
