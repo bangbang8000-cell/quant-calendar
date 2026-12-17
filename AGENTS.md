@@ -8,7 +8,7 @@
 **量化选股日历（Quant Calendar）** —— A 股行情 + 策略 + 回测 + 短线复盘的一体化 Web 应用。
 FastAPI 后端 + Vue 3 SPA 前端（`dist` 入库，部署免 Node）。
 
-当前版本 **v7.40.1**（`backend/main_new.py` 的 `APP_VERSION` 是唯一事实源）。
+当前版本 **v7.49.0**（`backend/main_new.py` 的 `APP_VERSION` 是唯一事实源）。
 
 ## 2. 开工前必读（按顺序，共约 20 分钟）
 
