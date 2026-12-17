@@ -9,7 +9,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license"></a>
     <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="python">
     <img src="https://img.shields.io/badge/vue-3.x-42b883" alt="vue">
-    <img src="https://img.shields.io/badge/tests-5337%20passed-success" alt="tests">
+    <img src="https://img.shields.io/badge/tests-CI%20gate%3Aunit-success" alt="tests">
     <a href="https://github.com/bangbang8000-cell/quant-calendar/stargazers"><img src="https://img.shields.io/github/stars/bangbang8000-cell/quant-calendar?style=social" alt="stars"></a>
   </p>
 </p>
@@ -37,14 +37,14 @@
 
 把「今天该看什么」做成一个日历：**宏观周期 → 策略选股 → AI 评估 → 短线复盘 → 研究验证**，全部本地跑、数据可追溯、口径写在页面上。
 
-自 v6.7 起接入同花顺（Fuyao）数据平台，形成一条完整的数据产品线（v6.7 → v7.39），当前版本 **v7.39.0**（界面与功能 13 项，含容器镜像）。
+自 v6.7 起接入同花顺（Fuyao）数据平台，形成一条完整的数据产品线（v6.7 → v7.40），当前版本 **v7.40.1**（K 线形态与信号框架 + 界面功能打磨，含容器镜像）。
 
 | 维度 | 现状 |
 |---|---|
 | 数据源 | 四源热备 `sxsc_tushare → tushare → akshare → fuyao`，任一家挂掉自动降级 |
 | 数据底座 | 本地 DuckDB 全市场面板：**10,368,988 行 / 5,577 只 / 10 年日 K + 复权因子** |
 | 行业覆盖 | 同花顺行业 **320/320 全覆盖**，5/20/60 日横截面相对强度 |
-| 质量门禁 | **5318 项测试全绿**、GitLab CI 14/14 绿（GitHub Actions 发布流水线由 `v*` tag 触发）、ruff、体积预算、静默异常、PIT 防未来函数审计、零 Fuyao 演练 |
+| 质量门禁 | 测试数以 **CI `gate:unit` 实测为准**（不在文档硬编码，避免版本间漂移）、GitLab CI 14/14 绿（GitHub Actions 发布流水线由 `v*` tag 触发）、ruff、体积预算、静默异常、PIT 防未来函数审计、零 Fuyao 演练 |
 
 ## QQ 交流群
 
@@ -203,7 +203,7 @@ flowchart LR
 
 | 门禁 | 内容 |
 |---|---|
-| 单元/集成测试 | `pytest -m "not e2e"` → **5318 passed / 3 skipped / 2 xfailed / 0 failed** |
+| 单元/集成测试 | `pytest -m "not e2e"` → 全绿为发版门槛；**具体用例数以 CI `gate:unit` 实测为准**（v7.42 起不再在文档硬编码） |
 | 代码风格 | `ruff check`（新增文件 0 告警） |
 | 结构门禁 | 单文件 ≤700 行、前端源码体积预算、静默异常分级 |
 | 前端门禁 | 一致性 / 令牌无硬编码 / 未定义类 / 组件对拍快照 |
@@ -270,7 +270,7 @@ quant-calendar/
 ├── frontend/                  ← Vue 3 SPA（Vite 构建，dist 入库）
 │   └── js/pattern-marks.js    ← K 线形态标注层（箭头+缩写 / 同根合并 / 右上角胶囊面板）
 ├── scripts/                   ← 版本 bump / 演练 / Docker 清理等
-├── tests/                     ← pytest 全量 5400+ 项（CI gate:unit 实测 5412 项）
+├── tests/                     ← pytest 用例（数量以 CI gate:unit 实测为准）
 └── data/                      ← 本地数据（.gitignore，含 dwh/ 面板与备份）
 ```
 
@@ -301,7 +301,7 @@ quant-calendar/
 | **v7.40.1** | 2026-12 | **当前开发版本** — 7.40.X 迭代（见 docs/PRD-7.40.X.md） |
 | **v7.40.1** | 2026-12 | **当前开发版本** — 修「K 线形态标注不显示」：v7.40.0 的标注层零件齐全但**没有任何调用方触发取数**，后端算好 38 个事件、前端 events 恒为空，`if (_marks.length)` 直接跳过，图上永远无标注，面板也只在有数据时才建。现收敛为 `pattern-marks.mount()`（建面板 → 取数 → 按 `series.id=qcPatternMarks` 注入），由 `renderKlineChart` 在每次 `setOption` 之后调用（notMerge 会清旧 series，必须重挂），`detail.js` 传 `tsCode`。补 2 条测试锁住链路（已验证移除调用即变红）；含请求缓存与 limit 对齐 K 线根数 |
 | **v7.40.0** | 2026-12 | K 线形态与信号框架（R1-R5）：TA-Lib 61 形态引擎 + 三级上下文过滤（位置 ±1.5ATR / 趋势 MA20>MA120+斜率 / 量能 1.5×均量）+ 预计算缓存 + 主图标注（▲▼+2 字缩写、极值外扩、同根合并、实心=三级全过、右上角胶囊面板）；道氏 HH/HL、ATR-Keltner-Donchian-ADX、神奇九转 Setup9/Countdown13、Ichimoku（位移+26 越界不渲染）、缺口四分类与回补统计、MTF 共振；RS 价格比+横截面百分位、自研趋势拐点；缠论（分型→笔→中枢）、谐波、SMC（OB/FVG/BOS-CHoCH）、VCP 筛选；波浪/威科夫/筹码/VSA 研究模式（默认关、不进选股）。新增 76 条测试 + 4 个门禁（未来函数/口径对拍/文案/视觉），流水线 435 全绿。未完成项如实标注：全市场灌数、预计算脚本、VCP 样本外回测、SMC 人工一致性、九转对拍（[PRD](docs/PRD-7.40-7.44-形态与信号框架中长期迭代.md) / [评估](docs/EVAL-7.40-K线形态与理论框架集成评估.md)） |
-| **v7.39.0** | 2026-12 | 界面与功能 13 项：akshare 指数接口兼容、AI 校验明细、美林预测段、择时矩阵/日期列表缓存、行情卡 6+4 重排与空值修复、四卡/字号/主题色/热度卡/连板色/计数 chip 统一。5337 用例通过，镜像 `ghcr.io/bangbang8000-cell/quant-calendar:7.39.0`（[验收记录](docs/ACCEPTANCE-v7.39.md)） |
+| **v7.39.0** | 2026-12 | 界面与功能 13 项：akshare 指数接口兼容、AI 校验明细、美林预测段、择时矩阵/日期列表缓存、行情卡 6+4 重排与空值修复、四卡/字号/主题色/热度卡/连板色/计数 chip 统一。当时 5337 用例通过（历史值，当前数以 CI `gate:unit` 实测为准），镜像 `ghcr.io/bangbang8000-cell/quant-calendar:7.39.0`（[验收记录](docs/ACCEPTANCE-v7.39.md)） |
 | **v7.38** | 2026-12 | 全站间距与留白规范化（表格、复盘卡、矩阵 chips），美林时钟四卡与详情弹框重排 |
 | **v7.33.0** | 2026-12 | 回测口径统一（卖出后满仓修复、费用/滑点归一、共用绩效引擎），雷达新增「近12个月效能」 |
 | **v7.31.0** | 2026-12 | 可信度重建（11 项口径修复）、7 个契约组件与双轨主题、DSR/PBO 审计 |

@@ -42,6 +42,14 @@ class AIEvalBase:
         self._usage: Dict = self._load_usage()
     def _load_config(self) -> Dict:
         """加载AI配置"""
+        # v7.42 FR-Q03: 首启配置文件未生成是正常状态, 返回默认配置即可, 不打 ERROR.
+        if not os.path.exists(self.config_file):
+            return {
+                "provider": "codingplan",
+                "apiKey": "",
+                "endpoint": "",
+                "model": "gpt-3.5-turbo"
+            }
         try:
             with open(self.config_file, 'r', encoding='utf-8') as f:
                 return json.load(f)
@@ -138,6 +146,9 @@ class AIEvalBase:
         }
     def _load_index_eval_cache(self) -> Dict:
         """加载指数评估缓存，清理超过30天的条目"""
+        # v7.42 FR-Q03: 首启缓存文件未生成是正常状态, 不打 ERROR.
+        if not os.path.exists(self._index_eval_file):
+            return {}
         try:
             with open(self._index_eval_file, 'r', encoding='utf-8') as f:
                 cache = json.load(f)

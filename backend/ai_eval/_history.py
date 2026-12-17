@@ -29,8 +29,12 @@ class AIHistoryMixin:
         return self._load_history_for('default')
     def _load_history_for(self, username: str) -> List:
         """加载指定用户的评估历史"""
+        path = self._history_path(username)
+        # v7.42 FR-Q03: 首启时历史文件尚未生成是正常状态, 不应当成 ERROR 刷栈;
+        # 只有"文件存在但读不动/解析失败"才是真异常, 保留 ERROR 便于排障.
+        if not os.path.exists(path):
+            return []
         try:
-            path = self._history_path(username)
             with open(path, 'r', encoding='utf-8') as f:
                 return json.load(f)
         except Exception:

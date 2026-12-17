@@ -19,15 +19,38 @@ import time
 
 import requests
 
+# v7.42 FR-Q04: 口令从环境变量/专用本地文件读取, 源码不再内嵌明文凭据.
+# 口令历史已进仓库 (不回溯改密); 本处只做外置, 避免继续扩散.
+# 注意: 不读项目根 .env —— 应用 Settings(extra_forbidden) 会因未声明变量报 ValidationError.
+# 专用文件 scripts/gitlab/.pipeline.env 已 gitignore, 不污染应用配置.
+try:
+    from dotenv import load_dotenv
+    _ENV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.pipeline.env')
+    if os.path.exists(_ENV_PATH):
+        load_dotenv(_ENV_PATH, override=False)
+except ImportError:
+    pass  # dotenv 未装时仍可用进程环境变量
+
 BASE = os.environ.get('QC_GITLAB_BASE', 'http://10.202.54.53')
 PROJECT = os.environ.get('QC_GITLAB_PROJECT', 'evergreen/quant-calendar')
 USER = os.environ.get('QC_GITLAB_USER', 'evergreen')
-PASSWORD = os.environ.get('QC_GITLAB_PASSWORD', 'mfkipkhgef')
+# 不在模块加载时求值, 改到 session() 内读取, 便于缺失时给明确错误.
 
 DONE = {'success', 'failed', 'canceled', 'skipped', 'manual'}
 
 
+def _password():
+    """读取 GitLab 口令; 缺失时给出明确错误 (不回退到任何默认口令)."""
+    pw = os.environ.get('QC_GITLAB_PASSWORD', '')
+    if not pw:
+        raise SystemExit(
+            "缺少 GitLab 口令: 请在 .env 或环境变量设置 QC_GITLAB_PASSWORD "
+            "(参见 .env.example)。")
+    return pw
+
+
 def session():
+    password = _password()
     s = requests.Session()
     r = s.get(BASE + '/users/sign_in', timeout=20)
     m = re.search(r'name="authenticity_token" value="([^"]+)"', r.text)
@@ -36,7 +59,7 @@ def session():
     s.post(BASE + '/users/sign_in', data={
         'authenticity_token': m.group(1),
         'user[login]': USER,
-        'user[password]': PASSWORD,
+        'user[password]': password,
     }, timeout=20)
     return s
 

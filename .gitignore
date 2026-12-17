@@ -137,3 +137,6 @@ backups/
 # 2026-11 用户决定: 同花顺 Fuyao 对接的评估/调研/PRD/规划/开发计划/测试计划 仅本地留存,
 # 不同步 GitHub(内容仍在 docs/ 下可直接阅读; 此处只加忽略规则, 避免 git add -A 误提交)
 docs/*FUYAO-*
+
+# v7.42: GitLab 流水线查询脚本的本地口令文件（不入库，避免污染应用 Settings 的 .env）
+scripts/gitlab/.pipeline.env
