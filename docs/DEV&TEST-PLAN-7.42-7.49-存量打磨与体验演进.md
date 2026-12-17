@@ -517,3 +517,17 @@ curl -s http://127.0.0.1:8000/api/health
 - 新增文档：`PERF-BASELINE.md`、`GATE-AUDIT.md`、`SLO.md`、`DORA.md`、`RUNBOOK.md`。
 - 核清更正 4 处过时判据：backtest/factor_ic 行数、C1 误报源、预算 1.70MB、模块白名单双源。
 - 全程先红后绿（首启/口令/口径测试均先复现红再修）。
+
+### 发版与 CI 收官（2026-12-17 19:50，大师授权后）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 版本发版 | **v7.49.0**（一次发版覆盖 7.42–7.49 规划） | `bump_version 7.49.0` → APP_VERSION/README/HANDOVER/package.json 四处一致；`--check` 5 源全过 |
+| 提交 | `19d79f15`（打磨）+ `4558c634`（bump），均已推 GitLab master | `git log -2` |
+| **CI 流水线 #466** | **success（14/14 job 全过，零失败）** | `pipeline_status.py`：`466 success master 4558c634` |
+| gate:unit | **5466 passed / 1 skipped / 4 deselected / 2 xfailed**，覆盖率 **78.33%**（门槛 40%） | job 3901 raw 日志：`5466 passed ... Job succeeded` |
+| 旧流水线 #465 | canceled（首条流水线 gate:unit 卡 created 无 runner 接手，被 #466 取代后取消清理） | `465 canceled` |
+| 弱口令 | 保持既有告警（大师决定不动） | SLO.md 记为已知接受风险 |
+| tag / 镜像 / GitHub | **未做**——发版号由大师拍板，tag 与 GHCR 镜像发布为后续动作 | 最近 tag 仍 v7.33.0 |
+
+> **CI 卡住的根因（记录）**：首条流水线 #465 的 `gate:unit`（job 3887）长时间停在 created、started_at=null、runner=null，其余 13 job 已过；新 push 产生 #466 后，其 gate:unit（job 3901）正常被 runner 接手并跑完。判断为多流水线并存时旧 job 饿死/调度异常，非代码问题——新流水线完整通过即证明。**本地 gate:unit 等价全量此前已 5413 passed**，CI 上 5466 passed（含新增 47 条 + 环境差异）。
