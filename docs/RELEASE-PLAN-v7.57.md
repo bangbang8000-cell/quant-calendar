@@ -324,4 +324,21 @@ git status --porcelain && git log -2 --oneline && git rev-parse HEAD
 
 ---
 
+## 10 v7.57.3 补丁修订（2026-12-21 · 大师授权口径）
+
+| 项 | 实况 |
+|---|---|
+| v7.57.2 发布动作 | tag `v7.57.2` 建于 `3ecb8594`，已推 origin/gitlab；三个旧 tag 均未删未覆盖 |
+| GitHub CI | run `50742834347` = **failure**：layer1-lint-contract ✓ PASS（锁漂移+E702 均修复）、ui-system-gate ✓ PASS；**security ✗ FAIL**（bandit B113 `backend/realtime_quotes.py:384`，Confidence=Low）；e2e-visual 15 场景过期选择器失败（continue-on-error）；其余 8 job 因 security 红被 skipped |
+| B113 定性 | bandit 1.9.4 对直接内联的三元 `timeout=timeout if timeout is not None else self._timeout` 误判（`ast.IfExp` 取值失败）；探针验证：先赋 `req_timeout` 再传 → B113 1→0，ruff 全绿、相关用例 5 passed |
+| SAST 基线 | **未改**：CI 日志仅报 B113 一条新增，说明 Linux 下 21 条存量基线正常匹配；本地 Windows 反斜杠路径导致全量比对 EXIT=1 属本机假红，重建基线会削弱门禁，故不动 |
+| 生产 | **未升级**：ops(8000)/dev(8001) 仍 7.49.0 ok |
+| 大师裁定 | 不改写已发布 tag；发 **v7.57.3** 补丁重跑 CI，全绿后再升级生产 |
+| 本地预跑（主理人） | 可运行的门禁：gate-ui-system ✓、gate-rbac 35 passed、gate-pit 27 passed、gate-perf 4+14 passed、gate-split-parity 53 passed、gate-bundle ✓、五维 100.0 PASS；本机缺 `detect-secrets-hook`/`pip-audit`/`uv`，相关门禁留 CI 判定；gate-coverage-modules 本机 120s 超时但已见 103 passed / 78.79% |
+| 回滚提示 | 生产回滚仍以升级前备份目录 + bundle 制品为锚点，patch 版无 GHCR 镜像 |
+
+> 本节为执行后的事实回写；v7.57.3 的 CI run id、生产备份锚点与双端冒烟结果待执行后由主理人继续回填。
+
+---
+
 > **免责声明**：本文件为方案文档，所有「待执行」步骤均未实施。文中提交号、CI run id、备份锚点凡未填具体值处均为占位符，执行后由主理人回填；本方案不杜撰任何提交号或 run id。
