@@ -527,8 +527,8 @@ v7.49 收官后，QuantCalendar 进入存量打磨阶段的**第二轮深化**�
 | v7.57.4 CI run 50761145582 | dist-sync-gate 红（唯一硬门）；mobile-smoke 红但 `continue-on-error` | 本机 node_modules element-plus 2.14.10 与锁 2.14.5 不一致；移动冒烟 8 项因空库/headless 手势，非产品 bug | `npm ci` 按锁重装后两次构建哈希一致；移动冒烟剩余项如实登记，不伪造绿 |
 | 同轮发现的产品缺陷 | 整页白屏（mobile-smoke 的 getComputedStyle 崩溃为下游症状） | `app-logic.js` return 引用 `degradedNotice` 但漏从 `__watchlistDomain` 解构 | 补解构；QA/主理人双重复核 M-01 全绿、零 pageerror |
 
-**最终出口口径**：v7.57.5 为发布候选；CI 硬门须全绿（e2e-visual 与 mobile-smoke 的 `continue-on-error` 单独记录），生产仍 7.49.0 ok，待最终 CI 与大师授权后升级。
+**最终出口口径**：v7.57.5 已上线——CI run `50766791463` success（硬门全绿，`mobile-smoke` 非阻塞），ops/dev 双端 7.57.5 ok / fail=0，备份锚点 `pre-20261221-172515-ops` / `pre-20261221-172547-dev`。未改密/未补数/未做真实回滚演练。
 
 ---
 
-**文档结束｜v7.50–7.57 执行完毕（本地已 bump 至 7.57.5；未发版/部署）｜待大师人工确认**
+**文档结束｜v7.50–7.57 执行完毕（v7.57.5 已发版上线，ops/dev 双端 7.57.5 ok）｜待大师人工确认**

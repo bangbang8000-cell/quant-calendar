@@ -370,7 +370,17 @@ git status --porcelain && git log -2 --oneline && git rev-parse HEAD
 | 发布条件 | 以 v7.57.5 打 tag 跑 CI；硬门（layer1/ui/security/layer2/dist-sync 及 8 个非 continue-on-error job）必须全绿才升级生产 |
 | 回滚锚点 | 代码 `1e910116` / tag `v7.49.0`；生产升级前备份目录 + bundle 制品；GHCR 回滚不依赖镜像（patch 版无镜像） |
 
-> 本节为执行后的事实回写；CI run id、生产备份锚点与双端冒烟结果待执行后由主理人继续回填。
+**执行后回填（主理人独立验证，2026-12-21）**：
+
+| 项 | 实测值 |
+|---|---|
+| tag / commit | `v7.57.5` → `3aab567f3b2d497ecff014f4e053dd584f9de609`（远端 tag 对象 `1d992965…`），origin/gitlab 均已推送，旧五个 tag 未删未覆盖 |
+| GitHub CI | run `50766791463` = **success**：layer1 15s / ui-system 8s / security 59s / layer2 9m9s / dist-sync 25s / rbac 55s / performance 49s / pit 43s / bundle-size 26s / split-parity 52s / e2e-visual 5m56s 全绿；`mobile-smoke` FAIL 但 `continue-on-error`，非阻塞（空库/headless 手势 8 项） |
+| Docker | run `50766791517` success；patch `.5` 按设计 SKIPPED build-and-push，仅 prune，保留 `v7.57.0`/`v7.49.0`，删除 0 条 |
+| 制品 | 本地/远端 sha256 `e970897dcfb56f06969a55bd80f41f98481b7e08053cdc14075f4e012ac04921`（129M），凭据文件 grep 为空 |
+| 生产升级 | ops(8000) 7.49.0→7.57.5，备份 `pre-20261221-172515-ops`（964M）；dev(8001) 7.49.0→7.57.5，备份 `pre-20261221-172547-dev`（514M） |
+| 双端冒烟 | 8000/8001 均 `version=7.57.5 status=ok`、self_check `healthy=true ok=9 warn=1 fail=0`；manifest version/git_commit/git_tag 一致；首页注入 `v=7.57.5` |
+| 未做 | 改密、配强口令、补数、真实回滚演练、容器镜像发布（patch 版）、GitLab pipeline 号（API 无权限，未杜撰） |
 
 ---
 
