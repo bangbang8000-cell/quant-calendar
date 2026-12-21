@@ -381,9 +381,10 @@ class RealtimeQuoteSource:
             symbols.append(suffix.lower() + ts_code)
         if not symbols:
             raise RuntimeError('无合法腾讯行情代码')
+        req_timeout = timeout if timeout is not None else self._timeout
         resp = requests.get(TENCENT_QUOTE_URL % ','.join(symbols),
                             headers={'User-Agent': 'Mozilla/5.0'},
-                            timeout=timeout if timeout is not None else self._timeout)
+                            timeout=req_timeout)
         resp.encoding = 'gbk'
         wanted = set(codes)
         quotes = {}
