@@ -209,6 +209,9 @@ def test_five_dim_audit_flags_frontend_gap_honestly():
            —— 检测能力用伪造标记验证, 避免为了绿灯而把检查改瞎。
       v7.12 C1 由子串匹配改为「后端真实路由 × 前端路径字面量」结构化比对, 修掉
            "/score?date=" 被 v6.x 日历评分误命中的假绿; 自证改为"伪造域"与"空前端"两路。
+      v7.52 FR-752-D01 域清单改自动发现(44 个已交付域 + 14 个逐条附因的 exclude);
+           "待接入"仅允许出现在"待接入(已登记排除)"段落, 不再等于漏接。
+           检测能力自证（伪造域/空前端）继续保留, 保证 C1 非恒绿。
     """
     audit = five_dim_audit.run_audit()
     fails = [r["id"] for r in audit["results"] if r["status"] == "fail"]
@@ -216,8 +219,22 @@ def test_five_dim_audit_flags_frontend_gap_honestly():
 
     c1 = next(r for r in audit["results"] if r["id"] == "C1")
     assert c1["status"] == "pass", "C1 应已收口, 实际 %s: %s" % (c1["status"], c1["detail"])
-    assert "待接入" not in c1["detail"], "C1 仍报缺口: %s" % c1["detail"]
-    assert "7/7" in c1["detail"], "C1 覆盖率应达 7/7, 实际: %s" % c1["detail"]
+    # 漏接/未交付一律不许出现；"待接入"只允许作为已登记排除的标签出现。
+    assert "已交付但未接入" not in c1["detail"], "C1 仍报漏接: %s" % c1["detail"]
+    assert "后端无对应路由" not in c1["detail"], "C1 仍有未交付域: %s" % c1["detail"]
+    assert "待接入(已登记排除)" in c1["detail"], "C1 未逐条登记排除项: %s" % c1["detail"]
+    total_domains = len(five_dim_audit.FRONTEND_DOMAINS)
+    exclusions = five_dim_audit.DOMAIN_EXCLUSIONS
+    assert exclusions and 0 < len(exclusions) <= five_dim_audit.MAX_DOMAIN_EXCLUSIONS
+    assert set(exclusions) <= set(five_dim_audit.FRONTEND_DOMAINS), \
+        "exclude 含未发现域，可能靠加排除项换绿"
+    assert all(isinstance(reason, str) and reason.strip()
+               for reason in exclusions.values()), "exclude 必须逐条附原因"
+    expected_reached = total_domains - len(exclusions)
+    assert expected_reached > 0
+    assert f"前端已接入 {expected_reached}/{expected_reached} 个自动发现域" in c1["detail"], \
+        "C1 分子/分母必须与自动发现域同源: %s" % c1["detail"]
+    assert c1["value"] == 1.0
     assert audit["verdict"] == "PASS"
 
     # 检测能力自证 1: 伪造一个后端不存在的域 → 计为"后端无对应路由", 不得算作可达

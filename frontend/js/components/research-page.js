@@ -84,13 +84,18 @@
       function isRecentEntry(sub) {
         try { return localStorage.getItem('quant_last_subpage') === sub; } catch (e) { return false; }
       }
-      // v7.54 (FR-754-U02): 页面级 researchEmptyText 覆盖已删除, 统一走 state-copy / i18n。
+      // v7.54 (FR-754-U02): 页面级 researchEmptyText 文案覆盖已删除；
+      // v7.36 (R3 / PAG-07): 表格空值格式化统一复用 state-copy.emptyText（灰「—」，非文案覆盖）。
+      const emptyText = (window.__quantModules && window.__quantModules.stateCopy && window.__quantModules.stateCopy.emptyText)
+        || function (v) { return (v === null || v === undefined || v === '') ? '—' : v; };
 
       // ===== 策略管理 (v3.19 策略研究 P0) =====
       const strategies = ref([]);
       const strategiesLoading = ref(false);
       const strategiesError = ref(false);
-      // v7.54 (FR-754-U02): strategiesErrorText 局部覆盖已删除, 错误标题统一 t('state.error')。
+      // v7.54 (FR-754-U02): strategiesErrorText 标题覆盖已删除, 错误标题统一走 t('common.errorTitle')（与 state-copy 同文案别名）。
+      // v7.51 (U-104): 15s 超时需在诊断条上与普通失败可区分；只承载 detail，不改可见标题。
+      const strategiesErrorDetail = ref('');
       const strategiesWarn = ref('');        // V6.9.4 (F6.2): 数据文件缺失提示条
       const activeStrategyId = ref('');
       const paramValues = ref({});
@@ -124,6 +129,7 @@
         const seq = ++_s.n;
         strategiesLoading.value = true;
         strategiesError.value = false;
+        strategiesErrorDetail.value = '';
         strategiesWarn.value = '';
         try {
           const res = await fetchJsonWithTimeout('/api/strategies', { headers: _authHeaders() });
@@ -139,6 +145,7 @@
             if (res.warn) strategiesWarn.value = String(res.warn);
           } else {
             strategiesError.value = true;
+            strategiesErrorDetail.value = (res && res.detail) ? String(res.detail) : '策略列表加载失败（接口返回异常）';
           }
           if (list !== null) {
             strategies.value = list;
@@ -151,6 +158,10 @@
           if (seq !== _s.n) return;
           console.error('[research] 策略列表加载失败:', e);
           strategiesError.value = true;
+          // 请求超时与普通失败分开提示（沿用 error-map 的 9 类口径：timeout.title = 请求超时）
+          strategiesErrorDetail.value = isTimeoutError(e)
+            ? '请求超时（15s），请检查后端服务后重试'
+            : ('策略列表加载失败: ' + ((e && e.message) || '网络错误'));
         } finally {
           // v6.4: 加载态复位**无条件**执行 —— 不能再挂在"序号仍最新"上
           strategiesLoading.value = false;
@@ -816,7 +827,7 @@
       return {
         ...state,
         strategyManageMode, openStrategyManage,
-        researchWeeklyFocus, isRecentEntry,
+        researchWeeklyFocus, isRecentEntry, emptyText,
         workbenchTab, qrTab,
         btHistory, btHistoryLoading, btHistoryError, btHistoryDays, loadBtHistory,
         btHistorySelected, btAllSelected, toggleBtSelectAll, deleteBtHistory, batchDeleteBtHistory,
@@ -831,7 +842,7 @@
         loadMarketReviews, openMarketReview, toggleMarketReviewDate, backToMarketReviewList, loadMarketReviewDetail,
         marketReviewChgClass, marketReviewChgText, marketReviewSrcEntries,
         fmtPct, fmtEmotion,
-        strategies, strategiesLoading, strategiesError, strategiesWarn,
+        strategies, strategiesLoading, strategiesError, strategiesErrorDetail, strategiesWarn,
         activeStrategyId, activeStrategy, paramValues,
         strategyRunning, ptradeCode, strategyRuns,
         savingProfile, variantSaving,

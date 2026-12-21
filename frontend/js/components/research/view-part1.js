@@ -12,8 +12,10 @@ window.__quantModules.researchPage.part1 = `
                         <!-- v7.36 (R3 / PAG-07): 本周研究重点一句话 -->
                         <div class="research-weekly-focus">{{ researchWeeklyFocus }}</div>
                         <!-- 6.3.1 (T-6.3.1.3): 四态统一 — 加载/错误/空态收敛到 qc-state-panel -->
+                        <!-- v7.54: 可见标题统一单一来源；具体业务语义与超时差异由 aria-label / 诊断条承载 -->
+                        <div v-if="strategiesErrorDetail" class="text-danger-semibold mt-8" role="alert">{{ strategiesErrorDetail }}</div>
                         <qc-state-panel v-if="strategiesLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="strategiesError" type="error" :title="t('state.error')" :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
+                        <qc-state-panel v-else-if="strategiesError" type="error" :title="t('common.errorTitle')" :aria-label="t('state.strategiesError')" :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
                         <qc-state-panel v-else-if="strategies.length === 0 && variants.length === 0 && customs.length === 0" type="empty" icon="flask-conical" :title="t('state.emptyStrategyResearch')" :desc="t('state.descEmptyStrategyResearch')" action-text="去策略管理" action-key="go_strategy"></qc-state-panel>
                         <template v-else>
                         <!-- v7.29 (DS2 M3): 快速入口走 StatCard 契约 (图标 + 数值 + 标签) -->
@@ -44,7 +46,7 @@ window.__quantModules.researchPage.part1 = `
                                             <td>{{ fmtNum(r.sharpe_ratio) }}</td>
                                             <!-- v7.22: 胜率无正号；时间单行显示 -->
                                             <td>{{ fmtPct(r.win_rate).replace('+', '') }}</td>
-                                            <td class="text-sm-tertiary qr-ts">{{ r.ts ? r.ts.slice(0, 16).replace('T', ' ') : t('state.empty') }}</td>
+                                            <td class="text-sm-tertiary qr-ts">{{ emptyText(r.ts ? r.ts.slice(0, 16).replace('T', ' ') : '') }}</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -119,9 +121,10 @@ window.__quantModules.researchPage.part1 = `
                         <template v-if="qrTab === 'run'">
                         <!-- V6.9.4 (F6.2): 持仓数据文件缺失可诊断提示条 (策略定义列表仍可用) -->
                         <div v-if="strategiesWarn" class="text-danger-semibold mt-8" role="alert"><qc-icon name="alert-triangle" :size="14" /> {{ strategiesWarn }}</div>
+                        <div v-if="strategiesErrorDetail" class="text-danger-semibold mt-8" role="alert">{{ strategiesErrorDetail }}</div>
                         <!-- v3.19 (策略研究 P0): 策略注册表 → schema 表单 → 运行/回测/PTrade 导出 -->
                         <qc-state-panel v-if="strategiesLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="strategiesError" type="error" :title="t('state.error')"
+                        <qc-state-panel v-else-if="strategiesError" type="error" :title="t('common.errorTitle')" :aria-label="t('state.strategiesManageError')"
                             :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
                         <qc-state-panel v-else-if="strategies.length === 0" type="empty" icon="flask-conical" :title="t('state.emptyStrategy')" :desc="t('state.descEmptyStrategy')" action-text="去创建策略" action-key="go_strategy"></qc-state-panel>
                         <template v-else>
@@ -464,8 +467,9 @@ window.__quantModules.researchPage.part1 = `
                             </el-collapse>
                         </div>
                         <!-- 6.3.1 (T-6.3.1.3): 四态统一 — 策略管理加载/错误/空态 -->
+                        <div v-if="strategiesErrorDetail" class="text-danger-semibold mt-8" role="alert">{{ strategiesErrorDetail }}</div>
                         <qc-state-panel v-if="strategiesLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="strategiesError" type="error" :title="t('state.error')" :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
+                        <qc-state-panel v-else-if="strategiesError" type="error" :title="t('common.errorTitle')" :desc="t('state.descService')" @retry="loadStrategies"></qc-state-panel>
                         <qc-state-panel v-else-if="strategies.length === 0 && variants.length === 0 && customs.length === 0" type="empty" icon="layers" :title="t('state.emptyStrategyManage')" :desc="t('state.descEmptyStrategyManage')" action-text="去创建策略" action-key="go_strategy"></qc-state-panel>
                         <template v-if="strategyManageMode === 'template'">
                         <!-- v3.22 (I3A): 第1步 选择母本 + 复制 -->

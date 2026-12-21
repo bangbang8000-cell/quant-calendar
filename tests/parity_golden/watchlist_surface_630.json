@@ -1,5 +1,5 @@
 {
- "count": 94,
+ "count": 95,
  "keys": [
   "REALTIME_DEGRADED_TEXT",
   "REALTIME_FALLBACK_TEXT",
@@ -27,6 +27,7 @@
   "dataRefreshReloading",
   "dataRefreshSaved",
   "dataRefreshSaving",
+  "degradedNotice",
   "deleteSelectedHistory",
   "deleteSingleHistory",
   "disconnectRealtimeQuotes",
@@ -121,6 +122,7 @@
   "dataRefreshConfig": "ref",
   "dataRefreshReloading": "ref",
   "dataRefreshSaving": "ref",
+  "degradedNotice": "function",
   "deleteSelectedHistory": "function",
   "deleteSingleHistory": "function",
   "disconnectRealtimeQuotes": "function",
@@ -192,5 +194,6 @@
   "watchlistRenderGuard": "ref",
   "realtimeRatioAvailable": "function"
  },
- "_note_6_6": "6.6 M1 自选列表 P0-1a/1b: +6 成员 (realtimeWsStateText/watchlistRenderGuard/auditWatchlistRender/dismissWatchlistRenderGuard/exportPageDiagnostics/reloadPage)"
+ "_note_6_6": "6.6 M1 自选列表 P0-1a/1b: +6 成员 (realtimeWsStateText/watchlistRenderGuard/auditWatchlistRender/dismissWatchlistRenderGuard/exportPageDiagnostics/reloadPage)",
+ "_note_7_54": "v7.54 FR-754-U01 +1 degradedNotice: 降级三要素文案(reason/来源/截至时间)接入自选域返回面, 由 watchlist/realtime.js 导出并供模板直接渲染; 显式登记避免被对拍门禁误判为未登记新增, 功能面不删。"
 }

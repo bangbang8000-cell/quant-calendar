@@ -11,6 +11,8 @@
   - 装配期 ReferenceError（缺失 ctx 依赖）→ node 非零退出 + stderr 断言失败
 
 基线来源：拆分前的 frontend/js/watchlist.js（同一探针采集），故基线语义与现网一致。
+后续新增成员须在 parity_golden/watchlist_surface_630.json 登记（keys/types/count + `_note_*`
+写明版本与 reason）；未登记的新增仍按「未登记成员」判红，不因登记机制放宽对拍。
 """
 import json
 import os
@@ -52,6 +54,22 @@ global.ElementPlus = {
 global.WebSocket = function () { this.readyState = 0; this.close = () => {}; };
 """
 
+# v7.54 FR-754-U01: REALTIME_DEGRADED_TEXT / REALTIME_FALLBACK_TEXT 已由裸字符串改为
+# core.js 的文案表 getter（值来自 degraded-copy.js）。生产加载顺序为
+# degraded-copy.js → core.js → watchlist 域片段；旧探针只 eval 域片段，两个常量解析成
+# undefined，造成「类型漂移」假红。这里按同一顺序加载真实文件（不 mock 常量值）：
+# 用 IIFE 屏蔽 module.exports，强制 UMD 的 degraded-copy.js 走浏览器分支登记到 window。
+CORE_BOOTSTRAP = r"""
+(function () {
+  var module = undefined; var exports = undefined; var self = global.window;
+  eval(fs.readFileSync(%r, 'utf8'));
+})();
+eval(fs.readFileSync(%r, 'utf8'));
+""" % (
+    os.path.join(FRONTEND, "js", "degraded-copy.js").replace("\\", "/"),
+    os.path.join(FRONTEND, "js", "core.js").replace("\\", "/"),
+)
+
 PROBE = r"""
 const REG = process.argv[1];
 const regText = fs.readFileSync(REG, 'utf8');
@@ -88,7 +106,7 @@ def _load(sources):
     if shutil.which("node") is None:
         pytest.skip("node 不可用")
     evals = "".join("eval(fs.readFileSync(%r, 'utf8'));\n" % p for p in sources)
-    code = PRELUDE + evals + PROBE
+    code = PRELUDE + CORE_BOOTSTRAP + evals + PROBE
     reg = os.path.join(FRONTEND, "js", REGISTRATION)
     proc = subprocess.run(["node", "-e", code, reg],
                           capture_output=True, text=True, timeout=60)

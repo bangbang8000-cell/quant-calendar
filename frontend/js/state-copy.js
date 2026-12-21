@@ -81,6 +81,11 @@
     return (COPY[lang][state] || COPY['zh-CN'].empty).desc;
   }
 
+  // v7.36 (R3 / PAG-07): 表格空值统一走灰「—」的格式化契约（非文案覆盖，供页面直接复用）
+  function emptyText(v) {
+    return (v === null || v === undefined || v === '') ? '—' : v;
+  }
+
   function validate() {
     const errors = [];
     LOCALES.forEach(function (lang) {
@@ -92,6 +97,6 @@
     return { ok: errors.length === 0, errors: errors };
   }
 
-  const api = { LOCALES: LOCALES, STATES: STATES, COPY: COPY, flat: flat, title: title, desc: desc, validate: validate };
+  const api = { LOCALES: LOCALES, STATES: STATES, COPY: COPY, flat: flat, title: title, desc: desc, emptyText: emptyText, validate: validate };
   return api;
 });

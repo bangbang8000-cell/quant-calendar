@@ -321,9 +321,9 @@
       "ai.totalEval",
       "ai.viewAll",
       "ai.watchlist",
+      "common.emptyDesc",
+      "common.emptyTitle",
       "state.descEmptyFocus",
-      "state.empty",
-      "state.empty.desc",
       "state.emptyFocus"
     ],
     "icons": [
@@ -415,8 +415,8 @@
       "tradeSaving",
       "trades"
     ],
-    "template_len": 83975,
-    "template_sha": "f3f4db5ca067a708"
+    "template_len": 83981,
+    "template_sha": "4b12fa096aba4d13"
   },
   "AutoEvaluateDialog": {
     "classes": [
@@ -1903,6 +1903,8 @@
       "a11y.reviewDetail",
       "a11y.viewMarketReview",
       "common.disclaimer",
+      "common.emptyTitle",
+      "common.errorTitle",
       "research.quantResearch",
       "state.backtestError",
       "state.descBacktest",
@@ -1911,11 +1913,11 @@
       "state.descEmptyStrategyResearch",
       "state.descNetwork",
       "state.descService",
-      "state.empty",
       "state.emptyStrategy",
       "state.emptyStrategyManage",
       "state.emptyStrategyResearch",
-      "state.error"
+      "state.strategiesError",
+      "state.strategiesManageError"
     ],
     "icons": [
       "alert-triangle",
@@ -1982,6 +1984,7 @@
       "deleteBtHistory",
       "deleteProfile",
       "deleteResearchHistory",
+      "emptyText",
       "expandedRunId",
       "exportActivePtradeCode",
       "exportResearchHistory",
@@ -2101,6 +2104,7 @@
       "specFields",
       "strategies",
       "strategiesError",
+      "strategiesErrorDetail",
       "strategiesLoading",
       "strategiesWarn",
       "strategyCardRows",
@@ -2130,8 +2134,8 @@
       "variants",
       "workbenchTab"
     ],
-    "template_len": 98405,
-    "template_sha": "a98e82e07d84c51a"
+    "template_len": 99044,
+    "template_sha": "d5a8581130c29714"
   },
   "SetupWizardDialog": {
     "classes": [
@@ -2308,9 +2312,9 @@
     ],
     "i18n_keys": [
       "a11y.shorttermDateList",
+      "common.emptyTitle",
       "state.descEmptyPool",
       "state.descNetworkOrService",
-      "state.empty",
       "state.emptyPool",
       "state.intradayError"
     ],
@@ -2458,8 +2462,8 @@
       "ztCards",
       "ztPageRows"
     ],
-    "template_len": 46426,
-    "template_sha": "1ef0f64a25a9714a"
+    "template_len": 46474,
+    "template_sha": "ef4af255f82aecf9"
   },
   "Sidebar": {
     "classes": [
@@ -3724,6 +3728,9 @@
       "v-model"
     ],
     "i18n_keys": [
+      "common.emptyDesc",
+      "common.emptyTitle",
+      "common.loading",
       "common.unitStock",
       "lang.en",
       "lang.ja",
@@ -3741,7 +3748,6 @@
       "state.descRetryDict",
       "state.descRetryHealth",
       "state.descService",
-      "state.empty",
       "state.emptyDictField",
       "state.emptyFreshness",
       "state.factCheckError",
@@ -3923,8 +3929,8 @@
       "toggleAlertRule",
       "viewIcon"
     ],
-    "template_len": 125436,
-    "template_sha": "d0d2725d37f49010"
+    "template_len": 125610,
+    "template_sha": "9c7df02deda70940"
   },
   "TimingRadar": {
     "classes": [

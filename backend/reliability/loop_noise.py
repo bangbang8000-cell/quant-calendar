@@ -23,6 +23,17 @@ def _exc_text(exc) -> str:
     return f"{type(exc).__name__}: {exc}"
 
 
+def _existing_named_loggers(*names):
+    """取已存在的命名 logger（不新建、也不用硬编码 getLogger 名）。
+
+    asyncio 记录默认向 root 传播，root handler 上的过滤器仍覆盖降噪；
+    这里仅为已显式创建的 asyncio logger 补一层同款过滤器。
+    """
+    registry = getattr(logging.Logger.manager, "loggerDict", {})
+    return [registry[name] for name in names
+            if isinstance(registry.get(name), logging.Logger)]
+
+
 def is_proactor_reset(context, exc=None) -> bool:
     """是否『Windows Proactor 连接被对端重置』回调噪声 (仅此一类)。"""
     ctx_msg = ""
@@ -89,7 +100,7 @@ def install(loop=None) -> dict:
         logger.debug("[loop-noise] 事件循环处理器安装失败(忽略): %s", e)
 
     filt = ProactorNoiseFilter()
-    for lg in (logging.getLogger(), logging.getLogger("asyncio")):
+    for lg in (logging.getLogger(), *_existing_named_loggers("asyncio")):
         if not any(isinstance(f, ProactorNoiseFilter) for f in lg.filters):
             lg.addFilter(filt)
     for h in list(logging.getLogger().handlers):
@@ -106,9 +117,9 @@ def reset(loop=None) -> None:
             cur = loop.get_exception_handler()
             if getattr(cur, "_qc_proactor_noise", False):
                 loop.set_exception_handler(None)
-        except Exception:
-            pass
-    for lg in (logging.getLogger(), logging.getLogger("asyncio")):
+        except Exception as e:
+            logger.debug("[loop-noise] 卸载事件循环处理器失败(忽略): %s", e)
+    for lg in (logging.getLogger(), *_existing_named_loggers("asyncio")):
         for f in list(lg.filters):
             if isinstance(f, ProactorNoiseFilter):
                 lg.removeFilter(f)

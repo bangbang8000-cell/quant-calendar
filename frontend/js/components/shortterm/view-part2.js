@@ -115,7 +115,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                                 <el-pagination v-if="lhbRows && lhbRows.length > 200" small layout="prev, pager, next, total" :total="lhbRows.length" :page-size="PAGE_SIZE" v-model:current-page="lhbPage" class="mt-4"></el-pagination>
                             </div>
                         </div>
-                        <qc-state-panel v-else type="empty" :title="t('state.empty')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
+                        <qc-state-panel v-else type="empty" :title="t('common.emptyTitle')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
                     </div>
 
                     <!-- 板块资金 (V5.2.1: 行业/概念资金流, 今日/5日/10日窗口) -->
@@ -159,7 +159,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                             </div>
                             <div class="text-xs-tertiary mt-4">数据源: {{ sectorSource }} · 实时值口径: 盘中为实时快照, 历史场次仅最近一次抓取值</div>
                         </div>
-                        <qc-state-panel v-else type="empty" :title="t('state.empty')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
+                        <qc-state-panel v-else type="empty" :title="t('common.emptyTitle')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
                     </div>
 
                     <!-- 盘中核验 (V5.2.2: 6 时点快照) -->
@@ -194,7 +194,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                                 </el-table>
                             </div>
                         </div>
-                        <qc-state-panel v-else type="empty" :title="t('state.empty')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
+                        <qc-state-panel v-else type="empty" :title="t('common.emptyTitle')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
                     </div>
 
                     <!-- v7.3.0: 回测与审计（PIT 审计结论 + 样本内外回测 + 财务分位入口） -->
@@ -209,7 +209,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                             </div>
                         </div>
                         <qc-state-panel v-if="labLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="labError" type="empty" :title="t('state.empty')"
+                        <qc-state-panel v-else-if="labError" type="empty" :title="t('common.emptyTitle')"
                             :desc="labReason" action-text="重试" @action="loadLab(true)"></qc-state-panel>
                         <div v-else class="lab-grid">
                             <div v-for="blk in labBlocks" :key="blk.title" class="lab-col">
@@ -235,7 +235,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                             </div>
                         </div>
                         <qc-state-panel v-if="pulseLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="pulseError" type="empty" :title="t('state.empty')"
+                        <qc-state-panel v-else-if="pulseError" type="empty" :title="t('common.emptyTitle')"
                             :desc="pulseReason" action-text="重试" @action="loadPulse(true)"></qc-state-panel>
                         <div v-else class="pulse-grid">
                             <div v-for="g in pulseGroups" :key="g.title" class="pulse-col">
@@ -263,7 +263,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                         </div>
                         <qc-state-panel v-if="industryLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="industryError" type="empty"
-                            :title="t('state.empty')" :desc="industryReason"
+                            :title="t('common.emptyTitle')" :desc="industryReason"
                             action-text="重试" @action="loadIndustryStrength(true)"></qc-state-panel>
                         <div v-else class="table-container">
                             <el-table :data="industryVisibleRows" size="small" max-height="360">
@@ -297,7 +297,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                         </div>
                         <qc-state-panel v-if="sentimentLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="sentimentError" type="empty"
-                            :title="t('state.empty')" :desc="sentimentReason"
+                            :title="t('common.emptyTitle')" :desc="sentimentReason"
                             action-text="重试" @action="loadSentiment(true)"></qc-state-panel>
                         <div v-else class="sentiment-grid">
                             <div class="sentiment-col">
@@ -343,7 +343,7 @@ window.__quantModules.shorttermPage.part2 = `                        <!-- v7.18 
                         </div>
                         <qc-state-panel v-if="eventsLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="eventsError" type="empty"
-                            :title="t('state.empty')" :desc="eventsReason"
+                            :title="t('common.emptyTitle')" :desc="eventsReason"
                             action-text="重试" @action="loadEventsFlash(true)"></qc-state-panel>
                         <div v-else>
                             <div v-for="e in eventsRows" :key="e.id" class="event-row">

@@ -99,9 +99,32 @@ def test_export_score_is_csv_and_revokes_url():
 # ---------- L3: C1 判定 ----------
 
 def test_c1_counts_all_domains_with_evidence():
+    """C1: 自动发现域 44/44 全可达 + exclude 逐条附因 (v7.52 FR-752-D01)。
+
+    防造假口径（不可退化为恒绿）：
+      - 分子/分母同源：自动发现域数 − 已登记排除数 == 已接入数，禁止硬编码 7/7/44/44；
+      - exclude 清单非空、逐条有原因、且必须是已发现域的子集（防凭空加排除换绿）；
+      - 五维评分证据必须落在真实评分路由上（不是任何含 score 的历史路由）。
+    """
     res = five_dim_audit.check_c1_frontend_reach()
     assert res["status"] == "pass"
-    assert "7/7" in res["detail"]
+    assert res["value"] == 1.0
+
+    total_domains = len(five_dim_audit.FRONTEND_DOMAINS)
+    exclusions = five_dim_audit.DOMAIN_EXCLUSIONS
+    assert total_domains > 0, "自动发现域清单为空，C1 已失去检测能力"
+    assert 0 < len(exclusions) <= five_dim_audit.MAX_DOMAIN_EXCLUSIONS
+    assert set(exclusions) <= set(five_dim_audit.FRONTEND_DOMAINS), \
+        "exclude 含未发现域，可能靠加排除项换绿"
+    assert all(isinstance(reason, str) and reason.strip()
+               for reason in exclusions.values()), "exclude 必须逐条附原因"
+    expected_reached = total_domains - len(exclusions)
+    assert expected_reached > 0
+    assert f"前端已接入 {expected_reached}/{expected_reached} 个自动发现域" in res["detail"]
+    assert "待接入(已登记排除)" in res["detail"]
+    for name in exclusions:
+        assert name in res["detail"], f"排除项 {name} 未在审计输出中逐条列出"
+
     # 五维评分的证据必须落在真实评分路由上(而不是任何含 score 的历史路由)
     assert "/api/strategies/scores" in res["detail"]
 

@@ -337,8 +337,8 @@ window.__quantModules.aiPage.part2 = `                        <qc-detail-split :
                             </div>
                             <qc-state-panel v-if="equityLoading" type="loading"></qc-state-panel>
                             <!-- v7.37 (R4 / R4-18): 收益曲线空态统一为图标+说明+行动 -->
-                            <qc-state-panel v-else-if="!equityHasData" type="empty" icon="bar-chart-3" :title="t('state.empty')"
-                                :desc="equityNote || t('state.empty.desc')">
+                            <qc-state-panel v-else-if="!equityHasData" type="empty" icon="bar-chart-3" :title="t('common.emptyTitle')"
+                                :desc="equityNote || t('common.emptyDesc')">
                                 <template #action>
                                     <el-button size="small" type="primary" @click="loadEquity(equityDays)">刷新数据</el-button>
                                 </template>
