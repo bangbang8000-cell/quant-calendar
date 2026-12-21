@@ -341,4 +341,21 @@ git status --porcelain && git log -2 --oneline && git rev-parse HEAD
 
 ---
 
+## 11 v7.57.4 集中清理版（2026-12-21 · 大师裁定「暂停发版、集中清理后一次发」）
+
+| 项 | 实况 |
+|---|---|
+| 触发 | CI run 50745804617 的 `gate-unit.sh` 首次真跑全量 5642 用例 → 17 failed / 5625 passed；主理人本地复现 15 项并纠正 ops「历史测试债」定性（多为 7.50–7.57 本轮改动引入） |
+| 修复分工 | frontend-engineer 10 项（`--qc-sticky-offset` 令牌、五语别名接线保持 state-copy 单一来源、死键 aria-label、空态/超时文案、themes-pages.css 1200 行）；backend-engineer 2 项（loop_noise 去硬编码 logger 名 + 静默 except 改 DEBUG 留痕）；qa-engineer 5 项（C1 44/44 同源动态断言且保留 anti-fake、五维语义、degradedNotice 登记、CI 无 `.env` 时 skip 但存在时严格扫描、user_manager 测试隔离） |
+| 附加闭环 | A04 指纹经主理人授权重建，仅 AiPage/ResearchPage/ShorttermPage/SystemPage 四项漂移，其余 38 项不变；7.56 新增 AI 函数登记进 backend_surfaces golden；dist 重建为 `index-C5L7K6XI.js`，引用完整 |
+| 本地假红 | `test_v69x4_ui_fixes` 因 node_modules element-plus 2.14.10 vs lock/vendored 2.14.5 红，CI 按锁装 2.14.5 不红；`test_request_slo_gate` 因开发服务器真实慢请求污染 `logs/app.log` 红，精确移除该行后 12 passed，判据未改 |
+| 主理人复核 | 合并 46 个测试文件 **471 passed**（含原 17 项、parity、i18n/state-copy 全量、28 文件跨版本）；ruff backend/ 0 error；五维 100.0 PASS；模板 checked=9 failed=0；版本 5 源一致 |
+| 发布计划 | 不再发新补丁试探；以 v7.57.4 打 annotated tag 跑 CI。layer1/UI/security/layer2 及此前 skipped 的 8 个 job 必须全绿（e2e-visual 的 15 个过期选择器 `continue-on-error` 单独记录）后才升级生产 |
+| 回滚锚点 | 代码 `1e910116` / tag `v7.49.0`；生产升级前备份目录 + bundle 制品；GHCR 7.49.0 镜像可能被 prune，回滚不依赖镜像 |
+| 仍未授权 | 改密/配强口令、真实回滚演练、e2e/mobile 转阻塞、补数、部署后的生产重启观察窗口（本版 CI 全绿后另行授权升级） |
+
+> 本节为执行后的事实回写；v7.57.4 的 CI run id、生产备份锚点与双端冒烟结果待执行后由主理人继续回填。
+
+---
+
 > **免责声明**：本文件为方案文档，所有「待执行」步骤均未实施。文中提交号、CI run id、备份锚点凡未填具体值处均为占位符，执行后由主理人回填；本方案不杜撰任何提交号或 run id。
