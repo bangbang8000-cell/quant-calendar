@@ -307,4 +307,21 @@ git status --porcelain && git log -2 --oneline && git rev-parse HEAD
 
 ---
 
+## 9 v7.57.2 补丁修订（2026-12-21 · 大师授权口径）
+
+| 项 | 实况 |
+|---|---|
+| v7.57.1 发布动作 | tag `v7.57.1` 建于 `c430db90`，已推 origin/gitlab；v7.57.0 tag 未删未覆盖 |
+| GitHub CI | run `50740066778` = **failure**：锁漂移已修好（gate-lock-drift PASS），但 `layer1-lint-contract` 的 ruff 步骤新暴露 5 处 E702（`backend/api/v1/portfolio.py` 505/548/553/660/665，本轮 7.51 引入，v7.49.0 基线无）；其余 10 job 仍被 `needs` skipped |
+| e2e-visual | 仍 15 场景过期选择器失败（`.login-box`/`.qc-sidebar-link`），`continue-on-error`，非本轮回归 |
+| GHCR | Docker run `50740066920` success，但 `build-and-push` 因 `endsWith(ref_name,'.0')` 被 skip（patch 版不产镜像，符合既有决策）；仅 prune 运行，保留 `v7.57.0`/`v7.49.0`，删除 0 条，`latest` 仍指 v7.57.0 |
+| 生产 | **未升级**：ops(8000)/dev(8001) 仍 7.49.0 ok |
+| 大师裁定 | 不改写已发布 tag；发 **v7.57.2** 补丁拆开 E702 并重跑 CI，全绿后再升级生产 |
+| 修复与复核 | 提交 `248c5e91`：5 处改为等价元组赋值/表达式，try/finally 语义不变；同文件压缩回 699 行过五维 E1（100.0 PASS）。主理人独立复核：ruff `backend/` 0 error、五维 100.0 PASS、28 文件 289 passed |
+| 回滚提示 | 生产回滚仍以升级前备份目录 + bundle 制品为锚点，不依赖 GHCR（patch 版无镜像） |
+
+> 本节为执行后的事实回写；v7.57.2 的 CI run id、生产备份锚点与双端冒烟结果待执行后由主理人继续回填。
+
+---
+
 > **免责声明**：本文件为方案文档，所有「待执行」步骤均未实施。文中提交号、CI run id、备份锚点凡未填具体值处均为占位符，执行后由主理人回填；本方案不杜撰任何提交号或 run id。
