@@ -358,4 +358,20 @@ git status --porcelain && git log -2 --oneline && git rev-parse HEAD
 
 ---
 
+## 12 v7.57.5 发布候选（2026-12-21 · 白屏与 dist 修复后）
+
+| 项 | 实况 |
+|---|---|
+| v7.57.4 CI run 50761145582 | layer1/ui/security/**layer2（原 17 项全修）**/split-parity/pit/rbac/performance/bundle-size 均 PASS；**唯一硬门 dist-sync-gate FAIL**；mobile-smoke 与 e2e-visual 是 `continue-on-error`，非硬阻塞（ops 已更正口径） |
+| 白屏真缺陷 | `frontend/js/app-logic.js` 的 return 引用 `degradedNotice` 但漏从 `__watchlistDomain` 解构 → `createAppLogic` 抛 ReferenceError → 整页空壳；QA/主理人双重复现并验证注入兜底即恢复 |
+| 修复 | `app-logic.js` 补解构（仅一行）；`bash scripts/ci/build-frontend.sh` 按锁 `npm ci` 重装 element-plus 2.14.5，两次独立构建哈希一致；index-Ccz98XJY.js，vendor 三件与 CI 一致 |
+| 验证 | 浏览器复验：`.qc-mobile-nav`=1、`.qc-mobile-tab`=5、`#app` 非空、pageerror=[]；mobile_smoke M-01 五项全绿；171/175 项相关测试通过（parity/consistency/degraded_copy/state_copy/i18n/doc truth）；模板 9/0；五维 100.0 PASS |
+| 非阻塞遗留 | mobile-smoke 剩余 8 项：种子数据缺失（日历池/自选/复盘空库）与 headless 手势派发类；CI job `continue-on-error: true` 且不跑种子数据准备，不伪造绿灯；建议另立测试基建任务补种子数据与手势可靠性 |
+| 发布条件 | 以 v7.57.5 打 tag 跑 CI；硬门（layer1/ui/security/layer2/dist-sync 及 8 个非 continue-on-error job）必须全绿才升级生产 |
+| 回滚锚点 | 代码 `1e910116` / tag `v7.49.0`；生产升级前备份目录 + bundle 制品；GHCR 回滚不依赖镜像（patch 版无镜像） |
+
+> 本节为执行后的事实回写；CI run id、生产备份锚点与双端冒烟结果待执行后由主理人继续回填。
+
+---
+
 > **免责声明**：本文件为方案文档，所有「待执行」步骤均未实施。文中提交号、CI run id、备份锚点凡未填具体值处均为占位符，执行后由主理人回填；本方案不杜撰任何提交号或 run id。
