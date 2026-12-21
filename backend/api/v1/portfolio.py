@@ -502,7 +502,7 @@ def _fill_plan_prices(items: list):
                 _quote_meta.set((0, 'upstream'))
         except Exception as e:
             logger.warning("建仓计划批量取价失败, 按现价不可用降级: %s", e)
-            quotes, degraded = {}, True; _quote_meta.set((0, 'upstream'))
+            quotes, degraded, _ = {}, True, _quote_meta.set((0, 'upstream'))
         degraded = bool(degraded)
     else:
         _quote_meta.set((0, 'compute'))
@@ -545,12 +545,12 @@ def _build_plan_of(user: dict, body: dict):
 async def preview_plan(body: dict, user: dict = Depends(get_current_active_user),
                        request: Request = None):
     """建仓计划预览 (只算不落库): 等权均分 + 整手取整 + 尾差现金"""
-    u_tok = _preview_user.set(user.get("username")); m_tok = _quote_meta.set((0, 'compute'))
+    u_tok, m_tok = _preview_user.set(user.get("username")), _quote_meta.set((0, 'compute'))
     try:
         plan, degraded = _build_plan_of(user, body)
         cache_hit, phase = _quote_meta.get()
     finally:
-        _preview_user.reset(u_tok); _quote_meta.reset(m_tok)
+        _preview_user.reset(u_tok), _quote_meta.reset(m_tok)
     if request is not None:
         request.state.cache_hit, request.state.phase = cache_hit, phase
     return {
@@ -657,12 +657,12 @@ async def preview_network_plan(body: dict, user: dict = Depends(get_current_acti
 
     FR-751-E02: 报价快照短 TTL + 降级负缓存；单飞 key 含 user（越权护栏）。
     """
-    u_tok = _preview_user.set(user.get("username")); m_tok = _quote_meta.set((0, 'compute'))
+    u_tok, m_tok = _preview_user.set(user.get("username")), _quote_meta.set((0, 'compute'))
     try:
         plan, diff, degraded = _build_network_plan_of(user, body)
         cache_hit, phase = _quote_meta.get()
     finally:
-        _preview_user.reset(u_tok); _quote_meta.reset(m_tok)
+        _preview_user.reset(u_tok), _quote_meta.reset(m_tok)
     if request is not None:
         request.state.cache_hit, request.state.phase = cache_hit, phase
     return {
