@@ -11,7 +11,11 @@
 
 黄金快照重建：设置环境变量 ``QC_PARITY_REGEN=1`` 后再跑本文件（仅在拆分前有意重建时使用）。
 """
+import json
 import os
+import re
+import shutil
+import subprocess
 import sys
 
 import pytest
@@ -21,6 +25,90 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import behavior_parity as bp  # noqa: E402
 
 REGEN = os.environ.get("QC_PARITY_REGEN") == "1"
+
+# v7.52 FR-752-A04: 新增组件登记清单（初始为空；7.51 WaitFeedback 为存量豁免）
+ALLOWLIST_PATH = os.path.join(bp.GOLDEN_DIR, "component_allowlist.json")
+COMPONENTS_GOLDEN = "frontend_components_630"
+_COMP_REG = re.compile(r"window\.__quantComponents\.([A-Za-z_$][\w$]*)\s*=\s*\{")
+
+
+def _load_component_allowlist(path=ALLOWLIST_PATH):
+    """读取新增组件登记清单；缺文件按空清单处理（初始状态）"""
+    if not os.path.isfile(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    assert isinstance(data, dict), "component_allowlist.json 必须是 {注册名: {reason: ...}} 对象"
+    return data
+
+
+def _grouped_fingerprint_diffs(golden, current):
+    """按新增/删除/漂移分组比对指纹；REGEN 输出与常规失败信息共用同一份逻辑"""
+    added = sorted(set(current) - set(golden))
+    removed = sorted(set(golden) - set(current))
+    drifted = []
+    for key in sorted(set(golden) & set(current)):
+        exp, act = golden[key], current[key]
+        if exp != act:
+            fields = [f for f in sorted(set(exp) | set(act)) if exp.get(f) != act.get(f)]
+            drifted.append("%s -> %s" % (key, ", ".join(fields)))
+    return {"added": added, "removed": removed, "drifted": drifted}
+
+
+def _print_grouped_diffs(diff):
+    print("[QC_PARITY_REGEN] 分组 diff: 新增=%s | 删除=%s | 漂移=%s" % (
+        diff["added"] or "无", diff["removed"] or "无", diff["drifted"] or "无"))
+
+
+def _assert_registered_additions(current, golden=None, allowlist=None):
+    """current-golden 非空默认失败；仅 allowlist 中带非空 reason 的新增组件放行"""
+    golden = golden if golden is not None else bp.load_golden(COMPONENTS_GOLDEN)
+    allowlist = allowlist if allowlist is not None else _load_component_allowlist()
+    unregistered = []
+    for name in sorted(set(current) - set(golden)):
+        entry = allowlist.get(name)
+        if not isinstance(entry, dict) or not str(entry.get("reason", "")).strip():
+            unregistered.append(name)
+    assert not unregistered, (
+        "新增组件未登记（tests/parity_golden/component_allowlist.json 需附 reason）: %s"
+        % unregistered)
+
+
+def _git_changed_files(repo=None, staged=True):
+    cwd = repo or bp.BASE
+    if not shutil.which("git"):
+        return []
+    if staged:
+        cmd = ["git", "diff", "--cached", "--name-only"]
+    else:
+        cmd = ["git", "diff", "--name-only", "HEAD^", "HEAD"]
+    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        return []
+    return [line.strip().replace("\\", "/") for line in proc.stdout.splitlines() if line.strip()]
+
+
+def _allowlist_and_existing_template_overlap(repo=None):
+    """禁止同一提交同时更新 allowlist 与已有组件模板（暂存区 + 最近一次提交）"""
+    changed = set(_git_changed_files(repo, staged=True)) | set(_git_changed_files(repo, staged=False))
+    allowlist_changed = any(p.endswith("tests/parity_golden/component_allowlist.json") for p in changed)
+    if not allowlist_changed:
+        return []
+    golden = bp.load_golden(COMPONENTS_GOLDEN)
+    overlap = []
+    for rel in sorted(changed):
+        if not (rel.startswith("frontend/") and rel.endswith(".js")):
+            continue
+        full = os.path.join(repo or bp.BASE, rel.replace("/", os.sep))
+        if not os.path.isfile(full):
+            continue
+        with open(full, encoding="utf-8", errors="ignore") as f:
+            text = f.read()
+        match = _COMP_REG.search(text)
+        if match and match.group(1) in golden:
+            overlap.append(rel)
+    return overlap
+
 
 # 本批（6.3.0）拆分对象：后端三个大模块 + 其聚合类
 SPLIT_MODULES = ["ai_eval._eval", "scheduler._core", "data_sources._manager"]
@@ -167,20 +255,15 @@ def test_template_resolver_keeps_identifier_lookup_in_own_file():
 
 def test_frontend_component_fingerprints_unchanged():
     current = bp.js_component_fingerprints()
+    golden = bp.load_golden(COMPONENTS_GOLDEN)
+    diff = _grouped_fingerprint_diffs(golden, current)
     if REGEN:
-        bp.save_golden("frontend_components_630", current)
-    golden = bp.load_golden("frontend_components_630")
+        _print_grouped_diffs(diff)
+        bp.save_golden(COMPONENTS_GOLDEN, current)
 
-    missing = sorted(set(golden) - set(current))
-    assert not missing, "组件丢失（拆分不得改变注册名）: %s" % missing
-
-    drifted = []
-    for key in sorted(golden):
-        exp, act = golden[key], current[key]
-        if exp != act:
-            fields = [f for f in sorted(exp) if exp[f] != act.get(f)]
-            drifted.append("%s -> %s" % (key, ", ".join(fields)))
-    assert not drifted, "组件公开面与拆分前不一致:\n" + "\n".join(drifted)
+    _assert_registered_additions(current, golden, _load_component_allowlist())
+    assert not diff["removed"], "组件丢失（拆分不得改变注册名）: %s" % diff["removed"]
+    assert not diff["drifted"], "组件公开面与拆分前不一致:\n" + "\n".join(diff["drifted"])
 
 
 def test_frontend_fingerprint_sees_registration_name():
@@ -240,3 +323,145 @@ def test_node_run_reports_failure():
     """基座在 Node 侧报错时必须失败而非静默返回空结果"""
     with pytest.raises(AssertionError):
         bp.node_run(STATE_REGISTRY_JS, "throw new Error('boom');")
+
+
+# ─── v7.52 FR-752-A01 / A04 架构护栏（先红后绿） ───────────────
+
+# v7.52 起 allowlist 只降不升：WaitFeedback 为 7.51 存量豁免，不得继续膨胀
+ALLOWLIST_MAX_ENTRIES = 1
+
+
+def _require_fr752(name, fr):
+    """先红阶段：实现缺失时给出可执行判据级别的失败信息（不 mock 被测门禁）"""
+    assert name in globals(), "FR-%s 未实现: 缺少 %s" % (fr, name)
+    return globals()[name]
+
+
+def _fixture_component(missing=True):
+    returned = "" if missing else "missingVar: 1, "
+    return (
+        "window.__quantComponents.FixtureMissing = {\n"
+        "  name: 'qc-fixture-missing',\n"
+        "  setup() { return { %sok: 1 }; },\n"
+        "  template: `<div>{{ missingVar }}</div>`,\n"
+        "};\n" % returned
+    )
+
+
+@pytest.mark.skipif(bp.NEEDS_NODE, reason="node 不可用")
+def test_fr752_a01_exposure_gate_red_then_green(tmp_path):
+    """TC-752-A-01: 模板引用 missingVar 未 return → 红；return 后 → 绿"""
+    script = os.path.join(bp.FRONTEND, "scripts", "check-setup-exposure.js")
+    assert os.path.isfile(script), "FR-752-A01 未实现: 缺少 check-setup-exposure.js"
+    fixture = tmp_path / "FixtureMissing.js"
+    fixture.write_text(_fixture_component(missing=True), encoding="utf-8")
+    bad = subprocess.run(["node", script, "--fixture", str(fixture)],
+                         cwd=bp.BASE, capture_output=True, text=True, timeout=60)
+    assert bad.returncode == 1, "注入 missingVar 后门禁必须退出 1（实际 %s）\n%s" % (
+        bad.returncode, bad.stdout + bad.stderr)
+    assert "missingVar" in bad.stdout + bad.stderr
+    fixture.write_text(_fixture_component(missing=False), encoding="utf-8")
+    good = subprocess.run(["node", script, "--fixture", str(fixture)],
+                          cwd=bp.BASE, capture_output=True, text=True, timeout=60)
+    assert good.returncode == 0, "移除差集后门禁必须全绿\n%s" % (good.stdout + good.stderr)
+
+
+@pytest.mark.skipif(bp.NEEDS_NODE, reason="node 不可用")
+def test_fr752_a01_discovery_matches_fingerprints_and_templates_green():
+    """TC-752-A-02: 自动发现集合 == behavior_parity 实时集合；模板编译 failed=0"""
+    script = os.path.join(bp.FRONTEND, "scripts", "check-setup-exposure.js")
+    assert os.path.isfile(script), "FR-752-A01 未实现: 缺少 check-setup-exposure.js"
+    proc = subprocess.run(["node", script, "--json"], cwd=bp.BASE,
+                          capture_output=True, text=True, timeout=90)
+    assert proc.returncode == 0, "当前源码应 WARN 不 FAIL: %s" % (proc.stdout + proc.stderr)
+    manifest = json.loads(proc.stdout)
+    current = bp.js_component_fingerprints()
+    discovered = {c["name"] for c in manifest["components"]}
+    assert discovered == set(current), "自动发现与指纹采集必须同源"
+    assert manifest["count"] == len(current) >= 41
+    assert manifest["legacy_count"] == len(bp.load_golden("frontend_components_630"))
+    tpl = subprocess.run(["node", os.path.join(bp.FRONTEND, "scripts", "check-templates.js")],
+                         cwd=bp.BASE, capture_output=True, text=True, timeout=90)
+    assert "failed=0" in tpl.stdout, "check-templates.js 必须保持 failed=0"
+    # A01 同源断言同时守住 allowlist 纪律：reason 非空、条目数只降不升
+    entries = _load_component_allowlist()
+    assert len(entries) <= ALLOWLIST_MAX_ENTRIES
+    assert all(isinstance(v, dict) and str(v.get("reason", "")).strip()
+               for v in entries.values()), "allowlist 每条必须有非空 reason"
+
+
+def test_fr752_a04_new_components_require_allowlist_reason():
+    """TC-752-A-07: current-golden 非空默认红，除非 allowlist 有非空 reason"""
+    assert_fn = _require_fr752("_assert_registered_additions", "752-A04")
+    load_fn = _require_fr752("_load_component_allowlist", "752-A04")
+    current = bp.js_component_fingerprints()
+    assert_fn(current, bp.load_golden("frontend_components_630"), load_fn())
+
+
+def test_fr752_a04_allowlist_entries_monotonic():
+    """存量豁免条目数只降不升，且每条必须有 reason"""
+    load_fn = _require_fr752("_load_component_allowlist", "752-A04")
+    entries = load_fn()
+    assert len(entries) <= ALLOWLIST_MAX_ENTRIES, "allowlist 只降不升: %d > %d" % (
+        len(entries), ALLOWLIST_MAX_ENTRIES)
+    for name, item in entries.items():
+        assert isinstance(item, dict) and str(item.get("reason", "")).strip(), (
+            "allowlist[%s] 缺少非空 reason" % name)
+    if not REGEN:
+        # REGEN 会把新增组件一并写入 golden，此时豁免位暂时与 golden 重叠属预期
+        golden = bp.load_golden("frontend_components_630")
+        assert not (set(entries) & set(golden)), "golden 已有组件不得占用 allowlist 豁免位"
+
+
+def test_fr752_a04_regen_grouped_diff():
+    """TC-752-A-07: REGEN 输出必须按新增/删除/漂移分组"""
+    grouped_fn = _require_fr752("_grouped_fingerprint_diffs", "752-A04")
+    golden = {"Keep": {"v": 1}, "Gone": {"v": 1}, "Drift": {"v": 1}}
+    current = {"Keep": {"v": 1}, "Drift": {"v": 2}, "Fresh": {"v": 1}}
+    diff = grouped_fn(golden, current)
+    assert diff["added"] == ["Fresh"]
+    assert diff["removed"] == ["Gone"]
+    assert diff["drifted"] == ["Drift -> v"]
+
+
+def test_fr752_a04_unregistered_component_is_red(tmp_path):
+    """TC-752-A-07: 新增未登记组件必须红；登记 reason 后放行（真实指纹采集，不 mock）"""
+    src = tmp_path / "GhostPanel.js"
+    src.write_text(
+        "window.__quantComponents.GhostPanel = {\n"
+        "  name: 'qc-ghost',\n"
+        "  setup() { return { ok: 1 }; },\n"
+        "  template: `<div>{{ ok }}</div>`,\n};\n", encoding="utf-8")
+    current = bp.js_component_fingerprints(str(tmp_path))
+    assert "GhostPanel" in current
+    golden = bp.load_golden(COMPONENTS_GOLDEN)
+    with pytest.raises(AssertionError) as exc:
+        _assert_registered_additions(current, golden, {})
+    assert "GhostPanel" in str(exc.value)
+    _assert_registered_additions(current, golden, {"GhostPanel": {"reason": "fixture 已登记"}})
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="git 不可用")
+def test_fr752_a04_allowlist_and_existing_template_not_same_change(tmp_path):
+    """TC-752-A-07: allowlist 与已有组件模板同提交必须红（暂存区 + HEAD 双重检查）"""
+    repo = str(tmp_path)
+    allow = tmp_path / "tests" / "parity_golden" / "component_allowlist.json"
+    allow.parent.mkdir(parents=True)
+    comp = tmp_path / "frontend" / "js" / "components" / "existing.js"
+    comp.parent.mkdir(parents=True)
+    allow.write_text("{}\n", encoding="utf-8")
+    comp.write_text(
+        "window.__quantComponents.StatePanel = { template: '<div></div>' };\n", encoding="utf-8")
+    env = ["git", "-c", "user.email=gate@example.invalid", "-c", "user.name=gate"]
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "init"]):
+        subprocess.run(env + args, cwd=repo, capture_output=True, check=True)
+    allow.write_text('{"GhostPanel": {"reason": "fixture"}}\n', encoding="utf-8")
+    comp.write_text("window.__quantComponents.StatePanel = { template: '<div>x</div>' };\n",
+                    encoding="utf-8")
+    subprocess.run(env + ["add", "-A"], cwd=repo, capture_output=True, check=True)
+    assert _allowlist_and_existing_template_overlap(repo) == [
+        "frontend/js/components/existing.js"]
+    subprocess.run(env + ["commit", "-qm", "both"], cwd=repo, capture_output=True, check=True)
+    assert _allowlist_and_existing_template_overlap(repo) == [
+        "frontend/js/components/existing.js"]
+    assert _allowlist_and_existing_template_overlap() == [], "当前工作区不应同提交改动两者"

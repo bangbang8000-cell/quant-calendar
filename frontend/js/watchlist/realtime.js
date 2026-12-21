@@ -24,9 +24,10 @@
 // 纯函数/常量统一收口于 core.js（node 可测）；本域负责 WS 生命周期与状态。
 const __coreRT = (window.__quantModules && window.__quantModules.core)
   ? window.__quantModules.core : {};
+const _degCopy=()=> (window.__quantModules&&window.__quantModules.degradedCopy)||(typeof require==='function'?require('../degraded-copy.js'):{});
 const REALTIME_WS_PATH = __coreRT.REALTIME_WS_PATH || '/api/market/ws/quotes';
-const REALTIME_DEGRADED_TEXT = __coreRT.REALTIME_DEGRADED_TEXT || '数据不可达';
-const REALTIME_FALLBACK_TEXT = __coreRT.REALTIME_FALLBACK_TEXT || '实时不可用，不刷新';
+const REALTIME_DEGRADED_TEXT = __coreRT.REALTIME_DEGRADED_TEXT;
+const REALTIME_FALLBACK_TEXT = __coreRT.REALTIME_FALLBACK_TEXT;
 const WARN_RISE_SPEED_THRESHOLD = (__coreRT.WARN_RISE_SPEED_THRESHOLD != null)
   ? __coreRT.WARN_RISE_SPEED_THRESHOLD : 1.0;
 const WARN_VOLUME_RATIO_THRESHOLD = (__coreRT.WARN_VOLUME_RATIO_THRESHOLD != null)
@@ -53,9 +54,10 @@ const _lcWatchdogExpired = __coreLC.watchdogExpired || function (s, t, limit) {
 const REALTIME_WATCHDOG_MS = __coreLC.DEFAULT_WATCHDOG_MS || 8000;
 
 const realtimeQuotes = ref({});        // code -> {price, change_pct, volume_ratio, rise_speed}
-const realtimeDegraded = ref(false);   // 数据源不可达 → 显示"数据不可达"占位
+const realtimeDegraded = ref(false);   // 数据源不可达 → 显示统一降级占位
 // v6.4 (FR-6.4.2): 降级原因码 (upstream_unreachable | non_trading_hours)，由后端帧带回
 const realtimeDegradedReason = ref('');
+let _degMeta = {};
 const realtimeWsState = ref('idle');   // idle|connecting|open|offline
 
 // v6.4 (FR-6.4.2): 把 WS 状态广播到全局，供顶栏降级细条消费（不侵入各业务页）
@@ -122,12 +124,8 @@ function _realtimeScheduleRetry() {
 }
 
 // 预警判定（纯函数，委托 core.checkQuoteWarning）
-// v6.4 (FR-6.4.2): 降级文案按原因区分，不再统一"数据不可达"
-function realtimeDegradedText() {
-  if (realtimeDegradedReason.value === 'non_trading_hours') return '非交易时段，暂不推送';
-  if (realtimeDegradedReason.value === 'upstream_unreachable') return '上游数据源不可达';
-  return REALTIME_DEGRADED_TEXT;
-}
+function realtimeDegradedText(){const c=_degCopy();return c.textFor?c.textFor(realtimeDegradedReason.value,REALTIME_DEGRADED_TEXT):REALTIME_DEGRADED_TEXT;}
+function degradedNotice(){const c=_degCopy();return c.notice?c.notice(realtimeDegradedReason.value,_degMeta,realtimeWsStateText()):realtimeWsStateText();}
 
 function checkQuoteWarning(quote) {
   return __coreRT.checkQuoteWarning ? __coreRT.checkQuoteWarning(quote) : null;
@@ -181,6 +179,7 @@ function disconnectRealtimeQuotes() {
   realtimeQuotes.value = {};
   realtimeDegraded.value = false;
   realtimeDegradedReason.value = '';
+  _degMeta = {};
   realtimeWsState.value = 'idle';
 }
 function connectRealtimeQuotes() {
@@ -217,10 +216,12 @@ function connectRealtimeQuotes() {
     try { msg = JSON.parse(evt.data || '{}'); } catch (e) { return; }
     if (!msg || msg.type !== 'quotes') return;
     realtimeDegraded.value = !!msg.degraded;
-    realtimeDegradedReason.value = msg.reason || (msg.degraded ? 'upstream_unreachable' : '');
+    const meta = _degCopy().fromMessage && _degCopy().fromMessage(msg);
+    if (meta) _degMeta = meta;
+    realtimeDegradedReason.value = msg.reason || (meta && meta.reason) || (msg.degraded ? 'upstream_unreachable' : '');
     _emitRealtime();
     if (msg.degraded || !Array.isArray(msg.data)) {
-      realtimeQuotes.value = {};  // degraded → 空报价，占位"数据不可达"
+      realtimeQuotes.value = {};  // degraded → 空报价, 由 degradedNotice() 给出可查原因
       return;
     }
     const map = {};
@@ -267,12 +268,12 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
     if (e && (e.key === 'quant_token' || e.key === null)) _onAuthChanged();
   });
 }
-// 创建即尝试连接（已登录时）：WS 不可用/数据不可达均自动降级
+// 创建即尝试连接（已登录时）：WS 不可用/取数失败均自动降级
 if (_realtimeToken()) {
   setTimeout(connectRealtimeQuotes, 500);
 }
       return {
-        REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT, realtimeQuotes, realtimeDegraded, realtimeDegradedReason, realtimeWsState, quoteWarningFor, realtimeDegradedText, realtimeQuoteColor, realtimePriceText, realtimePctText, realtimeRatioText, realtimeRatioAvailable, disconnectRealtimeQuotes, connectRealtimeQuotes, realtimeWsStateText,
+        REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT, realtimeQuotes, realtimeDegraded, realtimeDegradedReason, realtimeWsState, quoteWarningFor, realtimeDegradedText, degradedNotice, realtimeQuoteColor, realtimePriceText, realtimePctText, realtimeRatioText, realtimeRatioAvailable, disconnectRealtimeQuotes, connectRealtimeQuotes, realtimeWsStateText,
       };
     },
   };

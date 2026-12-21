@@ -418,9 +418,15 @@
           mode: 'equal'
         });
         try {
-          const preview = await (await fetch('/api/portfolio/network/preview', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body
-          })).json();
+          // v7.51 (FR-751-U01): 慢端点接入长等待反馈（组网预览会触发多次上游报价）
+          const WF = window.QuantWaitFeedback || {};
+          const preview = await (await (typeof WF.wrapFetch === 'function'
+            ? WF.wrapFetch('/api/portfolio/network/preview', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body
+              }, 'network/preview', { hasStale: false, staleAsOf: '' })
+            : fetch('/api/portfolio/network/preview', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body
+              }))).json();
           if (!preview || !preview.success) {
             ElementPlus.ElMessage.error((preview && (preview.detail || preview.message)) || '组网预览失败');
             return;

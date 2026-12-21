@@ -16,6 +16,12 @@ import '../js/locales/en.js'
 import '../js/locales/ja.js'
 import '../js/locales/ko.js'
 import '../js/locales/zh-TW.js'
+// v7.54 (FR-754-U01/U02): 文案表走 FR-752-A03 动态 import 懒加载通道, 不进首屏静态闭包。
+// 消费方 (core/realtime/state-panel/i18n) 均运行期懒读, 时序安全。
+Promise.all([
+  import('../js/degraded-copy.js'),
+  import('../js/state-copy.js'),
+]).catch(function (e) { console.warn('[copy] 文案表懒加载失败', e); });
 import '../js/pinyin.js'
 import '../js/preferences.js'
 import '../js/recent.js'
@@ -58,6 +64,11 @@ import '../js/components/context-menu.js'
 import '../js/components/page-head.js'
 // 6.1.5 (E5): 请求竞态治理 (stale guard / dedupe / abort)
 import '../js/request-core.js'
+// v7.51 (FR-751-U01): 长等待分档反馈 — 核心逻辑 → 全局注册表/fetch 接线
+import '../js/wait-feedback-core.js'
+import '../js/wait-feedback-ui.js'
+// v7.51 (FR-751-U01): qc-wait-feedback 组件（须在 state-panel 前注册，加载态插槽引用）
+import '../js/components/wait-feedback.js'
 // 6.1.7 (G5): 前端 state 域注册表 (theme/auth/prefs/ui/page 域化 + 快照对拍)
 import '../js/state-registry-core.js'
 import '../js/stock-pool.js'

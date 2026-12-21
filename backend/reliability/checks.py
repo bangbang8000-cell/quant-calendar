@@ -329,6 +329,12 @@ def get_report():
 def run_checks(now: datetime = None, app_version: str = None) -> dict:
     """执行全部启动自检, 返回结构化报告 (不抛异常)"""
     now = now or datetime.now()
+    # FR-755-O03: 启动时安装运行噪声过滤 (Proactor 10054 回调 + logging filter), 失败不阻断自检
+    try:
+        from reliability import loop_noise
+        loop_noise.install()
+    except Exception as e:
+        logger.debug("运行噪声过滤安装失败(忽略): %s", e)
     checks = [
         _check_python(),
         _check_internal_modules(),

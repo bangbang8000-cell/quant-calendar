@@ -156,7 +156,79 @@ def clear():
     with _lock:
         _mem.clear()
         _order.clear()
+    with _flight_lock:
+        _flights.clear()
     _write_disk({})
+
+
+# ─── v7.51 FR-751-E01/E02: TTL + 单飞（single-flight）───────────────────────
+# 复用本模块 get/set（L1+L2 + namespace/data_version 单一来源），只在其上叠加
+# v7.3.2 已验证的"同 key 并发只算一次"模式（ttl_cache.cached 同构），不另起缓存底座。
+_MISSING = object()
+_flight_lock = threading.Lock()
+_flights = {}     # key -> _Flight（计算中的任务）
+
+
+class _Flight:
+    __slots__ = ('event', 'value', 'error')
+
+    def __init__(self):
+        self.event = threading.Event()
+        self.value = None
+        self.error = None
+
+
+def _singleflight_enabled():
+    """负向测试开关：QC_751_NO_SINGLEFLIGHT=1 时关闭单飞（"改坏即红"取证用）。"""
+    return os.getenv('QC_751_NO_SINGLEFLIGHT') != '1'
+
+
+def cached_singleflight(key, ttl, producer):
+    """取缓存或单飞计算 → (value, hit: bool, phase: str)。
+
+    phase 口径（供 FR-751-E03 [req] 阶段归因）：
+      - compute  : 命中缓存，纯本地读
+      - upstream : 本请求主导外部取数
+      - queue    : 等待其它请求的同 key 取数（共享阻塞取证）
+    producer 抛异常不缓存，异常透传给调用方（由业务层降级）。
+    """
+    value = get(key, default=_MISSING)
+    if value is not _MISSING:
+        return value, True, 'compute'
+
+    if not _singleflight_enabled():
+        # 负向开关：无单飞 → 并发惊群（只用于证明护栏有效）
+        value = producer()
+        set(key, value, ttl)
+        return value, False, 'upstream'
+
+    with _flight_lock:
+        flight = _flights.get(key)
+        if flight is None:
+            flight = _Flight()
+            _flights[key] = flight
+            leader = True
+        else:
+            leader = False
+
+    if not leader:
+        flight.event.wait(timeout=max(5.0, ttl))
+        if flight.error is not None:
+            raise flight.error
+        return flight.value, False, 'queue'
+
+    try:
+        value = producer()
+        set(key, value, ttl)
+        flight.value = value
+        return value, False, 'upstream'
+    except Exception as exc:  # noqa: BLE001 — 失败也要唤醒等待者
+        flight.error = exc
+        raise
+    finally:
+        flight.event.set()
+        with _flight_lock:
+            _flights.pop(key, None)
 
 
 def invalidate_by_namespace(ns):

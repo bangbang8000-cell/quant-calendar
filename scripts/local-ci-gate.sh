@@ -94,6 +94,7 @@ fi
 run "版本治理 --check" "$PY" scripts/bump_version.py --check
 if [ -f frontend/scripts/check-templates.js ] && command -v node >/dev/null 2>&1; then
   run "前端模板编译" node frontend/scripts/check-templates.js
+  run "模板-setup 暴露面" node frontend/scripts/check-setup-exposure.js
 else
   echo "── 前端模板检查跳过 (缺 node 或脚本)"
 fi
@@ -108,12 +109,31 @@ fi
 # ============ 第②层: 全量单测 + 覆盖率 ============
 echo ""
 echo "【第②层】全量单测 (约 5 分钟, 4000+ 用例)"
+mkdir -p reports
+export QC_QA_METADATA_JSON="$ROOT/reports/qa-metadata.json"
+export QC_FLAKY_REPORT="$ROOT/reports/flaky-report.json"
+export QC_JUNIT_XML="$ROOT/reports/junit-unit.xml"
 if [ "$COV" -eq 1 ]; then
   run "pytest 全量 + 覆盖率" "$PY" -m pytest tests/ -q --tb=short \
-    --cov=backend --cov-report=term --cov-fail-under=40 -m "not e2e and not network"
+    --cov=backend --cov-report=term --cov-report=json:coverage.json \
+    --cov-fail-under=40 -m "not e2e and not network" \
+    --junitxml="$QC_JUNIT_XML"
 else
-  run "pytest 全量" "$PY" -m pytest tests/ -q --tb=short -m "not e2e and not network"
+  run "pytest 全量" "$PY" -m pytest tests/ -q --tb=short -m "not e2e and not network" \
+    --junitxml="$QC_JUNIT_XML"
 fi
+
+# v7.53 (FR-753-T01): 增量覆盖率门禁接线（与 scripts/ci/gate-unit.sh 同口径）。
+# 本地等价 CI 用 HEAD 作为 diff 基线；CI 侧 PR 用 GITHUB_BASE_REF。
+git diff -U0 --no-color HEAD > changes.diff
+PATH="$(dirname "$PY"):$PATH"
+export PATH
+if [ "$COV" -eq 1 ]; then
+  run "增量覆盖率门禁 (FR-753-T01)" python scripts/check_diff_coverage.py --cov coverage.json --diff-file changes.diff --gate --json reports/diff-coverage.json
+fi
+
+# v7.53 (FR-753-T02): 报告 6 项 metadata 校验（sidecar JSON + junitxml 双写）。
+run "报告 metadata 校验 (FR-753-T02)" bash scripts/ci/gate-report-metadata.sh "$QC_QA_METADATA_JSON" "$QC_JUNIT_XML"
 
 # ============ 第③层: 结构 / 契约 / 安全专项 ============
 # 这些用例覆盖"单测过了但架构约束被破坏"的情况, 单独跑便于快速定位

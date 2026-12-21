@@ -8,11 +8,14 @@
 - 组合收益曲线 (近 N 日按当前权重重算)
 全部写操作走 audit_log 简单审计; 数据不可达时返回 "数据暂不可用" 而非报错。
 """
+import contextvars
 import logging
+import os
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from auth import get_current_active_user
+import cache as _cache
 import db
 import portfolio_plan
 from data_sources import data_source_manager
@@ -20,6 +23,12 @@ from data_sources import data_source_manager
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/portfolio", tags=["组合持仓"])
+
+# FR-751-E02 单一来源常量（同步 docs/PERF-BASELINE.md §7）
+QUOTE_SNAPSHOT_TTL_SEC = 3
+# 单飞 key 必须含 user（越权护栏 TC-751-E-04）；ContextVar 保持 _fill_plan_prices(items) 签名不变
+_preview_user = contextvars.ContextVar('qc_preview_user', default=None)
+_quote_meta = contextvars.ContextVar('qc_quote_meta', default=(0, 'compute'))
 
 
 # ─── 内部工具 ────────────────────────────────────────────────
@@ -474,10 +483,29 @@ def _fill_plan_prices(items: list):
     if codes:
         try:
             from realtime_quotes import RealtimeQuoteSource
-            quotes, degraded = RealtimeQuoteSource().fetch_quotes(codes)
+            username = _preview_user.get()
+            if username:
+                # FR-751-E02: 报价快照 + 负缓存；key 含 user + codes 集合
+                codes_key = ",".join(sorted(set(codes)))
+                # 负向取证开关：QC_751_PREVIEW_KEY_NO_USER=1 故意漏 user → 跨 user 串缓存
+                if os.getenv('QC_751_PREVIEW_KEY_NO_USER') == '1':
+                    username = '__no_user__'
+                key = "preview_quotes:u=%s:codes=%s" % (username, codes_key)
+                result, hit, phase = _cache.cached_singleflight(
+                    key, QUOTE_SNAPSHOT_TTL_SEC,
+                    lambda: RealtimeQuoteSource().fetch_quotes(codes),
+                )
+                quotes, degraded = result
+                _quote_meta.set((int(hit), phase))
+            else:
+                quotes, degraded = RealtimeQuoteSource().fetch_quotes(codes)
+                _quote_meta.set((0, 'upstream'))
         except Exception as e:
             logger.warning("建仓计划批量取价失败, 按现价不可用降级: %s", e)
-            quotes, degraded = {}, True
+            quotes, degraded = {}, True; _quote_meta.set((0, 'upstream'))
+        degraded = bool(degraded)
+    else:
+        _quote_meta.set((0, 'compute'))
     if any(not i["stock_name"] for i in items):
         try:
             from stock_info import stock_manager
@@ -514,9 +542,17 @@ def _build_plan_of(user: dict, body: dict):
 
 
 @router.post("/plans/preview")
-async def preview_plan(body: dict, user: dict = Depends(get_current_active_user)):
+async def preview_plan(body: dict, user: dict = Depends(get_current_active_user),
+                       request: Request = None):
     """建仓计划预览 (只算不落库): 等权均分 + 整手取整 + 尾差现金"""
-    plan, degraded = _build_plan_of(user, body)
+    u_tok = _preview_user.set(user.get("username")); m_tok = _quote_meta.set((0, 'compute'))
+    try:
+        plan, degraded = _build_plan_of(user, body)
+        cache_hit, phase = _quote_meta.get()
+    finally:
+        _preview_user.reset(u_tok); _quote_meta.reset(m_tok)
+    if request is not None:
+        request.state.cache_hit, request.state.phase = cache_hit, phase
     return {
         "success": True,
         "plan": plan,
@@ -615,9 +651,20 @@ async def put_network_auto_sync(body: dict, user: dict = Depends(get_current_act
 
 
 @router.post("/network/preview")
-async def preview_network_plan(body: dict, user: dict = Depends(get_current_active_user)):
-    """组网预览：现有持仓 ∪ 自选 等权均分（已有持仓保留成本价，只增不删）"""
-    plan, diff, degraded = _build_network_plan_of(user, body)
+async def preview_network_plan(body: dict, user: dict = Depends(get_current_active_user),
+                               request: Request = None):
+    """组网预览：现有持仓 ∪ 自选 等权均分（已有持仓保留成本价，只增不删）
+
+    FR-751-E02: 报价快照短 TTL + 降级负缓存；单飞 key 含 user（越权护栏）。
+    """
+    u_tok = _preview_user.set(user.get("username")); m_tok = _quote_meta.set((0, 'compute'))
+    try:
+        plan, diff, degraded = _build_network_plan_of(user, body)
+        cache_hit, phase = _quote_meta.get()
+    finally:
+        _preview_user.reset(u_tok); _quote_meta.reset(m_tok)
+    if request is not None:
+        request.state.cache_hit, request.state.phase = cache_hit, phase
     return {
         "success": True, "plan": plan, "diff": diff, "degraded": degraded,
         "note": "现价不可达, 部分标的未能纳入计划" if degraded else "",

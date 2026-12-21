@@ -104,8 +104,9 @@ def test_qcstate_key_count_stable():
     # v7.31 FR-C3 +4: credibilityAudit/credibilityAuditLoading/credibilityAuditError/
     #   loadCredibilityAudit（回测完成自动跑 DSR/PBO/Bootstrap 审计并在研究页展示）。
     # v7.34 R1 +2: currentPageDesc（页面标题下一句说明）/ aiFabCollapsed（滚动收起 AI 悬浮球）。
-    assert len(set(keys)) == 584, (
-        "qcState 唯一键数异常: %d (期望 584; 新增键须在上方注释登记理由)" % len(set(keys))
+    # v7.54 FR-754-U01 +1: degradedNotice（降级三要素文案: reason/来源/截至时间，模板直接渲染）。
+    assert len(set(keys)) == 585, (
+        "qcState 唯一键数异常: %d (期望 585; 新增键须在上方注释登记理由)" % len(set(keys))
     )
 
 
@@ -1333,14 +1334,16 @@ def test_realtime_warn_thresholds_constants():
 
 
 def test_realtime_degraded_placeholder_text():
-    """FR-3.17.7 实时化: degraded 占位文案'数据不可达'（core.js 常量 + 模板使用）"""
+    """FR-3.17.7 + v7.54 FR-754-U01: 占位文案改为单一来源, 用户可见三要素。"""
     core = _read("js/core.js")
-    assert "REALTIME_DEGRADED_TEXT" in core and "'数据不可达'" in core, \
-        "core.js 应定义 REALTIME_DEGRADED_TEXT='数据不可达'"
+    assert "REALTIME_DEGRADED_TEXT" in core and "degradedCopy" in core and "_dc()" in core, \
+        "core.js 应从 degraded-copy.js 文案表取 REALTIME_DEGRADED_TEXT"
+    table = _read("js/degraded-copy.js")
+    assert "数据不可达" in table, "文案表应保留原占位文案作为 unknown 兜底"
     wl = _read("js/watchlist.js")
-    assert "REALTIME_DEGRADED_TEXT" in wl, "watchlist.js 应消费占位文案"
-    page = _read("js/components/ai-page.js")
-    assert "数据不可达" in page, "自选页模板应显示'数据不可达'占位"
+    assert "REALTIME_DEGRADED_TEXT" in wl and "degradedNotice" in wl, "watchlist.js 应消费统一降级文案"
+    page = _read("js/components/ai/view-part2.js")
+    assert "degradedNotice()" in page, "自选页模板应渲染降级三要素文案"
     assert "rt-degraded" in page, "降级态应使用 rt-degraded 样式类"
 
 

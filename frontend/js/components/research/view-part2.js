@@ -258,7 +258,7 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             </div>
                         </template>
                         <qc-state-panel v-else-if="backtestError" type="error" :title="t('state.backtestError')" :desc="t('state.descBacktest')" @retry="runBacktest"></qc-state-panel>
-                        <qc-state-panel v-else type="empty" icon="bar-chart-3" title="准备开始回测" desc="选择策略和日期范围后点击「运行回测」" action-text="去选择策略" action-key="go_strategy"></qc-state-panel>
+                        <qc-state-panel v-else type="empty" icon="bar-chart-3" :title="t('state.empty')" action-text="去选择策略" action-key="go_strategy"></qc-state-panel>
                     </qc-page-shell>
                     <!-- 5.1.0 (T-5.1.4): 研究历史子页 (实验持久化列表/对比) -->
                     <qc-page-shell v-else-if="currentSubPage === 'research-history'"
@@ -279,8 +279,8 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             <el-button size="small" :loading="researchExportLoading" @click="exportResearchHistory"><qc-icon name="download" :size="14" /> 导出 CSV</el-button>
                         </div>
                         <qc-state-panel v-if="researchHistoryLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="researchHistoryError" type="error" title="研究记录加载失败" :desc="t('state.descNetwork')" @retry="loadResearchHistory"></qc-state-panel>
-                        <qc-state-panel v-else-if="!researchHistory.length" type="empty" icon="flask-conical" title="暂无研究实验" desc="运行因子IC / 分层 / 参数扫描 / 回测后，结果将自动记录在此" action-text="刷新数据" action-key="refresh"></qc-state-panel>
+                        <qc-state-panel v-else-if="researchHistoryError" type="error" :title="t('state.error')" :desc="t('state.descNetwork')" @retry="loadResearchHistory"></qc-state-panel>
+                        <qc-state-panel v-else-if="!researchHistory.length" type="empty" icon="flask-conical" :title="t('state.empty')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
                         <template v-else>
                             <!-- 对比按钮 -->
                             <div v-if="researchHistorySelected.length >= 2" class="flex-c-gap-8 mb-12">
@@ -422,10 +422,10 @@ window.__quantModules.researchPage.part2 = `                            </div>
                             <!-- ===== 未选日期: 轻提示 (v7.37 R4-06: 右侧不再重复渲染整张日期列表) ===== -->
                             <template v-if="!selectedReviewDate">
                                 <qc-state-panel v-if="marketReviewLoading" type="loading"></qc-state-panel>
-                                <qc-state-panel v-else-if="marketReviewError" type="error" title="复盘列表加载失败"
+                                <qc-state-panel v-else-if="marketReviewError" type="error" :title="t('state.error')"
                                     :desc="t('state.descNetwork')" @retry="loadMarketReviews"></qc-state-panel>
-                                <qc-state-panel v-else-if="!marketReviews.length" type="empty" icon="file-text" title="暂无市场复盘"
-                                    desc="尚未生成任何市场复盘报告" action-text="刷新数据" action-key="refresh" @retry="loadMarketReviews"></qc-state-panel>
+                                <qc-state-panel v-else-if="!marketReviews.length" type="empty" icon="file-text" :title="t('state.empty')"
+                                    action-text="刷新数据" action-key="refresh" @retry="loadMarketReviews"></qc-state-panel>
                                 <div v-else>
                                     <div class="flex-wrap mb-4">
                                         <qc-stat-card icon="file-text" :value="marketReviews.length" label="复盘总数"></qc-stat-card>
@@ -444,7 +444,7 @@ window.__quantModules.researchPage.part2 = `                            </div>
                                 <span class="market-review-detail-date">{{ selectedReviewDate }}</span>
                             </div>
                             <qc-state-panel v-if="marketReviewDetailLoading" type="loading"></qc-state-panel>
-                            <qc-state-panel v-else-if="marketReviewDetailError" type="error" title="复盘详情加载失败"
+                            <qc-state-panel v-else-if="marketReviewDetailError" type="error" :title="t('state.error')"
                                 :desc="t('state.descNetwork')" @retry="loadMarketReviewDetail(selectedReviewDate)"></qc-state-panel>
                             <template v-else-if="marketReviewDetail">
                                 <!-- ① 三大指数表现 -->

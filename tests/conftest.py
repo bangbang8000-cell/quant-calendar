@@ -287,3 +287,159 @@ def split_product_consumers(rel):
 def split_product_coverage():
     """{产物: [消费方]} — 供拆分产物覆盖率门禁断言无孤儿"""
     return {rel: split_product_consumers(rel) for rel in SPLIT_PRODUCTS_630}
+
+
+# ═══════════════════════ v7.53 (FR-753-T02/T05/T06) ═══════════════════════
+# 报告 metadata 单一来源：字段清单、RUN_ID/SW_BUILD 生成逻辑只在此处定义。
+# gate-unit.sh 通过 QC_QA_METADATA_JSON / QC_FLAKY_REPORT 指定输出路径；
+# junitxml 用 record_property 逐用例双写，sidecar JSON 在 sessionfinish 落盘。
+import datetime as _dt
+import hashlib as _hashlib
+import json as _json
+import platform as _platform
+import subprocess as _subprocess
+
+QC_META_KEYS = ("CASE_ID", "RUN_ID", "QA_PROJECT", "DUT", "LINK", "SW_BUILD")
+QC_QA_PROJECT = "quant-calendar"
+QC_META_VALUE_MAX = 40
+
+# T05: 本地 Windows 固有假红灯基线（CI Linux 不施加 xfail，行为不变）。
+# 成因逐条见 docs/07_testing/local-known-failures.md。
+WIN_ENV_XFAILS = {
+    'tests/test_p2_v712.py::test_seed_extract_strategy':
+        "WIN-ENV: os.path.relpath 跨盘符 C:/D: 抛 ValueError，CI(Linux) 不受影响",
+    'tests/test_p2_v712.py::test_seed_run_publishes_and_is_idempotent':
+        "WIN-ENV: build_item 跨盘符致 seeded 集合为空，CI(Linux) 不受影响",
+    'tests/test_terminology_unified.py::test_no_pinggu_leftover_in_active_sources':
+        "WIN-ENV: data/groups.json 运行期数据漂移(gitignore)，非代码回归；CI 全新工作区无此数据",
+}
+
+_QC_RUN_ID_CACHE = None
+_QC_SW_BUILD_CACHE = None
+_QC_SESSION = {"cases": [], "calls": {}}
+
+
+def _qc_clip(value):
+    s = str(value)
+    if len(s) <= QC_META_VALUE_MAX:
+        return s
+    digest = _hashlib.sha1(s.encode('utf-8')).hexdigest()[:8]
+    return s[:QC_META_VALUE_MAX - 9] + "#" + digest
+
+
+def _qc_run_id():
+    """RUN_ID 唯一实现：CI run id(GITHUB_RUN_ID/CI_RUN_ID/QC_RUN_ID) + UTC 时间戳。"""
+    global _QC_RUN_ID_CACHE
+    if _QC_RUN_ID_CACHE is None:
+        ci = (os.environ.get('GITHUB_RUN_ID') or os.environ.get('CI_RUN_ID')
+              or os.environ.get('QC_RUN_ID') or 'local')
+        ts = _dt.datetime.now(_dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        _QC_RUN_ID_CACHE = _qc_clip(f"{ci}-{ts}")
+    return _QC_RUN_ID_CACHE
+
+
+def _qc_sw_build():
+    """SW_BUILD 唯一实现：git rev-parse HEAD(短) + APP_VERSION。"""
+    global _QC_SW_BUILD_CACHE
+    if _QC_SW_BUILD_CACHE is None:
+        try:
+            head = _subprocess.run(
+                ['git', 'rev-parse', 'HEAD'], cwd=BASE_ROOT,
+                capture_output=True, text=True, timeout=8,
+            ).stdout.strip()[:12] or 'unknown'
+        except Exception:
+            head = 'unknown'
+        try:
+            with open(os.path.join(BASE_ROOT, 'backend', 'main_new.py'), encoding='utf-8') as f:
+                m = re.search(r'APP_VERSION\s*=\s*"(\d+\.\d+\.\d+)"', f.read())
+            version = m.group(1) if m else '0.0.0'
+        except Exception:
+            version = '0.0.0'
+        _QC_SW_BUILD_CACHE = _qc_clip(f"{head}@{version}")
+    return _QC_SW_BUILD_CACHE
+
+
+def _qc_dut():
+    if os.environ.get('GITHUB_ACTIONS'):
+        return 'ci-ubuntu'
+    return 'win-local' if _platform.system() == 'Windows' else 'linux-local'
+
+
+def _qc_case_meta(nodeid):
+    """单条用例的 6 项 metadata；CASE_ID=文件::用例名，LINK=端点/业务链路。"""
+    path = nodeid.split('::', 1)[0].replace('\\', '/')
+    stem = os.path.splitext(os.path.basename(path))[0]
+    return {
+        'CASE_ID': _qc_clip(nodeid.replace('\\', '/')),
+        'RUN_ID': _qc_run_id(),
+        'QA_PROJECT': QC_QA_PROJECT,
+        'DUT': _qc_dut(),
+        'LINK': _qc_clip(f"gate:unit/{stem}"),
+        'SW_BUILD': _qc_sw_build(),
+    }
+
+
+def _qc_write_flaky_report(path=None):
+    """T06: flaky 清单；无重跑也落盘（RERUN_COUNT=0），避免静默绿。"""
+    out = path or os.environ.get('QC_FLAKY_REPORT') or os.path.join(
+        BASE_ROOT, 'reports', 'flaky-report.json')
+    reruns = {k: v - 1 for k, v in _QC_SESSION['calls'].items() if v > 1}
+    payload = {
+        'SW_BUILD': _qc_sw_build(),
+        'RUN_ID': _qc_run_id(),
+        'QA_PROJECT': QC_QA_PROJECT,
+        'RERUN_COUNT': sum(reruns.values()),
+        'RERUNS': reruns,
+        'PLUGIN': 'pytest-rerunfailures',
+    }
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    with open(out, 'w', encoding='utf-8') as f:
+        _json.dump(payload, f, ensure_ascii=False, indent=2)
+    return out
+
+
+def pytest_configure(config):
+    """v7.53: 一次会话只生成一次 RUN_ID/SW_BUILD（单一来源）。"""
+    config.addinivalue_line('markers', 'flaky: 已知偶发用例，pytest-rerunfailures 最多重跑 1 次')
+    _qc_run_id()
+    _qc_sw_build()
+
+
+@pytest.fixture(autouse=True)
+def qc_report_metadata(request, record_property):
+    """junitxml 双写：每个用例写入 6 项大写 metadata（未启用 --junitxml 时为 no-op）。"""
+    for key, value in _qc_case_meta(request.node.nodeid).items():
+        record_property(key, value)
+
+
+def pytest_runtest_logreport(report):
+    if report.when != 'call':
+        return
+    nodeid = report.nodeid
+    _QC_SESSION['calls'][nodeid] = _QC_SESSION['calls'].get(nodeid, 0) + 1
+    if not any(c['CASE_ID'] == _qc_clip(nodeid.replace('\\', '/'))
+               for c in _QC_SESSION['cases']):
+        _QC_SESSION['cases'].append(_qc_case_meta(nodeid))
+
+
+def pytest_collection_modifyitems(config, items):
+    """T05: 仅本地 Windows 施加 WIN-ENV xfail；CI(Linux) 完全不触碰。"""
+    if os.environ.get('GITHUB_ACTIONS') or _platform.system() != 'Windows':
+        return
+    for item in items:
+        reason = WIN_ENV_XFAILS.get(item.nodeid)
+        if reason:
+            item.add_marker(pytest.mark.xfail(reason=reason, strict=False))
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """sidecar JSON + flaky 清单落盘（gate-unit.sh 负责随后调用校验门禁）。"""
+    meta = _qc_case_meta('tests/session::gate-unit')
+    meta['CASE_COUNT'] = len(_QC_SESSION['cases'])
+    meta['cases'] = _QC_SESSION['cases']
+    out = os.environ.get('QC_QA_METADATA_JSON') or os.path.join(
+        BASE_ROOT, 'reports', 'qa-metadata.json')
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    with open(out, 'w', encoding='utf-8') as f:
+        _json.dump(meta, f, ensure_ascii=False, indent=2)
+    _qc_write_flaky_report()

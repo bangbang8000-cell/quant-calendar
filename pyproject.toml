@@ -8,9 +8,18 @@ exclude_lines = [
 ]
 
 [tool.pytest.ini_options]
+# v7.53 (FR-753-T02): record_property 在 xunit1 下无兼容性告警，6 项 metadata 写入 junitxml properties。
+junit_family = "xunit1"
 # e2e: Playwright 端到端视觉回归 (FR-3.11.9 / TC-11.14) — 需要浏览器+dev server, CI 默认排除
 # network (6.4.5 / FR-651): 真实联网用例统一标记, 不进默认门禁 (`-m "not e2e and not network"`)
 markers = [
     "e2e: 端到端视觉回归 (需 Playwright chromium + 本地 dev server, 默认跳过)",
     "network: 真实联网用例 (依赖外网/数据源, 默认门禁排除, 可 -m network 独立跑)",
+    "flaky: 已知偶发用例 (v7.53 FR-753-T06, 最多重跑 1 次, 不设惩罚阈值)",
 ]
+
+# v7.53 (FR-753-T06): 最多重跑 1 次；输出路径与 gate-unit.sh / ci.yml 单一来源对齐。
+# 不在 addopts 写 --reruns：缺插件时全量 pytest 仍可运行（降级为不重跑但产出清单）。
+[tool.qc_753.rerunfailures]
+max_reruns = 1
+output = "reports/flaky-report.json"

@@ -111,6 +111,8 @@ async def get_focus_results(
     import focus_digest
     from focus_action_map import ACTION_ORDER
     from focus_eval import score_to_level
+    # v7.54 FR-754-D01: 与日历状态端点共用同一 stale/as_of/reason 契约（7.50 O02 同源）
+    from reliability.heal import api_freshness_payload
     d = date or fl.today_str()
     rows = focus_store.query_by_date(d, session=session)
     _backfill_stock_names(rows)
@@ -133,6 +135,7 @@ async def get_focus_results(
         "user": user["username"] if user else None,
         "holdings_count": len(holdings),
         "base_date": base_date, "base_reason": base_reason,
+        "freshness": api_freshness_payload(),
     }}
 
 

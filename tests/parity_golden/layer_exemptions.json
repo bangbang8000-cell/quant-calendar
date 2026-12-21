@@ -1,0 +1,57 @@
+{
+  "schema": "layer_exemptions/v1",
+  "max_exemptions": 7,
+  "scope": "backend/**/*.py 排除 backend/api/** 与组合根 backend/main_new.py",
+  "note": "v7.52 FR-752-A02：冻结存量 7 行、守增量。匹配键为 file+statement（行号仅为登记时参考，不参与判定）；任何新增反向 import 必须红灯。条目数只降不升，单一来源见 docs/DEV-HANDOVER.md §4.1。",
+  "entries": [
+    {
+      "id": "A02-01",
+      "file": "backend/reliability/checks.py",
+      "line": 167,
+      "statement": "from api.v1.market_ws import router as ws_router",
+      "reason": "启动自检需只读获取 WebSocket 路由清单做装配校验，属运维元数据读取；函数内延迟 import，冻结存量，待六边形全量倒置时下沉。"
+    },
+    {
+      "id": "A02-02",
+      "file": "backend/reliability/checks.py",
+      "line": 179,
+      "statement": "from api.v1.router import api_router",
+      "reason": "启动自检统计已注册端点数，只读 API 路由聚合对象；与 A02-01 同属运维自检元数据读取，冻结存量。"
+    },
+    {
+      "id": "A02-03",
+      "file": "backend/research_worker.py",
+      "line": 197,
+      "statement": "from api.v1 import strategy_research_support as sup",
+      "reason": "研究任务后台执行复用 API 层支撑函数（历史延迟 import）；冻结存量，后续下沉为 domain service 再销项。"
+    },
+    {
+      "id": "A02-04",
+      "file": "backend/research_worker.py",
+      "line": 252,
+      "statement": "from api.v1 import strategy_research_support as sup",
+      "reason": "同 A02-03 的第二处调用点（另一研究任务分支）；逐行登记，销项时须与 A02-03 一并处理。"
+    },
+    {
+      "id": "A02-05",
+      "file": "backend/risk_events.py",
+      "line": 85,
+      "statement": "from api.v1.portfolio import _portfolio_values",
+      "reason": "风险事件计算复用组合估值私有函数，历史延迟 import；冻结存量，待估值逻辑下沉 domain 后移除。"
+    },
+    {
+      "id": "A02-06",
+      "file": "backend/scheduler/_core.py",
+      "line": 447,
+      "statement": "from api.v1 import shortterm as shortterm_api",
+      "reason": "定时任务触发短线复盘 API 逻辑（延迟 import 避免循环依赖）；冻结存量，本轮不做全量倒置。"
+    },
+    {
+      "id": "A02-07",
+      "file": "backend/scheduler/_core_health.py",
+      "line": 254,
+      "statement": "from api.v1.system import get_metrics",
+      "reason": "调度健康探测只读系统监控指标函数；纯读取、无写回，冻结存量。"
+    }
+  ]
+}

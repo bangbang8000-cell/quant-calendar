@@ -81,7 +81,12 @@
       async function fetchMarketData() {
         marketError.value = false;
         try {
-          const res = await fetch('/api/market/overview');
+          // v7.51 (FR-751-U01): 慢端点接入长等待反馈；有旧数据时带 stale 角标
+          const WF = window.QuantWaitFeedback || {};
+          const res = await ((typeof WF.wrapFetch === 'function')
+            ? WF.wrapFetch('/api/market/overview', {}, 'market/overview',
+                { hasStale: !!marketData.value, staleAsOf: marketDataTime.value })
+            : fetch('/api/market/overview'));
           const data = await res.json();
           marketData.value = data;
           // v7.25 FR-6: 时效元信息 + 按阶段调度下次刷新

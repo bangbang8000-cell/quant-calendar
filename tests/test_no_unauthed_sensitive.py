@@ -94,6 +94,8 @@ SENSITIVE_ENDPOINTS = [
     ("delete", "/api/v3/watchlist/600000.SH", None),
     ("get", "/api/v3/evaluations", None),
     ("get", "/api/v3/groups", None),
+    # V7.57 FR-757-S01 R3 补登记: 查看密钥完整值 (最敏感, 需 admin + 查看口令双闸)
+    ("post", "/api/system/reveal-secret", {"password": "x", "target": "tushare"}),
 ]
 
 

@@ -214,7 +214,8 @@ class SchedulerHealthMixin:
             try:
                 from reliability import heal
                 cycle = heal.run_cycle()
-                detail = (f"findings={cycle['findings_count']} heal={cycle['heal_ok']}/{cycle['heal_attempted']} "
+                detail = (f"cycle_id={cycle.get('cycle_id', '-')} findings={cycle['findings_count']} "
+                          f"heal={cycle['heal_ok']}/{cycle['heal_attempted']} "
                           f"resolved={cycle['resolved']} still={len(cycle['still_affected'])}")
                 # v3.17.12 (FR-3.17.12): 记录健康检查任务状态
                 self._record_task_run("health_check", cycle["healthy"], detail)
@@ -243,7 +244,8 @@ class SchedulerHealthMixin:
             from reliability import alerts
             sent = alerts.dispatch_health_cycle(cycle, detail)
             if sent:
-                logger.info("📮 健康检查告警已送达 %d 条飞书", sent)
+                logger.info("📮 健康检查告警已送达 %d 条飞书 (cycle_id=%s)",
+                            sent, cycle.get("cycle_id", "-"))
         except Exception as e:
             logger.error("健康检查告警发送失败: %s", e)
     async def error_alert_task(self):

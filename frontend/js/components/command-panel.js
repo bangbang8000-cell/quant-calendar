@@ -13,8 +13,8 @@
       <el-dialog v-model="visible" width="640px" top="12vh" class="command-palette"
                  :show-close="false" :close-on-click-modal="true" :append-to-body="true">
         <div class="command-palette-body">
-          <el-input ref="inputEl" v-model="query" size="large" placeholder="搜索股票 / 板块 / 策略 / 页面 / 指令 / 记录…"
-                    aria-label="搜索股票 / 板块 / 策略 / 页面 / 指令 / 记录"
+          <el-input ref="inputEl" v-model="query" size="large" placeholder="搜索股票 / 板块 / 策略 / 页面 / 指令 / 记录…（Ctrl+K）"
+                    aria-label="搜索股票 / 板块 / 策略 / 页面 / 指令 / 记录（Ctrl+K）"
                     @keydown="onKeydown">
             <template #prefix><span class="opacity-6"><qc-icon name="search" :size="16" /></span></template>
           </el-input>

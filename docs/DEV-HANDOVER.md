@@ -2,7 +2,7 @@
 
 > 面向「接手继续开发新功能」的实操手册。读完本文你应当能：独立起环境、看懂代码分层、按既有契约新增一个功能域、跑通全部门禁、避开已知的致命坑。
 >
-> - 当前版本：**v7.11.0**（`backend/main_new.py::APP_VERSION` 为单一来源）
+> - 版本：以 `backend/main_new.py::APP_VERSION` 为准（单一来源，不在文档写死版本号）
 > - 仓库：`/home/evergreen/quant-calendar/quant-calendar-dev`（开发） / `quant-calendar-ops`（运行）
 > - 本文与 `docs/HANDOVER.md`（历史变更流水）分工：**本文讲"怎么做"，HANDOVER 讲"做过什么"**
 > - 最后更新：2026-11-20
@@ -414,9 +414,13 @@ if (key === 'open-pattern-lab') { goTab('research', 'pattern-lab'); return; }
 
 关键检查项（改动前先知道）：
 - `A1` 设计令牌覆盖率 ≥ 75%（现 95.5%）
-- `C1` 新功能前端可达性 ≥ 60%（现 7/7 = 100%）
+- `C1` 新功能前端可达性：域清单从 APIRouter 注册 / OpenAPI tag **自动发现**，已交付域须 **100% 可达**（现 44/44）；待接入域显式标注，不再「不登记即恒绿」
 - `L2` 迁移连续性（版本号不许跳号/重复）
 - `O2` 启动自检项数
+
+**单一来源（v7.52 FR-752-A02 / D01，均「只降不升」）**：
+- 分层豁免：`tests/parity_golden/layer_exemptions.json` —— 存量 7 行逐条附因，`max_exemptions=7`；扫描 `backend/` 非 `api/` 目录的 `from api.v1|v3` / `import api.v1`，组合根 `backend/main_new.py` 豁免；新增越界 import 即红（`tests/test_architecture_boundary.py`）。
+- C1 域排除：`scripts/five_dim_audit.py::DOMAIN_EXCLUSIONS` —— 14 项逐条附因，`MAX_DOMAIN_EXCLUSIONS=14`；域清单由 `discover_frontend_domains()` 从路由注册 / tag 自动发现，比对逻辑不变；新域优先接前端，不得靠加 exclude 换绿。
 
 ### 4.2 上线前必跑
 
@@ -668,6 +672,135 @@ cd $OPS && git fetch ../quant-calendar-dev master -q && git reset --hard FETCH_H
 | 部署与故障排查 | `DEPLOYMENT.md` |
 | 产品迭代规划（v7.4~v7.10） | `docs/PRD-7.X.X.md` |
 | 架构与数据源说明 | `README.md` + `docs/wiki/` |
+
+---
+
+## 11.1 FR-751-U01 长等待分档反馈 · 单一来源登记（v7.51）
+
+> 只有这一处定义；改阈值/文案/端点清单必须改下表所列文件，禁止页面级裸字符串。
+
+| 单一来源项 | 文件 | 导出 |
+|---|---|---|
+| 三档阈值（1500/5000ms）、文案表、慢端点清单、视图模型、追踪器 | `frontend/js/wait-feedback-core.js` | `THRESHOLDS` / `COPY` / `ENDPOINTS` / `buildWaitView` / `createWaitTracker` |
+| 全局等待注册表 + fetch signal 接线（复用 request-core guard） | `frontend/js/wait-feedback-ui.js` | `window.__quantWait` / `QuantWaitFeedback.wrapFetch` |
+| 渲染组件（setup return 锁死模板标识符） | `frontend/js/components/wait-feedback.js` | `qc-wait-feedback`，`/@cancel/` → `cancel-wait` |
+| 反馈样式（全令牌，加载态 max-height 仍 150px） | `frontend/css/components.css` 的 `.qc-wait-feedback` 段 | — |
+| 判据与 DOM 断言探针 | `tests/test_wait_feedback_751.py`、`tests/wait_feedback_probe.js` | Node SSR + 注入时钟/网络，CI 稳定 |
+
+三端点 key（与 PRD §5.1 E01 慢端点清单一一对应）：`merrill-clock/correction`、`network/preview`、`market/overview`。
+本 FR **只测等待反馈，不测响应时长**；后端提速归 FR-750-E01 / FR-751-E01/E02/E03/I01。
+
+---
+
+## 11.2 FR-752 前端架构护栏 · 单一来源登记（v7.52）
+
+| 单一来源项 | 文件 | 事实 / 导出 |
+|---|---|---|
+| 首屏硬预算与 WARN 线 | `tests/test_bundle_budget_v534.py` | `FIRST_SCREEN_JS_BUDGET = 1,400,000 B`（只降不升）；`FIRST_SCREEN_JS_WARN = 1,395,000 B`（超 WARN 输出 `::warning::` 但 PASS） |
+| 组件自动发现 / 模板标识符交叉校验 | `frontend/scripts/check-setup-exposure.js` | 组件集合自动发现，与 `behavior_parity.js_component_fingerprints()` 同源；历史组件 WARN 一个版本，新增组件差集非空退出 1；`--json` 供门禁比对 |
+| 新增组件登记清单 | `tests/parity_golden/component_allowlist.json` | 只登记 `current - golden` 的新增项且必须附 `reason`；条目数只降不升，不得与已有组件模板同提交改动 |
+| 存量基线 | `tests/parity_golden/frontend_components_630.json` | 41 项 = v7.52 前存量；当前实测 42 项（另有 7.51 `WaitFeedback` 已登记豁免） |
+
+已知留痕：`WaitFeedback`（FR-751-U01，7.51 已验收）目前是 `src/main.js` 静态 import、实际占用首屏源码，按 allowlist 存量豁免不追责；首屏余量 <5KB 时须按 FR-752-A03 懒加载通道拆分。
+
+## 11.3 FR-754 UI 文案与静态门禁 · 单一来源登记（v7.54）
+
+| 单一来源项 | 文件 | 事实 / 接口 |
+|---|---|---|
+| 降级 reason 文案 | `frontend/js/degraded-copy.js` | `REASONS` / `ENDPOINTS` / `formatDegradedNotice()` / `fromFreshness()`；提示固定含 reason code + 来源 + 截至时间；`REALTIME_DEGRADED_TEXT` / `REALTIME_FALLBACK_TEXT` 由本表导出，core.js 不再持裸字符串 |
+| 四态文案表 | `frontend/js/state-copy.js` | `loading/empty/error/offline/degraded × 5 语`；`flat(locale)` 供 `frontend/js/locales/*.js` 委托，`state-panel-core.js` 默认值亦取自本表 |
+| 后端新鲜度契约 | `degraded-copy.js::fromFreshness()` | 只读 `freshness.holdings.stale/as_of/reason` 与 `freshness.timing_signal.stale/as_of/reason/empty/code`（与 FR-754-D01 同源，禁止另造字段名） |
+| 键盘可达矩阵探针 | `tests/a11y_keyboard_probe.js` + `tests/test_a11y_keyboard_750.py` | 14 套运行期主题 × 4 项 WCAG 判据；`QC_A11Y_CSS_DIR` 支持注入式改坏即红；无浏览器依赖，随 `gate:unit` 阻塞 |
+| 空间效率静态审计 | `tests/space_probe.js` + `tests/test_ui_space_audit_754.py` | 拉伸率 ≤1.2 / 无效空白卡 0；输出 `reports/ui-audit/space-latest.json`；`QC_SPACE_CSS_DIR` 注入 `min-height:280px` 必红 |
+| 组件指纹同步 | `tests/parity_golden/frontend_components_630.json` | 7.54 `QC_PARITY_REGEN=1` 重建后 42 项；`component_allowlist.json` 同步清空（`WaitFeedback` 已入 golden） |
+
+装配顺序（`frontend/src/main.js`）：`degraded-copy.js` → `state-copy.js` → `core.js` → 状态面板；新增文案只改上表两处，禁止在页面模板写 `title="中文"` / `desc="中文"`。
+
+---
+
+## 11.3 FR-753 测试可信化 · 单一来源登记（v7.53）
+
+> 阈值/取值口径只在此表登记；改动必须改表列文件，禁止在 gate 脚本里另写一套。
+
+| 单一来源项 | 文件 | 事实 / 导出 |
+|---|---|---|
+| 增量覆盖率阈值（通用 ≥60% / 核心 ≥70%） | `scripts/check_diff_coverage.py` | `DEFAULT_THRESHOLD = 60`、`CORE_THRESHOLD = 70`；FR-753-T01 只接线不改判据（PRD O-Q3 建议的 ≥70% 已由核心模块口径覆盖） |
+| 接线命令 | `scripts/ci/gate-unit.sh`、`scripts/local-ci-gate.sh` | `python scripts/check_diff_coverage.py --cov coverage.json --diff-file changes.diff --gate --json reports/diff-coverage.json` |
+| diff 基线 | `scripts/ci/gate-unit.sh` | PR 用 `GITHUB_BASE_REF`，其它触发用 `HEAD`；`changes.diff` 由脚本单点生成 |
+| 报告 6 项字段与取值口径 | `tests/conftest.py` | `QC_META_KEYS` / `QC_QA_PROJECT=quant-calendar` / `DUT=ci-ubuntu\|win-local\|linux-local` / `LINK=gate:unit/<模块>` / `CASE_ID=<文件>::<用例>` / 值 ≤40 字符 |
+| RUN_ID 唯一生成 | `tests/conftest.py::_qc_run_id()` | CI run id(`GITHUB_RUN_ID`/`CI_RUN_ID`/`QC_RUN_ID`) + UTC `YYYYmmddTHHMMSSZ`，进程内缓存一次 |
+| SW_BUILD 唯一生成 | `tests/conftest.py::_qc_sw_build()` | `git rev-parse HEAD` 短哈希 + `backend/main_new.py::APP_VERSION` |
+| 双写输出路径 | `tests/conftest.py` + `scripts/ci/gate-unit.sh` | sidecar `reports/qa-metadata.json`（`QC_QA_METADATA_JSON`），junitxml `reports/junit-unit.xml`（`QC_JUNIT_XML`，逐用例 `record_property`） |
+| 报告校验门禁 | `scripts/ci/gate-report-metadata.sh` | 唯一实现 6 项齐全/≤40 字符/RUN_ID 格式/SW_BUILD 格式/凭据扫描/junitxml properties |
+| flaky 清单 | `pyproject.toml::[tool.qc_753.rerunfailures]` + `tests/conftest.py::_qc_write_flaky_report()` | `max_reruns=1`、`output=reports/flaky-report.json`；字段 `SW_BUILD`/`RUN_ID` 复用 T02 单一来源 |
+| WIN-ENV 假红灯 | `tests/conftest.py::WIN_ENV_XFAILS` + `docs/07_testing/local-known-failures.md` | 3 条；仅本地 Windows 施加 xfail(strict=False)，CI 不施加 |
+
+---
+
+## 11.4 FR-754-D01 数据新鲜度 API 消费 · 单一来源登记（v7.54）
+
+> `stale/as_of/reason` 三字段只在 reliability 模块定义一次，API 端点只透传，禁止另造第二套口径。
+> 与 FR-750-O02（ops 告警侧）共用同一数据源：freshness 资产注册表 + status_summary + stale_zombie_report。
+
+| 单一来源项 | 文件 | 导出 / 事实 |
+|---|---|---|
+| 三字段契约 `{stale: bool, as_of: str\|null, reason: str\|null}` | `backend/reliability/heal.py` | `stale_contract(asset_id, now=None, calendar=None, cycle=None)`；状态取 `reliability.freshness.status_summary()` 的 item，`as_of` 取该 item 的 `latest_date`（age 资产回退 `last_update`），`reason` 逐字复用 `stale_zombie_report(cycle)` 或按 `ASSET_PIPELINE_OWNER` 组装；`status != 'fresh'` 即 `stale=True`（missing/unknown 同） |
+| 择时信号空态 | `backend/reliability/heal.py` | `timing_signal_contract()` 复用上契约 + `empty` / `code`；`TIMING_SIGNAL_EMPTY_CODE = "TIMING_SIGNAL_MISSING"` |
+| API 透传载荷唯一组装处 | `backend/reliability/heal.py` | `api_freshness_payload()` 返回 `{"holdings": {...}, "timing_signal": {...}}`；异常时保守标 `stale=True` 不 500 |
+| 高频消费端点（只新增字段，不改既有响应结构） | `backend/api/v1/views.py::view_status`、`backend/api/v1/focus.py::get_focus_results` | 响应新增 `freshness`（view 顶层 / focus 的 `data` 内），两处均调用同一 `api_freshness_payload()` |
+| 判据与对拍证据 | `tests/test_stale_api_754.py`、`D:/MyCoding/QuantCalendar/.workbuddy/eval/run-754-backend.log` | 6 用例；红→绿；10-20→12-18 刷新对拍 `stale` true→false |
+
+前端 UI 显示（FR-754-U01/U02）由 ui-designer-2 负责，按上表字段名 `freshness.holdings.stale/as_of/reason` 与 `freshness.timing_signal.empty/code` 衔接；backend 不改 `frontend/*`。
+
+## 11.5 FR-755 运维韧性（O01 告警通道可观测 / O02 部署清单一致性 / O03 运行噪声）· 单一来源登记（v7.55）
+
+> 阈值/状态文件/脚本/过滤规则只在下表定义一次；改动必须同步本表与 `tests/test_*755*.py`。
+
+| 单一来源项 | 文件 | 导出 / 事实 |
+|---|---|---|
+| 告警通道故障阈值（24h / 3 轮）与状态文件 | `backend/reliability/alerts.py` | `ALERT_CHANNEL_FAILURE_SECONDS = 86400`、`ALERT_CHANNEL_FAILURE_ROUNDS = 3`；状态落 `DATA_DIR/alert_channel_state.json`；`channel_state()` 只读，`reset_channel_state()` 测试/排查用 |
+| 巡检 `cycle_id` 生成与透传 | `backend/reliability/alerts.py::new_cycle_id()`；`heal.run_cycle(cycle_id=...)` 缺省自动生成并返回 `cycle_id` | `heal` 日志 `[heal] cycle_id=...`、`alerts` 日志 `... (cycle_id=...)`、`scheduler/_core_health.py` detail 均带同一 id |
+| 「告警通道故障」事件 | `backend/reliability/alerts.py::_emit_channel_fault()` | `logger.critical` + `events.log_system_notice(channel="alert_channel_fault")`（落 `event_delivery_log`，`/api/alerts/history` 同源可查） |
+| 部署清单三方一致只读校验 | `scripts/verify_deploy_manifest.py` | `git_commit↔git HEAD`；`version↔APP_VERSION↔/api/health.version`；退出码 0/1/2；只读、不连远端 |
+| qc-service 版本化脚本 | `scripts/qc-service.sh` | `QC_SERVICE_VERSION="1.0.0"`；`<dev\|ops> <start\|stop\|restart\|status>`；按端口定位 PID、status 带 health |
+| 运行噪声过滤（Proactor `ConnectionResetError [WinError 10054]`） | `backend/reliability/loop_noise.py` | `is_proactor_reset` / `make_loop_exception_handler` / `ProactorNoiseFilter` / `install()`；由 `reliability/checks.py::run_checks()` 启动时安装 |
+| `get_metrics()` error_rate 口径 | `backend/api/v1/system.py` | 只统计 HTTP 5xx（`record_request` 由中间件写入）；事件循环回调异常不经中间件 → **不计入 error_rate** |
+| 只读核对结论（HEAD/APP_VERSION/清单/首屏/回滚锚点） | `docs/OPS-CONSISTENCY-v7.55.md` | 一次只读记录；真实回滚演练需大师授权，未执行 |
+
+判据与证据：`tests/test_alert_channel_755.py`、`tests/test_deploy_manifest_755.py`、`tests/test_runtime_noise_755.py`；归档 `D:/MyCoding/QuantCalendar/.workbuddy/eval/run-755-ops.log`。
+
+---
+
+## 11.6 FR-756-I01 AI 降级口径与请求耗时联动 · 单一来源登记（v7.56）
+
+> 前缀/降级原因/record 组装各只有一处定义；改动必须同步本表与 `tests/test_ai_metrics_756.py`。
+> 本 FR **未改中间件**：`backend/main_new.py` 既有的 `metrics.record_request(...)` 覆盖全部请求，AI 分流在 metrics 内部完成。
+
+| 单一来源项 | 文件 | 导出 / 事实 |
+|---|---|---|
+| AI 端点前缀（请求级耗时口径范围） | `backend/metrics.py` | `AI_PATH_PREFIX = "/api/ai"` + `is_ai_path(path)`（按路径边界匹配，`/api/ai/evaluate/000001.SZ`、`/api/ai/chat/*` 同命中；`/api/ai2/x` 不命中） |
+| AI 请求级耗时序列与聚合 | `backend/metrics.py` | `_ai_request_times` 只在 `record_request()` 内对 `is_ai_path(path)` 追加；`ai_request_usage()` → `{requests, avg_ms, p95_ms}`（与 `ai_usage()` / `slo_report()` 同源 p95 语义 `int(0.95*n)-1`） |
+| `/metrics` AI 请求级指标 | `backend/metrics.py::_ai_metrics()` | `quant_ai_requests_total`（counter）、`quant_ai_request_latency_avg_seconds` / `quant_ai_request_latency_p95_seconds`（gauge，秒）；空窗口输出 0。与 LLM 调用级 `quant_ai_latency_*` 是两条独立序列 |
+| 降级原因取值（fallback_reason 四档） | `backend/ai_eval/_eval_core.py` | `FALLBACK_REASON_NONE=""`、`FALLBACK_REASON_LLM_FAILED="LLM 全部模型评估失败"`、`FALLBACK_REASON_NO_MODEL="无可用 AI 模型"`、`FALLBACK_REASON_BUILTIN="LLM 不可用，回退内置评分引擎"`；取值规则 `_build_fallback_reason(result)`（按 `result.level` / `result.provider` 前缀 `内置引擎` 判定） |
+| 降级判定 | `backend/ai_eval/_eval_core.py::_is_degraded_result(result, fallback_reason)` | `bool(fallback_reason) or level in ("评估失败","无可用模型")`；内置评分回退同样 `degraded=True`（不是 LLM 评估） |
+| 评估记录 record 唯一组装处 | `backend/ai_eval/_eval_core.py::_build_ai_record(...)` | LLM 路径（`evaluate_stock`）与内置评分路径（`evaluate_stock_builtin`）共用；`degraded` / `data_gaps` / `fallback_reason` 三字段只在此产出 → 两路径结构键集恒等，对拍仅 `fallback_reason` 不同 |
+| 内置评分回退记录 | `backend/ai_eval/_eval_core.py::evaluate_stock_builtin(code, name, market_data)` | 纯计算（不写历史/缓存/用量）；**不改变** `evaluate_stock` 既有「全部模型失败 → level=评估失败」口径 |
+| 判据与证据 | `tests/test_ai_metrics_756.py`（13 用例）、`.workbuddy/eval/run-756-backend.log`、负向注入驱动 `.workbuddy/eval/_inject_756.py` | 三注入（移除 p95 输出 / 移除 fallback_reason / 去掉前缀守卫）均改坏即红 |
+
+---
+
+## 11.7 FR-757-S01 第二弱口令与日志安全评估 · 单一来源登记（v7.57）
+
+> 本 FR **只读评估**：未改密码 / 未改 `.env` / 未改业务代码；改动本表任一项必须同步 `tests/test_security_757.py` 与 `docs/SECURITY-ASSESSMENT-v7.57.md`。
+
+| 单一来源项 | 文件 | 导出 / 事实 |
+|---|---|---|
+| 默认弱口令哨兵（V4.1 兜底识别用） | `backend/config.py:62` | `Settings.KEY_VIEW_PASSWORD: str = "admin123"`；`.env` 的 `KEY_VIEW_PASSWORD` 可覆盖（当前仓库 `.env` **无**该键 → 兜底生效） |
+| 兜底拒绝规则 | `backend/secret_utils.py:42-50` | `verify_key_view_password()`：空口令拒绝；`os.environ.get("KEY_VIEW_PASSWORD") is None and settings.KEY_VIEW_PASSWORD == "admin123"` → `return False`；否则 `hmac.compare_digest` |
+| 端点与鉴权闸 | `backend/api/v1/system.py:243-244` | `POST /api/system/reveal-secret`，`Depends(get_admin_user)`（`backend/auth.py:124-134`：非 admin → 403；`get_current_active_user` 未登录 → 401；角色以服务端用户库为准） |
+| 失败审计行（只记 target） | `backend/api/v1/system.py:254` | `logger.warning("密钥查看密码校验失败: target=%s", target)`；成功路径零日志，密钥不落日志 |
+| 默认口令启动告警（日志中唯一口令字面来源） | `backend/user_manager.py:212-225` | `default_password_warning()` → `admin/admin`、`guest/guest` 两条横幅（既有设计，7.50 S01 已知接受） |
+| 判据与证据 | `tests/test_security_757.py`（20 用例）、`docs/SECURITY-ASSESSMENT-v7.57.md`、`.workbuddy/eval/run-757-security.log` | 判据① 匿名 401 / guest 403 / 角色伪造 403 / admin+`admin123` 未显式配置 → `success:false`；判据② 15 文件 22.7 MiB 扫描：`webhook_url`/`admin123`/`KEY_VIEW_PASSWORD`/飞书 hook/JWT/`sk-`/`.env` 4 个凭据值 全 0 命中，唯 `admin/admin`+`guest/guest` 各 36 行均匹配启动横幅模板（0 越界，白名单守卫 `test_default_credential_mentions_are_only_startup_banner`） |
 
 ---
 

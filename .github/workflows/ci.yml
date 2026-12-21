@@ -92,6 +92,21 @@ jobs:
         run: uv pip install --system -r requirements.lock -r requirements-dev.lock
       - name: "测试 + 总覆盖率护栏 (≥40%, FR-3.18.13) — scripts/ci/gate-unit.sh"
         run: bash scripts/ci/gate-unit.sh
+      - name: "增量覆盖率门禁接线与工件 (FR-753-T01) — 百分比写入 CI 工件"
+        run: |
+          python scripts/check_diff_coverage.py --cov coverage.json --diff-file changes.diff --gate --json reports/diff-coverage.json
+      - name: "上传测试可信工件 (FR-753-T01/T02/T06)"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-trust-reports
+          path: |
+            reports/qa-metadata.json
+            reports/junit-unit.xml
+            reports/diff-coverage.json
+            reports/flaky-report.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: "变更覆盖率门禁 (FR-652 第 2 条) — scripts/ci/gate-diff-coverage.sh"
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
@@ -221,6 +236,32 @@ jobs:
         run: uv pip install --system -r requirements.lock -r requirements-dev.lock
       - name: 安装 Playwright chromium
         run: python -m playwright install --with-deps chromium
+      - name: "e2e health probe (FR-753-T04): 固定浏览器启动参数，区分 ENV_FAIL / PRODUCT_FAIL"
+        id: e2e_probe
+        run: |
+          set +e
+          mkdir -p tests/e2e/reports
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          # 固定启动参数：CI 沙箱下禁用 sandbox / dev-shm / gpu，避免环境性崩溃误判为产品失败
+          ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True, args=ARGS)
+              page = browser.new_page()
+              page.goto("about:blank")
+              browser.close()
+          print("chromium launch OK")
+          PY
+          BRC=$?
+          if [ "$BRC" -ne 0 ]; then
+            echo '{"VERDICT":"ENV_FAIL","BROWSER_OK":0,"REASON":"chromium launch failed"}' > tests/e2e/reports/env_verdict.json
+            echo "ENV_FAIL=1 (浏览器环境不可用，e2e 结果不作产品失败判定)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo '{"VERDICT":"ENV_OK","BROWSER_OK":1}' > tests/e2e/reports/env_verdict.json
+            echo "BROWSER_OK=1" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "BROWSER_OK=1" >> "$GITHUB_ENV"
+          fi
+          exit 0
       - name: 启动 dev server 并跑视觉回归
         run: |
           python -m uvicorn main_new:app --app-dir backend --host 127.0.0.1 --port 8001 &
@@ -247,6 +288,23 @@ jobs:
           EXIT_CODE=$?
           kill $SERVER_PID 2>/dev/null || true
           exit $EXIT_CODE
+      - name: "e2e 分级结论 (FR-753-T04): ENV_FAIL / PRODUCT_FAIL"
+        if: always()
+        run: |
+          mkdir -p tests/e2e/reports
+          if [ "${BROWSER_OK:-0}" != "1" ]; then
+            echo '{"VERDICT":"ENV_FAIL","BROWSER_OK":0,"NOTE":"浏览器环境不可用，e2e 失败不计入产品回归"}' > tests/e2e/reports/env_verdict.json
+            echo "ENV_FAIL: 浏览器环境不可用（非产品失败）" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            python - <<'PY'
+          import json
+          p = "tests/e2e/reports/env_verdict.json"
+          d = json.load(open(p, encoding="utf-8")) if __import__("os").path.isfile(p) else {}
+          d.update({"VERDICT": "PRODUCT_PENDING_EXIT_CODE", "BROWSER_OK": 1})
+          json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+          PY
+            echo "BROWSER_OK=1: e2e 按产品失败口径判定（job 仍 continue-on-error）" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: 上传 diff 报告工件
         if: always()
         uses: actions/upload-artifact@v4
@@ -255,5 +313,41 @@ jobs:
           path: |
             tests/e2e/reports/
             tests/e2e/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # v7.54 (FR-754-U04): 移动端冒烟常态化 —— 本版只加 job + continue-on-error 观察两版;
+  # 连续两个中版本 M-01~M-08 无 FAIL 后再去掉开关 (本版禁止提前去开关)。
+  mobile-smoke:
+    runs-on: ubuntu-latest
+    needs: layer2-unit-tests
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 按锁文件安装依赖
+        run: pip install -r requirements.lock -r requirements-dev.lock
+      - name: 安装 Playwright chromium
+        run: python -m playwright install --with-deps chromium
+      - name: 启动 dev server (8001)
+        run: |
+          python -m uvicorn main_new:app --app-dir backend --host 127.0.0.1 --port 8001 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8001/ >/dev/null && break
+            sleep 1
+          done
+      - name: "移动冒烟 M-01~M-08 (375px scrollWidth<=377 / 0 pageerror)"
+        run: python tests/e2e/mobile_smoke.py --base-url http://127.0.0.1:8001/
+      - name: 上传移动冒烟工件
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-smoke-report
+          path: tests/e2e/reports/
           if-no-files-found: ignore
           retention-days: 14

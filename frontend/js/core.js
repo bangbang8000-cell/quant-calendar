@@ -357,8 +357,7 @@
   const REALTIME_WS_PATH = '/api/market/ws/quotes';
   const WARN_RISE_SPEED_THRESHOLD = 1.0;    // |涨速| > 1% → 涨速预警
   const WARN_VOLUME_RATIO_THRESHOLD = 2.5;  // 量比 > 2.5 → 放量预警
-  const REALTIME_DEGRADED_TEXT = '数据不可达';
-  const REALTIME_FALLBACK_TEXT = '实时不可用，不刷新';
+  function _dc(){return (typeof window!=='undefined'&&window.__quantModules&&window.__quantModules.degradedCopy)||(typeof require==='function'?require('./degraded-copy.js'):{});}
 
   // WS 连接地址（同源 /api/market/ws/quotes；https 下用 wss）
   function buildRealtimeWsUrl() {
@@ -447,12 +446,11 @@
     REALTIME_WS_PATH,
     WARN_RISE_SPEED_THRESHOLD,
     WARN_VOLUME_RATIO_THRESHOLD,
-    REALTIME_DEGRADED_TEXT,
-    REALTIME_FALLBACK_TEXT,
     buildRealtimeWsUrl,
     checkQuoteWarning,
     quoteFmt,
   };
+  ['REALTIME_DEGRADED_TEXT','REALTIME_FALLBACK_TEXT'].forEach(k=>Object.defineProperty(core,k,{enumerable:true,get:()=>_dc()[k]}));
   if (typeof window !== 'undefined') {
     if (!window.__quantModules) window.__quantModules = {};
     window.__quantModules.core = core;

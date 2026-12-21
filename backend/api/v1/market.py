@@ -3,27 +3,45 @@
 """
 市场行情 API 路由
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from typing import Dict, Any, Optional
 import logging
 from auth import get_admin_user, get_current_active_user, get_current_user
 from market_data import market_data, get_kline_data
 from merrill_clock import merrill_clock
+import cache as _cache
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/market", tags=["市场行情"])
 
+# FR-751-E01 单一来源常量（同步 docs/PERF-BASELINE.md §7）
+OVERVIEW_CACHE_TTL_SEC = 10
+
 
 @router.get("/overview")
-async def get_market_overview(date: Optional[str] = None):
-    """获取市场概览 - 各主要指数行情
+async def get_market_overview(date: Optional[str] = None, request: Request = None):
+    """获取市场概览 - 各主要指数行情（聚合缓存 + 单飞）
 
-    v7.25 FR-6: 交易日判断走交易日历、数据源取数可能阻塞（秒级），
-    放入工作线程避免阻塞事件循环。
+    v7.25 FR-6: 取数阻塞放工作线程；v7.51 FR-751-E01: 同一 date 并发合并为
+    一次外部取数，短 TTL 缓存复用 cache.py（含 ns/data_version 单一来源）。
+    cache_hit 为 0(冷/主导取数) 或 1(warm)；phase 供 [req] 阶段归因。
     """
     import asyncio
-    return await asyncio.to_thread(market_data.get_market_overview, date)
+    key = "overview:date=" + (date or "latest")
+
+    def _producer():
+        return market_data.get_market_overview(date)
+
+    value, hit, phase = await asyncio.to_thread(
+        _cache.cached_singleflight, key, OVERVIEW_CACHE_TTL_SEC, _producer
+    )
+    if request is not None:
+        request.state.phase = phase
+        request.state.cache_hit = int(hit)
+    resp = dict(value) if isinstance(value, dict) else {"success": True, "data": value}
+    resp["cache_hit"] = int(hit)
+    return resp
 
 
 @router.get("/merrill-clock")

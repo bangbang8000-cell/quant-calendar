@@ -476,6 +476,7 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                     // v3.17.7 实时化 (FR-3.17.7): 自选实时报价
                     realtimeQuotes, realtimeDegraded, realtimeDegradedReason, realtimeWsState, connectRealtimeQuotes,
                     disconnectRealtimeQuotes, quoteWarningFor, realtimeQuoteColor, realtimeDegradedText,
+                    degradedNotice,
                     realtimePriceText, realtimePctText, realtimeRatioText, realtimeRatioAvailable, realtimeWsStateText, REALTIME_DEGRADED_TEXT,
                     REALTIME_FALLBACK_TEXT,
                     toggleSelectHistory, clearSelection, deleteSingleHistory, deleteSelectedHistory, saveAutoEvaluateConfig,

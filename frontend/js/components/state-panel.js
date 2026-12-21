@@ -23,8 +23,10 @@
       errorCode: { type: [String, Number], default: '' },
       // v7.17 (FR-301): 尺寸档 — sm(卡片内) / md(区块, 默认) / lg(整页)
       size: { type: String, default: 'md' },
+      // v7.51 (FR-751-U01): 长等待分档反馈的注册表 key；传入则在加载态挂 qc-wait-feedback
+      waitKey: { type: String, default: '' },
     },
-    emits: ['retry', 'action'],
+    emits: ['retry', 'action', 'cancel-wait'],
     template: `
         <div class="qc-state-panel" :class="['qc-state-' + type, 'qc-size-' + size]" role="status"
              :data-state="type" :aria-busy="type === 'loading' ? 'true' : 'false'">
@@ -34,6 +36,8 @@
                 <div class="skeleton-grid">
                     <div class="skeleton-item" v-for="i in 6" :key="i"></div>
                 </div>
+                <!-- v7.51 FR-751-U01: 长等待分档反馈插槽（≤150px 高度不变，见 judge ③） -->
+                <qc-wait-feedback v-if="waitKey" :wait-key="waitKey" @cancel="onWaitCancel"></qc-wait-feedback>
             </div>
             <!-- 空/错误/离线态：统一空态样式 + 必有主行动 -->
             <div v-else class="empty-state qc-state-info">
@@ -94,6 +98,11 @@
         }
         return ACTION_LABELS[errorActionKey.value] || '重试';
       });
+
+      // v7.51 (FR-751-U01): 取消长等待 → 转发给父页面（重置本地 loading 标志）
+      function onWaitCancel(payload) {
+        ctx.emit('cancel-wait', payload || {});
+      }
 
       function pageKey() {
         try {
@@ -206,7 +215,7 @@
 
       return {
         icon, title, desc, retryable, showAction, isIconName,
-        actionLabel, retryBlocked, onAction,
+        actionLabel, retryBlocked, onAction, onWaitCancel,
       };
     },
   };

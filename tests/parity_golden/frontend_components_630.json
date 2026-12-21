@@ -322,6 +322,8 @@
       "ai.viewAll",
       "ai.watchlist",
       "state.descEmptyFocus",
+      "state.empty",
+      "state.empty.desc",
       "state.emptyFocus"
     ],
     "icons": [
@@ -413,8 +415,8 @@
       "tradeSaving",
       "trades"
     ],
-    "template_len": 83979,
-    "template_sha": "e1b368a3dd29be1e"
+    "template_len": 83975,
+    "template_sha": "f3f4db5ca067a708"
   },
   "AutoEvaluateDialog": {
     "classes": [
@@ -736,8 +738,8 @@
       "setActive",
       "visible"
     ],
-    "template_len": 2487,
-    "template_sha": "a0d2913ccfde7b47"
+    "template_len": 2503,
+    "template_sha": "d920cb200844d7c0"
   },
   "ContextMenu": {
     "classes": [
@@ -1909,11 +1911,11 @@
       "state.descEmptyStrategyResearch",
       "state.descNetwork",
       "state.descService",
+      "state.empty",
       "state.emptyStrategy",
       "state.emptyStrategyManage",
       "state.emptyStrategyResearch",
-      "state.strategiesError",
-      "state.strategiesManageError"
+      "state.error"
     ],
     "icons": [
       "alert-triangle",
@@ -2053,7 +2055,6 @@
       "researchCompareLoading",
       "researchCompareRows",
       "researchDetailId",
-      "researchEmptyText",
       "researchExportLoading",
       "researchHistoryError",
       "researchHistoryLoading",
@@ -2100,7 +2101,6 @@
       "specFields",
       "strategies",
       "strategiesError",
-      "strategiesErrorText",
       "strategiesLoading",
       "strategiesWarn",
       "strategyCardRows",
@@ -2130,8 +2130,8 @@
       "variants",
       "workbenchTab"
     ],
-    "template_len": 98570,
-    "template_sha": "78ecdef9f4be5549"
+    "template_len": 98405,
+    "template_sha": "a98e82e07d84c51a"
   },
   "SetupWizardDialog": {
     "classes": [
@@ -2310,6 +2310,7 @@
       "a11y.shorttermDateList",
       "state.descEmptyPool",
       "state.descNetworkOrService",
+      "state.empty",
       "state.emptyPool",
       "state.intradayError"
     ],
@@ -2457,8 +2458,8 @@
       "ztCards",
       "ztPageRows"
     ],
-    "template_len": 46408,
-    "template_sha": "6aaae0d8573528a9"
+    "template_len": 46426,
+    "template_sha": "1ef0f64a25a9714a"
   },
   "Sidebar": {
     "classes": [
@@ -2532,13 +2533,14 @@
       "icon",
       "isIconName",
       "onAction",
+      "onWaitCancel",
       "retryBlocked",
       "retryable",
       "showAction",
       "title"
     ],
-    "template_len": 1211,
-    "template_sha": "bb26c8efa506ad2f"
+    "template_len": 1399,
+    "template_sha": "6e7383ec96ced36a"
   },
   "StockDetailDialog": {
     "classes": [
@@ -3739,6 +3741,7 @@
       "state.descRetryDict",
       "state.descRetryHealth",
       "state.descService",
+      "state.empty",
       "state.emptyDictField",
       "state.emptyFreshness",
       "state.factCheckError",
@@ -3920,8 +3923,8 @@
       "toggleAlertRule",
       "viewIcon"
     ],
-    "template_len": 125564,
-    "template_sha": "941f85819c94014e"
+    "template_len": 125436,
+    "template_sha": "d0d2725d37f49010"
   },
   "TimingRadar": {
     "classes": [
@@ -4119,6 +4122,28 @@
     ],
     "template_len": 1435,
     "template_sha": "aa6f48554513355b"
+  },
+  "WaitFeedback": {
+    "classes": [
+      "qc-wait-afterdone",
+      "qc-wait-cancel",
+      "qc-wait-elapsed",
+      "qc-wait-feedback",
+      "qc-wait-stale",
+      "qc-wait-status"
+    ],
+    "directives": [
+      "v-if"
+    ],
+    "i18n_keys": [],
+    "icons": [],
+    "name": "qc-wait-feedback",
+    "setup_keys": [
+      "onCancel",
+      "view"
+    ],
+    "template_len": 790,
+    "template_sha": "dec8a709e00ff6cc"
   },
   "WatchGroupsDialog": {
     "classes": [

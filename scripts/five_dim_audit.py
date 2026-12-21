@@ -111,24 +111,19 @@ def check_a3_dist_size():
                    f"最大文件 {biggest or '-'} {size / 1024:.0f}KB (上限 {MAX_DIST_BYTES // 1024}KB)", size)
 
 
-# 新增业务域 → 前端可达性(v7.12 重写)
-# 旧实现: 用子串标记("/score?date=")在前端源码全文里搜 → v6.x 日历评分路由
+# 新增业务域 → 前端可达性(v7.12 重写比对, v7.52 FR-752-D01 重写域清单来源)
+# 旧比对: 用子串标记("/score?date=")在前端源码全文里搜 → v6.x 日历评分路由
 #         "/api/calendar/stock/{code}/score?date=" 会被误判成"五维评分已接入"(C1 假绿)。
-# 现实现: 「后端真实路由」× 「前端路径字面量」的结构化比对, 并输出命中证据:
+# 现比对: 「后端真实路由」× 「前端路径字面量」的结构化比对, 并输出命中证据:
 #   1) 域内必须在 backend/api 下存在真实路由(否则该域未交付);
 #   2) 前端必须出现能对上某条路由的路径字面量:
 #      a) 直接前缀: 字面量以 /api + 路由前缀 开头 (如 /api/strategies/scores/calculate);
 #      b) 尾段拼接: 路由去掉 {param} 后的静态尾段(>=2 段)作为独立字面量出现
 #         —— 前端惯用 '/api/strategies/' + sid + '/lock/audit' 的拼接写法。
-FRONTEND_DOMAINS = {
-    "五维评分 v7.4": "/strategies/scores",
-    "择时 v7.5": "/timing/",
-    "形态匹配 v7.6": "/pattern/",
-    "参数锁定 v7.7": "/strategies/{sid}/lock",
-    "执行计划 v7.8": "/execution/",
-    "五维报告 v7.9": "/reports/stock/",
-    "策略市场 v7.10": "/marketplace/",
-}
+# v7.52: 域清单不再硬编码(v7.4–v7.10 七项让 v7.11+ 新域"不登记即恒绿"),
+#        改为从 APIRouter 注册 + OpenAPI tag 自动发现 —— 见 _api_routes() 之后的
+#        discover_frontend_domains() / FRONTEND_DOMAINS / DOMAIN_EXCLUSIONS。
+#        比对逻辑(_frontend_paths / _static_suffix / _match_frontend)原样保留。
 
 # 前端路径字面量: 单/双引号包裹、以 / 开头(排除 // 协议头)
 _FE_LITERAL_RE = re.compile(r"""['"](/[^'"\s`]*)['"]""")
@@ -180,13 +175,20 @@ def _match_frontend(domain_routes, fe_paths, prefix: str):
 
 
 def check_c1_frontend_reach():
-    """C1: 新功能前端可达性(后端已交付的域是否被前端真实调用, 非子串误命中)"""
+    """C1: 新功能前端可达性(v7.52 严格口径)。
+
+    域清单自动发现; exclude 域显式标"待接入(已登记排除)"且不参与分母。
+    已交付域必须全部前端可达 —— 任一漏接即 WARN/FAIL, 杜绝假绿。
+    """
     fe = _frontend_paths()
     routes = [r[1] for r in _api_routes()]
-    reached, missing, orphan = [], [], []
+    reached, missing, orphan, excluded = [], [], [], []
     evidence = {}
     for name, prefix in FRONTEND_DOMAINS.items():
-        domain_routes = [r for r in routes if r.startswith(prefix)]
+        if name in DOMAIN_EXCLUSIONS:
+            excluded.append(name)
+            continue
+        domain_routes = [r for r in routes if prefix and r.startswith(prefix)]
         if not domain_routes:
             # 域前缀在后端找不到真实路由 → 属"未交付", 不能算前端可达
             orphan.append(name)
@@ -197,16 +199,19 @@ def check_c1_frontend_reach():
             evidence[name] = f"{hit}({how})"
         else:
             missing.append(name)
-    total = len(FRONTEND_DOMAINS)
-    ratio = round(len(reached) / total, 3)
-    status = "pass" if ratio >= 0.6 else ("warn" if ratio >= 0.2 else "fail")
-    detail = f"前端已接入 {len(reached)}/{total} 个新域"
+    total = len(reached) + len(missing) + len(orphan)
+    ratio = round(len(reached) / total, 3) if total else 0.0
+    # v7.52: 100% 可达才 pass；旧 0.6 阈值是「漏接 40% 仍绿」的假绿破口
+    status = "pass" if ratio >= 1.0 else ("warn" if ratio >= 0.8 else "fail")
+    detail = f"前端已接入 {len(reached)}/{total} 个自动发现域"
     if evidence:
         detail += " [" + "; ".join(f"{k}←{v}" for k, v in evidence.items()) + "]"
     if missing:
-        detail += "; 待接入: " + "、".join(missing)
+        detail += "; 已交付但未接入(待接入): " + "、".join(missing)
     if orphan:
         detail += "; 后端无对应路由: " + "、".join(orphan)
+    if excluded:
+        detail += "; 待接入(已登记排除): " + "、".join(excluded)
     return _result("C1", "新功能前端可达性", status, detail, ratio)
 
 
@@ -225,6 +230,80 @@ def _api_routes():
             full = (prefix + sub).replace("//", "/")
             out.append((method.upper(), full, str(path)))
     return out
+
+
+# ── v7.52 FR-752-D01: 域清单自动发现 + exclude 单一来源 ──────────────────────
+ROUTER_RE = re.compile(r"APIRouter\(([^)]*)\)", re.S)
+ROUTER_PREFIX_RE = re.compile(r"prefix\s*=\s*[\"']([^\"']*)[\"']")
+ROUTER_TAGS_RE = re.compile(r"tags\s*=\s*\[([^\]]*)\]", re.S)
+QUOTED_RE = re.compile(r"[\"']([^\"']+)[\"']")
+
+# 非用户功能域 / 尚未接入前端的域: 逐条附理由, 条目数只降不升。
+# 单一来源登记在 docs/DEV-HANDOVER.md §4.1 —— 新域优先接前端, 不得靠加 exclude 换绿。
+DOMAIN_EXCLUSIONS = {
+    "协作": "后端协作接口，前端尚未接入（待接入）",
+    "数据导出导入": "前端经下载直链调用，非菜单功能域（待接入）",
+    "数据血缘": "后端元数据域，前端尚未接入（待接入）",
+    "盘中实时报价": "WebSocket 通道(@router.websocket 不在 HTTP 路由扫描内)，复用市场域可达性",
+    "数据质量": "后端数据自检域，前端尚未接入（待接入）",
+    "RBAC 权限": "后端权限域，前端尚未接入（待接入）",
+    "研究模式": "v7.11+ 新域，后端已交付但前端尚未接入（待接入，非恒绿）",
+    "FILE:router": "backend/api/v1/router.py 聚合路由根，无自有端点",
+    "强度与拐点": "v7.11+ 新域，后端已交付但前端尚未接入（待接入，非恒绿）",
+    "用户配置": "前端经通用配置面板调用，路径字面量未登记（待接入）",
+    "API v3": "backend/api/v3/router.py 聚合路由根，无自有端点",
+    "v3 评估历史": "v3 聚合子路由(@router.get('') 空路径)，静态扫描无法展开挂载前缀（待接入）",
+    "v3 协作组": "v3 聚合子路由(@router.get('') 空路径)，静态扫描无法展开挂载前缀（待接入）",
+    "v3 自选股": "v3 聚合子路由(@router.get('') 空路径)，静态扫描无法展开挂载前缀（待接入）",
+}
+MAX_DOMAIN_EXCLUSIONS = 14  # 只降不升基线（条目数不得超过此值）
+
+
+def discover_frontend_domains():
+    """从 backend/api 的 APIRouter 注册 + OpenAPI tag 自动发现域 → {tag: '/prefix'}。
+
+    - 域身份 = 首个 OpenAPI tag；无 tag 的聚合根记为 ``FILE:<模块名>``。
+    - 域前缀 = 声明的 APIRouter prefix；无 prefix 的模块用其路由首段派生，
+      避免新增无 prefix 路由时漏检（旧硬编码清单正是因此恒绿）。
+    """
+    routes = _api_routes()
+    by_file = {}
+    for _method, path, src in routes:
+        by_file.setdefault(src, []).append(path)
+    domains = {}
+    for src in sorted((BACKEND / "api").rglob("*.py")):
+        text = src.read_text(encoding="utf-8", errors="ignore")
+        routers = list(ROUTER_RE.finditer(text))
+        if not routers:
+            continue
+        file_routes = by_file.get(str(src), [])
+        for rm in routers:
+            body = rm.group(1)
+            pm = ROUTER_PREFIX_RE.search(body)
+            tm = ROUTER_TAGS_RE.search(body)
+            qm = QUOTED_RE.search(tm.group(1)) if tm else None
+            tag = qm.group(1) if qm else "FILE:" + src.stem
+            prefix = pm.group(1).strip("/") if pm else ""
+            if not prefix and file_routes:
+                first_segments = {}
+                for route in file_routes:
+                    segs = [s for s in route.split("/") if s and not s.startswith("{")]
+                    if segs:
+                        first_segments[segs[0]] = first_segments.get(segs[0], 0) + 1
+                if first_segments:
+                    prefix = max(first_segments, key=first_segments.get)
+            entry = domains.setdefault(tag, {"prefixes": [], "route_count": 0})
+            entry["route_count"] += len(file_routes)
+            full_prefix = "/" + prefix if prefix else ""
+            if full_prefix and full_prefix not in entry["prefixes"]:
+                entry["prefixes"].append(full_prefix)
+    return {
+        tag: (entry["prefixes"][0] if entry["prefixes"] else "")
+        for tag, entry in domains.items()
+    }
+
+
+FRONTEND_DOMAINS = discover_frontend_domains()
 
 
 def check_c2_docs():

@@ -15,6 +15,16 @@ from ._eval_retry import _post_with_retry
 
 logger = logging.getLogger(__name__)
 
+# ─── v7.56 (FR-756-I01): AI 降级口径 — 单一来源 ──────────────────────
+# 评估记录 record 的 fallback_reason 只取下列四档 (前三档=降级, 空串=正常 LLM 评估);
+# 前端文案 / 告警 / 对拍一律引用本处常量, 禁止在别处另写一套降级原因。
+FALLBACK_REASON_NONE = ""
+FALLBACK_REASON_LLM_FAILED = "LLM 全部模型评估失败"
+FALLBACK_REASON_NO_MODEL = "无可用 AI 模型"
+FALLBACK_REASON_BUILTIN = "LLM 不可用，回退内置评分引擎"
+_BUILTIN_PROVIDER_PREFIX = "内置引擎"      # _builtin_evaluate 的 result.provider 前缀
+_DEGRADED_LEVELS = ("评估失败", "无可用模型")
+
 
 class AIEvalCoreMixin:
     """AIEvaluator 评估主流程 Mixin(_eval) — 自 _eval.py 拆分"""
@@ -85,6 +95,90 @@ class AIEvalCoreMixin:
         except Exception:
             logger.debug("事实来源构建失败(降级)", exc_info=True)
             return []
+
+    @staticmethod
+    def _build_fallback_reason(result: Dict) -> str:
+        """v7.56 (FR-756-I01): 降级原因 fallback_reason 取值 — 单一规则
+
+        LLM 全失败 / 无可用模型 / 内置评分引擎 三档降级各有原因; 正常 LLM 评估为空串。
+        """
+        result = result or {}
+        level = result.get("level", "")
+        if level == "评估失败":
+            return FALLBACK_REASON_LLM_FAILED
+        if level == "无可用模型":
+            return FALLBACK_REASON_NO_MODEL
+        if str(result.get("provider") or "").startswith(_BUILTIN_PROVIDER_PREFIX):
+            return FALLBACK_REASON_BUILTIN
+        return FALLBACK_REASON_NONE
+
+    @staticmethod
+    def _is_degraded_result(result: Dict, fallback_reason: str = "") -> bool:
+        """v7.56 (FR-756-I01): 降级判定 — 与 fallback_reason 联动 (有降级原因即降级)"""
+        level = (result or {}).get("level")
+        return bool(fallback_reason) or level in _DEGRADED_LEVELS
+
+    def _build_ai_record(self, stock_code: str, stock_name: str, result: Dict,
+                         market_data: Dict, model_used=None, model_provider: str = "",
+                         strategy: str = "default", llm_latency_ms=0,
+                         llm_raw=None) -> Dict:
+        """v7.56 (FR-756-I01): 评估 record 唯一组装处 (LLM / 内置评分两路径共用)
+
+        降级三字段 degraded / data_gaps / fallback_reason 全部在此按同一规则产出,
+        两条路径结构键集因此恒等 — 对拍时仅 fallback_reason 取值不同。
+        """
+        market_data = market_data or {}
+        fallback_reason = self._build_fallback_reason(result)
+        return {
+            "id": hashlib.md5(f"{stock_code}{time.time()}".encode()).hexdigest()[:12],
+            "stock_code": stock_code,
+            "stock_name": stock_name,
+            "evaluate_time": datetime.now().isoformat(),
+            "result": result,
+            "model_used": model_used,
+            "model_provider": model_provider,
+            "llm_latency_ms": llm_latency_ms,
+            "llm_raw_response": llm_raw,
+            "market_data_snapshot": {
+                "has_kline": market_data.get("has_kline", False),
+                "has_fundamentals": market_data.get("has_fundamentals", False),
+                "latest": market_data.get("latest"),
+                "rsi": market_data.get("rsi"),
+                "macd": market_data.get("macd"),
+                "ma_alignment": market_data.get("ma_alignment"),
+            },
+            # V5.3.0 (T-5.3.5.1 / FR-5.3.5.1): AI 评估归因 — 命中/未命中因子清单 + 模型一致性提示
+            "attribution": self._build_attribution(market_data, result),
+            # 6.3.3 (T-6.3.3.1): 数据缺口说明 + 降级标记 (无数据时说明缺什么)
+            "data_gaps": self._build_data_gaps(market_data),
+            "degraded": self._is_degraded_result(result, fallback_reason),
+            # v7.56 (FR-756-I01): 降级原因 — 与 degraded/data_gaps 同为降级三字段
+            "fallback_reason": fallback_reason,
+            # 6.4.1 (FR-642d): 数据新鲜度随结果落库，供历史回看与审计
+            "data_freshness": self._stale_note(),
+            # 6.4.4 (FR-649): 可信化元数据 — 模型/口径版本/数据日期/样本量/置信度
+            "meta": self._build_eval_meta(market_data, result, model_used, model_provider),
+            # 6.4.4 (FR-649 第 4 条): 事实类结论来源字段 (无来源不展示数值)
+            "fact_sources": self._build_fact_sources(market_data),
+            # 6.4.4 (FR-649 第 2 条): 评估策略随记录落库 (按策略分组命中率依赖此字段)
+            "strategy": strategy,
+        }
+
+    def evaluate_stock_builtin(self, stock_code: str, stock_name: str, market_data: Dict,
+                               strategy: str = "builtin") -> Dict:
+        """v7.56 (FR-756-I01): 内置评分回退路径 — 产出与 LLM 记录同构的 record
+
+        LLM 不可用时的降级输出口径 (对拍基准): 除 fallback_reason 外, record 结构与
+        evaluate_stock 完全一致 (degraded=True / data_gaps 同规则 / 三字段齐全)。
+        纯计算, 不写历史/缓存/用量; 不改变 evaluate_stock 既有「评估失败」口径。
+        """
+        market_data = market_data or {}
+        result = self._attach_stale_note(
+            self._builtin_evaluate(stock_code, stock_name, market_data))
+        return self._build_ai_record(
+            stock_code, stock_name, result, market_data,
+            model_used=None, model_provider=_BUILTIN_PROVIDER_PREFIX,
+            strategy=strategy, llm_latency_ms=0, llm_raw=None)
 
     def recommend_strategies(self, watchlist: list = None, username: str = 'default') -> Dict:
         """
@@ -314,38 +408,11 @@ class AIEvalCoreMixin:
                 self._set_cached(stock_code, strategy, result)
             except Exception:
                 logger.warning('ai_evaluator:897 静默异常 (Exception)')
-        record = {
-            "id": hashlib.md5(f"{stock_code}{time.time()}".encode()).hexdigest()[:12],
-            "stock_code": stock_code,
-            "stock_name": stock_name,
-            "evaluate_time": datetime.now().isoformat(),
-            "result": result,
-            "model_used": model_used,
-            "model_provider": model_provider,
-            "llm_latency_ms": llm_latency_ms,
-            "llm_raw_response": llm_raw,
-            "market_data_snapshot": {
-                "has_kline": market_data.get("has_kline", False),
-                "has_fundamentals": market_data.get("has_fundamentals", False),
-                "latest": market_data.get("latest"),
-                "rsi": market_data.get("rsi"),
-                "macd": market_data.get("macd"),
-                "ma_alignment": market_data.get("ma_alignment"),
-            },
-            # V5.3.0 (T-5.3.5.1 / FR-5.3.5.1): AI 评估归因 — 命中/未命中因子清单 + 模型一致性提示
-            "attribution": self._build_attribution(market_data, result),
-            # 6.3.3 (T-6.3.3.1): 数据缺口说明 + 降级标记 (无数据时说明缺什么)
-            "data_gaps": self._build_data_gaps(market_data),
-            "degraded": result.get("level") in ("评估失败", "无可用模型"),
-            # 6.4.1 (FR-642d): 数据新鲜度随结果落库，供历史回看与审计
-            "data_freshness": self._stale_note(),
-            # 6.4.4 (FR-649): 可信化元数据 — 模型/口径版本/数据日期/样本量/置信度
-            "meta": self._build_eval_meta(market_data, result, model_used, model_provider),
-            # 6.4.4 (FR-649 第 4 条): 事实类结论来源字段 (无来源不展示数值)
-            "fact_sources": self._build_fact_sources(market_data),
-            # 6.4.4 (FR-649 第 2 条): 评估策略随记录落库 (按策略分组命中率依赖此字段)
-            "strategy": strategy,
-        }
+        record = self._build_ai_record(
+            stock_code, stock_name, result, market_data,
+            model_used=model_used, model_provider=model_provider, strategy=strategy,
+            llm_latency_ms=llm_latency_ms, llm_raw=llm_raw,
+        )
         history = self._load_history_for(username)
         history.insert(0, record)
         if len(history) > 500:

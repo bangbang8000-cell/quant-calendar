@@ -22,11 +22,12 @@
 .gap-2 { gap: 8px; }
 .gap-4 { gap: 16px; }
 
-/* v3.8.6: 键盘焦点指示器 */
+/* v3.8.6: 键盘焦点指示器; v7.54 (FR-754-V01) 补 WCAG 2.4.11 焦点不被 sticky 表头遮挡 */
 :focus-visible {
   outline: 2px solid var(--primary-color) !important;
   outline-offset: 2px !important;
   border-radius: var(--qc-radius-small);
+  scroll-margin-top: var(--qc-sticky-offset, 56px);
 }
 
 /* ========== v3.11 (FR-3.11.7) 今日一屏 — 聚合当日决策要素 ========== */

@@ -21,6 +21,12 @@ Prometheus 指标导出 (FR-3.17.12)
 - quant_backup_success_total                     备份成功次数 (counter)
 - quant_backup_failure_total                     备份失败次数 (counter)
 - quant_backup_last_success_seconds              备份最近成功时间 (gauge, unix 秒)
+- quant_ai_calls_total AI 调用次数 (counter, LLM 调用级)
+- quant_ai_failures_total AI 调用失败次数 (counter)
+- quant_ai_failure_rate AI 调用失败率 (gauge, %)
+- quant_ai_latency_avg_seconds / quant_ai_latency_p95_seconds  AI 调用耗时 (gauge, 秒)
+- quant_ai_requests_total AI 端点请求数 (counter, 请求级, 前缀 AI_PATH_PREFIX)
+- quant_ai_request_latency_avg_seconds / _p95_seconds  AI 端点请求耗时 (gauge, 秒)
 - quant_disk_free_bytes                          磁盘剩余 (gauge, 可被 set_disk 覆盖)
 - quant_disk_total_bytes                         磁盘总量 (gauge)
 """
@@ -46,6 +52,17 @@ _backup = {"success": 0, "failure": 0, "last_success": None}
 # 6.3.3 (T-6.3.3.2): AI 调用观测 — 次数/失败率/耗时
 _ai = {"calls": 0, "failures": 0, "latencies": deque(maxlen=_WINDOW)}
 
+# v7.56 (FR-756-I01): AI 端点请求级耗时口径 — 前缀单一来源 (路由 /api/ai/*)
+# 只在前缀匹配的请求上累积, 与 LLM 调用级 (quant_ai_latency_*) 两条序列互不串味。
+AI_PATH_PREFIX = "/api/ai"
+_ai_request_times = deque(maxlen=_WINDOW)   # 最近 N 次 AI 端点请求延迟 (秒)
+
+
+def is_ai_path(path) -> bool:
+    """是否 AI 端点请求 — 前缀按路径边界匹配 (带参数路径 /api/ai/evaluate/000001.SZ 同命中)"""
+    p = str(path or "")
+    return p == AI_PATH_PREFIX or p.startswith(AI_PATH_PREFIX + "/")
+
 # 磁盘指标: 默认为 None, render 时尝试 os.statvfs 计算; set_disk 可注入 (Windows 无 statvfs)
 _disk_free_bytes = None
 _disk_total_bytes = None
@@ -70,6 +87,7 @@ def reset():
         _ai["calls"] = 0
         _ai["failures"] = 0
         _ai["latencies"] = deque(maxlen=_WINDOW)
+        _ai_request_times.clear()
         _disk_free_bytes = None
         _disk_total_bytes = None
         _start_ts = None
@@ -128,10 +146,14 @@ def _p95(times: list) -> float:
 def record_request(method: str, path: str, status_code: int, elapsed_ms: float) -> None:
     """记录一次 HTTP 请求 (由中间件调用)"""
     key = (str(method), str(path))
+    seconds = max(elapsed_ms, 0.0) / 1000.0
     with _lock:
         _requests[key] = _requests.get(key, 0) + 1
         _statuses[status_code] = _statuses.get(status_code, 0) + 1
-        _request_times.append(max(elapsed_ms, 0.0) / 1000.0)
+        _request_times.append(seconds)
+        # v7.56 (FR-756-I01): AI 端点请求级耗时单独成序列 (只吃 /api/ai/* 前缀)
+        if is_ai_path(path):
+            _ai_request_times.append(seconds)
 
 
 def record_scheduler_run(task: str, success: bool) -> None:
@@ -188,6 +210,24 @@ def ai_usage() -> dict:
         "failure_rate": round(failures / calls * 100, 2),
         "avg_ms": round(avg, 2),
         "p95_ms": round(p95, 2),
+    }
+
+
+def ai_request_usage() -> dict:
+    """v7.56 (FR-756-I01): AI 端点请求级耗时统计 — 次数/平均/p95 (毫秒)
+
+    口径: 只统计 AI_PATH_PREFIX (/api/ai) 前缀的 HTTP 请求, 与 LLM 调用级 ai_usage()
+    是两条独立序列。无 AI 请求时返回全 0。
+    """
+    with _lock:
+        times = list(_ai_request_times)
+    if not times:
+        return {"requests": 0, "avg_ms": 0.0, "p95_ms": 0.0}
+    ms = [t * 1000.0 for t in times]
+    return {
+        "requests": len(ms),
+        "avg_ms": round(sum(ms) / len(ms), 2),
+        "p95_ms": round(_p95(ms), 2),
     }
 
 
@@ -371,6 +411,20 @@ def _ai_metrics() -> str:
         lines.append(f"quant_ai_failure_rate {_fmt(round(failures / ai['calls'] * 100, 2))}")
         lines.append(f"quant_ai_latency_avg_seconds {_fmt(round(avg / 1000.0, 6))}")
         lines.append(f"quant_ai_latency_p95_seconds {_fmt(round(p95 / 1000.0, 6))}")
+
+    # v7.56 (FR-756-I01): AI 端点请求级耗时 P95 (PRD 原文要求), 空窗口输出 0 不假报
+    ru = ai_request_usage()
+    lines += [
+        "# HELP quant_ai_requests_total AI 端点请求次数 (请求级, 前缀 /api/ai)",
+        "# TYPE quant_ai_requests_total counter",
+        "# HELP quant_ai_request_latency_avg_seconds AI 端点请求平均耗时 (秒)",
+        "# TYPE quant_ai_request_latency_avg_seconds gauge",
+        "# HELP quant_ai_request_latency_p95_seconds AI 端点请求 p95 耗时 (秒)",
+        "# TYPE quant_ai_request_latency_p95_seconds gauge",
+    ]
+    lines.append(f"quant_ai_requests_total {ru['requests']}")
+    lines.append(f"quant_ai_request_latency_avg_seconds {_fmt(round(ru['avg_ms'] / 1000.0, 6))}")
+    lines.append(f"quant_ai_request_latency_p95_seconds {_fmt(round(ru['p95_ms'] / 1000.0, 6))}")
     return "\n".join(lines)
 
 

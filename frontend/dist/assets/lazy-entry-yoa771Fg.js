@@ -543,7 +543,7 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.aiPage=win
                                 <!-- 6.6 (T-6.6.6, PRD FR-6.6.2): 四态统一文案。
                                      此前未连接/连接中/离线都显示「连接中...」，用户无法判断是否真连上。 -->
                                 <span v-if="realtimeDegraded || realtimeWsState === 'offline'" class="rt-degraded-text">
-                                    {{ realtimeWsStateText() }}
+                                    {{ degradedNotice() }}
                                 </span>
                                 <span v-else-if="realtimeWsState === 'open'" class="rt-live">{{ realtimeWsStateText() }}</span>
                                 <span v-else class="rt-connecting">{{ realtimeWsStateText() }}</span>
@@ -738,8 +738,8 @@ window.__quantModules=window.__quantModules||{};window.__quantModules.aiPage=win
                             </div>
                             <qc-state-panel v-if="equityLoading" type="loading"></qc-state-panel>
                             <!-- v7.37 (R4 / R4-18): 收益曲线空态统一为图标+说明+行动 -->
-                            <qc-state-panel v-else-if="!equityHasData" type="empty" icon="bar-chart-3" title="暂无收益曲线数据"
-                                :desc="equityNote || '组合产生每日估值后自动生成曲线；可先添加持仓或同步自选'">
+                            <qc-state-panel v-else-if="!equityHasData" type="empty" icon="bar-chart-3" :title="t('state.empty')"
+                                :desc="equityNote || t('state.empty.desc')">
                                 <template #action>
                                     <el-button size="small" type="primary" @click="loadEquity(equityDays)">刷新数据</el-button>
                                 </template>

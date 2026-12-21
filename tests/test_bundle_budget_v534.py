@@ -8,6 +8,7 @@
   2) scripts/report_bundle_size.py：dist 总量 / 首屏 chunk / Element Plus（真正用户侧体积）。
 """
 import io
+import json
 import os
 import re
 
@@ -50,6 +51,9 @@ MAIN_LOGIC_BUDGET = 104 * 1024
 #   排除动态 import() 的懒加载域），预算按实测 1,294,438B + ~8% 定 1,400,000B —— 比原
 #   1,800,000B 更紧，且只覆盖真正影响首屏下载/解析的代码。总量仍由 dist 门禁兜底。
 FIRST_SCREEN_JS_BUDGET = 1400000
+# v7.52 (FR-752-A03): 分级预警线 —— 超 WARN 低于硬预算时 CI 显式输出 ::warning:: 但仍 PASS。
+# 登记于 docs/DEV-HANDOVER.md §11.2（单一来源）；预算只降不升，WARN 线不得反向抬高预算。
+FIRST_SCREEN_JS_WARN = 1395000
 # v7.18: +~11.3KB 为批准功能增量(涨停池分页+窄屏卡片降级 FR-1002/骨架屏 FR-1001/
 # FR-1003 fmtPct 层); 对价是 dist 首屏 2329KB→1903KB(7 域代码分割 FR-501)。
 # 下一刀: shortterm-page.js 拆分(已登记 PENDING_SPLIT v7.18-T1), 目标回到 ≤1740KB。
@@ -76,13 +80,14 @@ def _resolve_import(src_path, spec):
     return None
 
 
-def _first_screen_source_files():
+def _first_screen_source_files(entry_path=None, js_root=JS_DIR):
     """src/main.js 静态 import 闭包（排除 import() 的懒加载域）。
 
     与运行时一致：静态导入的模块进入首屏 chunk；`import('...')` 的域（system/ai/
     research/shortterm/ops）由 __lazyLoaders 按需加载，不计入首屏预算。
+    可选参数仅用于负向 fixture（临时工程树），默认行为与既有门禁完全一致。
     """
-    entry = os.path.join(BASE, "frontend", "src", "main.js")
+    entry = entry_path or os.path.join(BASE, "frontend", "src", "main.js")
     static_re = re.compile(r"""import\s+(?:[^'"]*?from\s*)?['"]([^'"]+)['"]""")
     dynamic_re = re.compile(r"""import\(\s*['"]([^'"]+)['"]\s*\)""")
     seen, stack = set(), [entry]
@@ -102,8 +107,73 @@ def _first_screen_source_files():
             if tgt and tgt not in dynamic and tgt not in seen:
                 stack.append(tgt)
     return [p for p in seen
-            if os.path.abspath(p).startswith(os.path.join(BASE, "frontend", "js") + os.sep)
+            if os.path.abspath(p).startswith(os.path.abspath(js_root) + os.sep)
             and p.endswith(".js")]
+
+
+def _budget_verdict(total, warn=None, budget=None):
+    """分级结果：OK / WARN（仍 PASS，但显式告警）/ OVER（硬预算红）"""
+    warn = FIRST_SCREEN_JS_WARN if warn is None else warn
+    budget = FIRST_SCREEN_JS_BUDGET if budget is None else budget
+    if total > budget:
+        return "OVER"
+    if total > warn:
+        return "WARN"
+    return "OK"
+
+
+def _report_first_screen_budget(total, file_count):
+    """输出分级告警（超 WARN 仍 PASS），返回判定供门禁断言 OVER"""
+    verdict = _budget_verdict(total)
+    if verdict == "WARN":
+        print(f"::warning::首屏源码 JS {total} B 超 WARN 线 {FIRST_SCREEN_JS_WARN} B "
+              f"但低于硬预算 {FIRST_SCREEN_JS_BUDGET} B（{file_count} 个文件，PASS，须规划懒加载）")
+    return verdict
+
+
+_COMP_REG = re.compile(r"window\.__quantComponents\.([A-Za-z_$][\w$]*)\s*=\s*\{")
+
+
+def _new_components_in_first_screen(entry_path=None, js_root=None, frontend_root=None,
+                                    golden=None, allowlist=None):
+    """v7.52 新增组件不得出现在首屏静态闭包（强制 import() 懒加载通道）。
+
+    存量以 frontend_components_630.json 为界；已登记 reason 的存量豁免（component_allowlist.json）
+    不追责。返回值为命中的新增组件相对路径列表，空列表表示通道合规。
+    """
+    frontend_root = frontend_root or os.path.join(BASE, "frontend")
+    js_root = js_root or JS_DIR
+    if golden is None:
+        with io.open(os.path.join(BASE, "tests", "parity_golden", "frontend_components_630.json"),
+                     encoding="utf-8") as f:
+            golden = json.load(f)
+    if allowlist is None:
+        allow_path = os.path.join(BASE, "tests", "parity_golden", "component_allowlist.json")
+        if os.path.isfile(allow_path):
+            with io.open(allow_path, encoding="utf-8") as f:
+                allowlist = json.load(f)
+        else:
+            allowlist = {}
+    first = {os.path.abspath(p) for p in _first_screen_source_files(entry_path, js_root)}
+    hits = []
+    for root, dirs, files in os.walk(js_root):
+        dirs[:] = [d for d in dirs if d not in ("node_modules", "dist", ".git")]
+        for fn in files:
+            if not fn.endswith(".js"):
+                continue
+            full = os.path.join(root, fn)
+            with io.open(full, encoding="utf-8", errors="ignore") as f:
+                text = f.read()
+            for m in _COMP_REG.finditer(text):
+                name = m.group(1)
+                if name in golden:
+                    continue
+                entry = allowlist.get(name)
+                if isinstance(entry, dict) and str(entry.get("reason", "")).strip():
+                    continue
+                if os.path.abspath(full) in first:
+                    hits.append(os.path.relpath(full, frontend_root).replace("\\", "/"))
+    return sorted(set(hits))
 
 
 def test_main_logic_budget():
@@ -118,7 +188,8 @@ def test_first_screen_js_budget():
     files = _first_screen_source_files()
     assert files, "首屏静态 import 闭包不应为空（src/main.js 解析失败？）"
     total = sum(os.path.getsize(p) for p in files)
-    assert total <= FIRST_SCREEN_JS_BUDGET, (
+    verdict = _report_first_screen_budget(total, len(files))
+    assert verdict != "OVER", (
         f"首屏源码 JS 超预算: {total} > {FIRST_SCREEN_JS_BUDGET} ({len(files)} 个文件)")
 
 
@@ -133,3 +204,52 @@ def test_lazy_pages_are_separate_files():
     for name in ("ai-page", "research-page", "shortterm-page", "system-page", "calendar-page"):
         p = os.path.join(JS_DIR, "components", name + ".js")
         assert os.path.exists(p), f"懒加载页面 {name} 应为独立组件文件"
+
+
+# ─── v7.52 FR-752-A03 首屏预算分级预警 + 懒加载强制通道（先红后绿） ───
+
+def _require_fr752(name):
+    """先红阶段：实现缺失时给出可执行判据级别的失败信息（不 mock 被测门禁自身）"""
+    assert name in globals(), "FR-752-A03 未实现: 缺少 %s" % name
+    return globals()[name]
+
+
+def test_fr752_a03_warn_band_and_budget_ceiling(capsys):
+    """TC-752-A-05: WARN=1,395,000，硬预算只降不升（≤1,400,000）"""
+    warn = _require_fr752("FIRST_SCREEN_JS_WARN")
+    verdict = _require_fr752("_budget_verdict")
+    report = _require_fr752("_report_first_screen_budget")
+    assert warn == 1395000
+    assert warn < FIRST_SCREEN_JS_BUDGET <= 1400000
+    assert verdict(warn - 1) == "OK"
+    assert verdict(warn + 1) == "WARN", "超 WARN 但低于硬预算必须显式告警"
+    assert verdict(1400001) == "OVER"
+    assert report(warn + 1, 3) == "WARN", "超 WARN 但低于硬预算仍须 PASS"
+    assert "::warning::" in capsys.readouterr().out, "CI 必须显式输出告警行"
+
+
+def test_fr752_a03_new_component_static_import_is_red(tmp_path):
+    """TC-752-A-06: 新增组件改静态 import 必须红，改回 import() 才绿"""
+    checker = _require_fr752("_new_components_in_first_screen")
+    tree = tmp_path / "frontend"
+    (tree / "src").mkdir(parents=True)
+    (tree / "js" / "components").mkdir(parents=True)
+    comp = tree / "js" / "components" / "fresh-panel.js"
+    comp.write_text(
+        "window.__quantComponents.FreshPanel = {\n"
+        "  name: 'qc-fresh-panel',\n"
+        "  setup() { return { ok: 1 }; },\n"
+        "  template: `<div>{{ ok }}</div>`,\n};\n", encoding="utf-8")
+    entry = tree / "src" / "main.js"
+    entry.write_text("import '../js/components/fresh-panel.js'\n", encoding="utf-8")
+    hits = checker(str(entry), str(tree / "js"), str(tree), golden={}, allowlist={})
+    assert hits, "静态 import 的新增组件必须被懒加载通道断言拦住"
+    entry.write_text("const lazy = () => import('../js/components/fresh-panel.js')\n",
+                     encoding="utf-8")
+    assert checker(str(entry), str(tree / "js"), str(tree), golden={}, allowlist={}) == []
+
+
+def test_fr752_a03_real_repo_new_components_use_lazy_channel():
+    """TC-752-A-06（真实仓库）: v7.52 新增组件不得静态进入首屏闭包"""
+    hits = _new_components_in_first_screen()
+    assert not hits, "本轮新增组件必须走 import() 懒加载通道: %s" % hits

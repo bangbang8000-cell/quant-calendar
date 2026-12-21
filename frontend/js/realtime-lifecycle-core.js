@@ -14,6 +14,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  function _deg(){return (typeof module!=='undefined'&&module.exports)?require('./degraded-copy.js'):((window.__quantModules&&window.__quantModules.degradedCopy)||{});}
+
   // 四态：idle(未连接) / connecting(连接中) / open(已连接) / offline(离线)
   var WS_STATES = ['idle', 'connecting', 'open', 'offline'];
 
@@ -34,10 +36,9 @@
     if (state === 'open') return '实时已连接';
     if (state === 'connecting') return '连接中…';
     if (state === 'offline') {
-      if (reason === 'non_trading_hours') return '非交易时段，暂不推送';
-      if (reason === 'upstream_unreachable') return '上游数据源不可达';
-      if (o.degraded) return '实时不可用，不刷新';
-      return '连接已断开，正在重连…';
+      const d = _deg(), r = (d.REASONS || {})[reason];
+      if (r) return r.text['zh-CN'];
+      return o.degraded ? d.REALTIME_FALLBACK_TEXT : '连接已断开，正在重连…';
     }
     return '未连接';  // idle
   }

@@ -117,6 +117,10 @@ pytest==9.2.0
     #   pytest-cov
 pytest-cov==7.1.0
     # via -r requirements-dev.in
+# v7.53 (FR-753-T06): 锁文件待 `uv pip compile --universal -c requirements.lock
+#   requirements-dev.in -o requirements-dev.lock` 联网固化；未固化前 CI 不安装该插件，
+#   gate-unit.sh 自动降级（conftest 仍产出 flaky-report.json，RERUN_COUNT=0）。
+# pytest-rerunfailures==14.0
 python-dateutil==4.0.0
     # via
     #   -c requirements.lock

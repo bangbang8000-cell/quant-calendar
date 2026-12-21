@@ -102,7 +102,7 @@ window.__quantModules.systemPage.part1 = `
                             </div>
                             <qc-state-panel v-if="healthError" type="error" :title="healthError" :desc="t('state.descRetryHealth')" @retry="refreshHealth"></qc-state-panel>
                             <!-- v7.37 (R4 / R4-15): 三段空态垂直堆叠占满整页 — 全部为空时合并为一张面板 -->
-                            <qc-state-panel v-else-if="healthAllEmpty" type="empty" icon="activity" title="暂无健康与可靠性数据" desc="数据源、数据新鲜度与自愈记录会在服务运行后自动采集；可刷新重新检查" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
+                            <qc-state-panel v-else-if="healthAllEmpty" type="empty" icon="activity" :title="t('state.empty')" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
                             <template v-else>
 
                             <!-- 启动自检摘要 -->
@@ -135,7 +135,7 @@ window.__quantModules.systemPage.part1 = `
                                 <el-table-column prop="last_update" label="最后更新" min-width="160" />
                                 <el-table-column prop="age_hours" label="距今(时)" width="90" />
                             </el-table>
-                            <qc-state-panel v-else type="empty" icon="calendar" title="暂无新鲜度数据" desc="数据资产在运行时自动登记；可刷新重新采集" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
+                            <qc-state-panel v-else type="empty" icon="calendar" :title="t('state.empty')" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
 
                             <!-- 自愈时间线 -->
                             <div class="health-section-title mt-20"><qc-icon name="settings" :size="14" /> 自愈时间线（最近 {{ healHistory.length }} 次）</div>
@@ -148,7 +148,7 @@ window.__quantModules.systemPage.part1 = `
                                     <span class="text-xs-tertiary heal-summary">{{ h.summary }}</span>
                                 </div>
                             </div>
-                            <qc-state-panel v-else type="empty" icon="activity" title="暂无自愈记录" desc="巡检随调度健康检查自动执行；可刷新查看最新状态" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
+                            <qc-state-panel v-else type="empty" icon="activity" :title="t('state.empty')" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
 
                             <!-- 数据源可用性 -->
                             <div class="health-section-title mt-20"><qc-icon name="radio-tower" :size="14" /> 数据源可用性</div>
@@ -160,7 +160,7 @@ window.__quantModules.systemPage.part1 = `
                                     <span class="text-xs-tertiary" v-if="s.avg_ms != null">· {{ s.avg_ms }}ms</span>
                                 </div>
                             </div>
-                            <qc-state-panel v-else type="empty" icon="database" title="暂无数据源健康数据" desc="点击刷新重新采集各数据源状态" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
+                            <qc-state-panel v-else type="empty" icon="database" :title="t('state.empty')" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
                             </template>
                         </div>
 
@@ -209,7 +209,7 @@ window.__quantModules.systemPage.part1 = `
                                         <span class="text-xs-tertiary" v-if="s.avg_ms != null">· {{ s.avg_ms }}ms</span>
                                     </div>
                                 </div>
-                                <qc-state-panel v-else type="empty" icon="database" title="暂无数据源健康数据" desc="点击刷新重新采集" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
+                                <qc-state-panel v-else type="empty" icon="database" :title="t('state.empty')" action-text="刷新" @action="refreshHealth" @retry="refreshHealth"></qc-state-panel>
                             </div>
                             <div class="section-block-top">
                                 <div class="section-title-base"><qc-icon name="refresh" :size="14" /> 路由状态</div>
@@ -616,7 +616,7 @@ window.__quantModules.systemPage.part1 = `
                                     </el-table-column>
                                 </el-table>
                                 <!-- v7.37 (R4 / R4-18): 无规则时用统一空态(图标+说明+行动), 不再只有表格空行 -->
-                                <qc-state-panel v-else-if="!ncLoading" type="empty" icon="bell" title="尚未配置预警规则" desc="填写股票代码、规则类型与阈值后点击「添加规则」，规则将在后台按行情触发">
+                                <qc-state-panel v-else-if="!ncLoading" type="empty" icon="bell" :title="t('state.empty')">
                                     <template #action>
                                         <el-button size="small" type="primary" @click="$refs.ncCodeInput && $refs.ncCodeInput.focus()">添加规则</el-button>
                                     </template>

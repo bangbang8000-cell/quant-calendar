@@ -9,6 +9,9 @@
 - RealtimeQuoteSource: 真实源不可达时优雅降级（degraded=True + 空数据，绝不抛错）
 """
 import logging
+import os
+import threading
+import time
 from typing import Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
@@ -22,6 +25,46 @@ MAX_SUBSCRIBE_CODES = 50
 
 # 6.5.5: 腾讯行情轻量直连源（一次请求批量返回订阅代码，不依赖 akshare 全市场快照）
 TENCENT_QUOTE_URL = 'https://qt.gtimg.cn/q=%s'
+
+# ─── v7.51 FR-751-I01: 降级链时限预算 + 限流记忆（单一来源常量）─────────────
+# 同步 docs/PERF-BASELINE.md §7。总预算硬上限 1.5s；剩余预算低于单级最小预算
+# 时不再启动下一级（避免"刚起头就超时"的无效上游调用）。
+DEGRADE_TOTAL_BUDGET_S = 1.5
+DEGRADE_STAGE_MIN_BUDGET_S = 0.4
+AKSHARE_COOLDOWN_S = 300.0        # 限流后 5 分钟跳过 akshare
+
+_rate_limit_keywords = ('限流', 'rate limit', 'too many requests', '429',
+                        'frequency limit', '请求过于频繁')
+_akshare_cooldown_until = 0.0
+_cooldown_lock = threading.Lock()
+
+
+def reset_degrade_state():
+    """清空限流记忆（测试隔离用）。"""
+    global _akshare_cooldown_until
+    with _cooldown_lock:
+        _akshare_cooldown_until = 0.0
+
+
+def _budget_enabled():
+    """负向测试开关：QC_751_DISABLE_BUDGET=1 时关闭预算（"改坏即红"取证用）。"""
+    return os.getenv('QC_751_DISABLE_BUDGET') != '1'
+
+
+def _looks_rate_limited(exc) -> bool:
+    msg = str(exc).lower()
+    return any(k in msg for k in _rate_limit_keywords)
+
+
+def _akshare_cooldown_active(now: float) -> bool:
+    with _cooldown_lock:
+        return now < _akshare_cooldown_until
+
+
+def _mark_akshare_cooldown(now: float):
+    global _akshare_cooldown_until
+    with _cooldown_lock:
+        _akshare_cooldown_until = now + AKSHARE_COOLDOWN_S
 
 
 def _safe_float(value, default=None):
@@ -212,9 +255,13 @@ class RealtimeQuoteSource:
     - 默认走真实数据源（akshare 全市场快照 → tushare 实时快照），沙箱网络不可达 → 降级
     """
 
-    def __init__(self, fetcher=None, timeout: float = 5.0):
+    def __init__(self, fetcher=None, timeout: float = 5.0,
+                 clock=None, wall_clock=None):
         self._fetcher = fetcher
         self._timeout = timeout
+        # 可注入时钟（只 mock 时钟边界，预算/限流逻辑真跑）
+        self._clock = clock or time.monotonic
+        self._wall_clock = wall_clock or time.time
 
     def fetch_quotes(self, codes: List[str]) -> Tuple[Dict, bool]:
         """拉取一批 ts_code 的实时报价 → (quotes_map, degraded)
@@ -244,25 +291,82 @@ class RealtimeQuoteSource:
     def _fetch_from_data_source(self, codes: List[str]) -> Tuple[Dict, bool]:
         """真实源拉取: 腾讯直连 → akshare 全市场快照 → tushare 实时快照回退 (FR-3.18.3 / 6.5.5)。
 
-        腾讯源只需一次批量请求即可覆盖订阅代码, 不受 akshare 全市场快照
-        (5000+ 行分页) 被上游断连的影响; 三者皆失败抛最后一个异常,
-        由 fetch_quotes 捕获 → 优雅降级 degraded=True。
+        v7.51 FR-751-I01: 每级超时 + 总预算硬上限（≤1.5s）+ 限流记忆。
+        剩余预算不足单级最小预算时记录 budget_exceeded 并停止后续尝试，
+        抛最后一个异常 → fetch_quotes 捕获 → 优雅降级 degraded=True（非 500）。
         """
+        start = self._clock()
+        deadline = start + DEGRADE_TOTAL_BUDGET_S
+
+        def remaining() -> float:
+            return deadline - self._clock()
+
+        def check_budget(stage: str):
+            if _budget_enabled() and remaining() < DEGRADE_STAGE_MIN_BUDGET_S:
+                left_ms = max(0.0, remaining() * 1000)
+                logger.warning(
+                    'budget_exceeded stage=%s remaining_ms=%.0f budget_ms=%.0f',
+                    stage, left_ms, DEGRADE_TOTAL_BUDGET_S * 1000)
+                raise RuntimeError('budget_exceeded: %s' % stage)
+
+        # ① 腾讯直连：requests 原生 timeout 按剩余预算收紧
+        check_budget('tencent')
+        t_timeout = self._timeout
+        if _budget_enabled():
+            t_timeout = min(self._timeout, max(0.05, remaining()))
         try:
-            return self._fetch_from_tencent(codes)
+            return self._fetch_from_tencent(codes, timeout=t_timeout)
         except Exception as e0:
             logger.warning('腾讯行情源不可达, 尝试 akshare 回退: %s', e0)
-        try:
-            return self._fetch_from_akshare(codes)
-        except Exception as e1:
-            logger.warning('akshare 实时快照不可达, 尝试 tushare 回退: %s', e1)
-            try:
-                return self._fetch_from_tushare(codes)
-            except Exception as e2:
-                logger.warning('tushare 实时快照也不可达: %s', e2)
-                raise
 
-    def _fetch_from_tencent(self, codes: List[str]) -> Tuple[Dict, bool]:
+        # ② akshare：限流记忆命中则直接跳过（5min 内不再调用）
+        now_wall = self._wall_clock()
+        if _akshare_cooldown_active(now_wall):
+            logger.warning('akshare 限流记忆命中, 跳过 (cooldown %.0fs)', AKSHARE_COOLDOWN_S)
+        else:
+            check_budget('akshare')
+            a_timeout = remaining() if _budget_enabled() else self._timeout
+            try:
+                return self._run_bounded(
+                    lambda: self._fetch_from_akshare(codes), a_timeout, 'akshare')
+            except Exception as e1:
+                if _looks_rate_limited(e1):
+                    _mark_akshare_cooldown(now_wall)
+                    logger.warning('akshare 限流, 冷却 %.0fs: %s', AKSHARE_COOLDOWN_S, e1)
+                logger.warning('akshare 实时快照不可达, 尝试 tushare 回退: %s', e1)
+
+        # ③ tushare：最后一级，无下家
+        check_budget('tushare')
+        w_timeout = remaining() if _budget_enabled() else self._timeout
+        try:
+            return self._run_bounded(
+                lambda: self._fetch_from_tushare(codes), w_timeout, 'tushare')
+        except Exception as e2:
+            logger.warning('tushare 实时快照也不可达: %s', e2)
+            raise
+
+    @staticmethod
+    def _run_bounded(fn, timeout_s: float, stage: str):
+        """无原生 timeout 的上游（akshare/tushare）用守护线程做硬上限，防挂起。"""
+        box = {}
+
+        def _run():
+            try:
+                box['r'] = fn()
+            except BaseException as exc:  # noqa: BLE001 — 传给主线程统一处理
+                box['e'] = exc
+
+        t = threading.Thread(target=_run, daemon=True, name='qc-quote-%s' % stage)
+        t.start()
+        t.join(timeout=max(0.01, timeout_s))
+        if t.is_alive():
+            logger.warning('budget_exceeded stage=%s 超时 %.0fms', stage, timeout_s * 1000)
+            raise RuntimeError('budget_exceeded: %s 超时' % stage)
+        if 'e' in box:
+            raise box['e']
+        return box['r']
+
+    def _fetch_from_tencent(self, codes: List[str], timeout: float = None) -> Tuple[Dict, bool]:
         """腾讯行情直连 (qt.gtimg.cn) — 批量拉取订阅代码的现价/昨收/涨跌幅/量比。
 
         字段位: 2=代码 3=现价 4=昨收 32=涨跌幅% 49=量比 (GBK 文本, 一次请求多代码)。
@@ -279,7 +383,7 @@ class RealtimeQuoteSource:
             raise RuntimeError('无合法腾讯行情代码')
         resp = requests.get(TENCENT_QUOTE_URL % ','.join(symbols),
                             headers={'User-Agent': 'Mozilla/5.0'},
-                            timeout=self._timeout)
+                            timeout=timeout if timeout is not None else self._timeout)
         resp.encoding = 'gbk'
         wanted = set(codes)
         quotes = {}

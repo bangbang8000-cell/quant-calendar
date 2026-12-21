@@ -84,7 +84,13 @@
 
     async function fetchMerrillCorrection() {
       try {
-        const res = await fetch('/api/market/merrill-clock/correction');
+        // v7.51 (FR-751-U01): 慢端点接入长等待反馈；有旧数据时带 stale 角标
+        const WF = window.QuantWaitFeedback || {};
+        const doFetch = (typeof WF.wrapFetch === 'function')
+          ? WF.wrapFetch('/api/market/merrill-clock/correction', {}, 'merrill-clock/correction',
+              { hasStale: !!merrillCorrection.value && _merrillLoadedOnce, staleAsOf: merrillDataAsOf.value })
+          : fetch('/api/market/merrill-clock/correction');
+        const res = await doFetch;
         const data = await res.json();
         merrillCorrection.value = (data && data.success && data.data) ? data.data : null;
       } catch (e) {

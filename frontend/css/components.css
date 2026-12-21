@@ -572,6 +572,39 @@
 .qc-state-panel.qc-state-loading { padding: 0; align-items: stretch; }
 .qc-state-panel.qc-state-loading .skeleton-loader { width: 100%; }
 
+/* v7.51 (FR-751-U01): 长等待分档反馈 —— 全部走令牌，禁止裸色值/裸 font-size。
+   本块位于 qc-state-loading(max-height:150px/overflow:hidden) 内，高度不撑破上限。 */
+.qc-wait-feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--qc-space-1);
+  padding: var(--qc-space-2) var(--qc-space-3);
+  font-size: var(--qc-font-size-xs);
+  color: var(--text-tertiary);
+}
+.qc-wait-feedback .qc-wait-stale {
+  color: var(--state-warning-text);
+  background: var(--state-warning-tint);
+  border-radius: var(--qc-radius-sm);
+  padding: var(--qc-space-1) var(--qc-space-2);
+}
+.qc-wait-feedback .qc-wait-elapsed { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.qc-wait-feedback .qc-wait-status { color: var(--text-tertiary); }
+.qc-wait-feedback .qc-wait-cancel {
+  appearance: none;
+  border: 1px solid var(--brand-soft-border);
+  background: var(--brand-soft-bg);
+  color: var(--brand-soft-text);
+  font-size: var(--qc-font-size-xs);
+  padding: var(--qc-space-1) var(--qc-space-2);
+  border-radius: var(--qc-radius-sm);
+  cursor: pointer;
+}
+.qc-wait-feedback .qc-wait-cancel:focus-visible { outline: 2px solid var(--qc-ring); outline-offset: 2px; }
+.qc-wait-feedback .qc-wait-cancel:disabled { opacity: .55; cursor: not-allowed; }
+.qc-wait-feedback .qc-wait-afterdone { color: var(--text-tertiary); }
+
 .qc-empty {
   display: flex;
   flex-direction: column;

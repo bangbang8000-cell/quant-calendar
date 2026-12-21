@@ -84,15 +84,13 @@
       function isRecentEntry(sub) {
         try { return localStorage.getItem('quant_last_subpage') === sub; } catch (e) { return false; }
       }
-      function researchEmptyText(v) {
-        return (v === null || v === undefined || v === '') ? '—' : v;
-      }
+      // v7.54 (FR-754-U02): 页面级 researchEmptyText 覆盖已删除, 统一走 state-copy / i18n。
 
       // ===== 策略管理 (v3.19 策略研究 P0) =====
       const strategies = ref([]);
       const strategiesLoading = ref(false);
       const strategiesError = ref(false);
-      const strategiesErrorText = ref('');  // V6.9.4 (F6.2): 错误卡标题 (含接口 detail)
+      // v7.54 (FR-754-U02): strategiesErrorText 局部覆盖已删除, 错误标题统一 t('state.error')。
       const strategiesWarn = ref('');        // V6.9.4 (F6.2): 数据文件缺失提示条
       const activeStrategyId = ref('');
       const paramValues = ref({});
@@ -126,7 +124,6 @@
         const seq = ++_s.n;
         strategiesLoading.value = true;
         strategiesError.value = false;
-        strategiesErrorText.value = '';
         strategiesWarn.value = '';
         try {
           const res = await fetchJsonWithTimeout('/api/strategies', { headers: _authHeaders() });
@@ -142,7 +139,6 @@
             if (res.warn) strategiesWarn.value = String(res.warn);
           } else {
             strategiesError.value = true;
-            strategiesErrorText.value = (res && res.detail) ? String(res.detail) : '策略列表加载失败（接口返回异常）';
           }
           if (list !== null) {
             strategies.value = list;
@@ -155,9 +151,6 @@
           if (seq !== _s.n) return;
           console.error('[research] 策略列表加载失败:', e);
           strategiesError.value = true;
-          strategiesErrorText.value = isTimeoutError(e)
-            ? '策略列表请求超时（15s），请检查后端服务后重试'
-            : ('策略列表加载失败: ' + ((e && e.message) || '网络错误'));
         } finally {
           // v6.4: 加载态复位**无条件**执行 —— 不能再挂在"序号仍最新"上
           strategiesLoading.value = false;
@@ -823,7 +816,7 @@
       return {
         ...state,
         strategyManageMode, openStrategyManage,
-        researchWeeklyFocus, isRecentEntry, researchEmptyText,
+        researchWeeklyFocus, isRecentEntry,
         workbenchTab, qrTab,
         btHistory, btHistoryLoading, btHistoryError, btHistoryDays, loadBtHistory,
         btHistorySelected, btAllSelected, toggleBtSelectAll, deleteBtHistory, batchDeleteBtHistory,
@@ -838,7 +831,7 @@
         loadMarketReviews, openMarketReview, toggleMarketReviewDate, backToMarketReviewList, loadMarketReviewDetail,
         marketReviewChgClass, marketReviewChgText, marketReviewSrcEntries,
         fmtPct, fmtEmotion,
-        strategies, strategiesLoading, strategiesError, strategiesErrorText, strategiesWarn,
+        strategies, strategiesLoading, strategiesError, strategiesWarn,
         activeStrategyId, activeStrategy, paramValues,
         strategyRunning, ptradeCode, strategyRuns,
         savingProfile, variantSaving,

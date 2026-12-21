@@ -15,3 +15,8 @@ detect-secrets>=1.5.0
 
 # v7.40 (FR-PS-P06): 形态口径对拍 oracle —— 62 形态原生实现, MIT, 仅测试用
 pandas-ta-classic>=0.9.0
+
+# v7.53 (FR-753-T06): flaky 可见化（最多重跑 1 次；不设惩罚阈值）
+# 注意：本行登记后须用 uv pip compile 固化到 requirements-dev.lock 才会进入 CI 安装。
+# 未固化前 gate-unit.sh 自动降级为「不重跑但 conftest 仍产出 flaky-report.json」。
+pytest-rerunfailures>=14.0

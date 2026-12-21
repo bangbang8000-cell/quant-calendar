@@ -322,7 +322,9 @@ const { REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT, realtimeQuotes, realtime
   realtimeWsState, quoteWarningFor, realtimeQuoteColor, realtimePriceText, realtimePctText,
   realtimeRatioText, realtimeRatioAvailable, disconnectRealtimeQuotes, connectRealtimeQuotes,
   // 6.6 (T-6.6.6): 四态文案 —— 此白名单漏接会导致模板 TypeError 并整块不渲染
-  realtimeWsStateText } = __realtime;
+  realtimeWsStateText,
+  // v7.54 (FR-754-U01): 降级三要素文案
+  degradedNotice } = __realtime;
 
 // ===== v3.11(11.3): 系统配置域 — 逻辑移至 js/system.js 模块 =====
 
@@ -353,7 +355,7 @@ const { REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT, realtimeQuotes, realtime
         realtimeQuotes, realtimeDegraded, realtimeWsState, connectRealtimeQuotes,
         disconnectRealtimeQuotes, quoteWarningFor, realtimeQuoteColor,
         realtimePriceText, realtimePctText, realtimeRatioText, realtimeRatioAvailable, realtimeWsStateText,
-        REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT,
+        degradedNotice, REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT,
       };
   };
 })();

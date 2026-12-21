@@ -3,52 +3,27 @@
 // 纯数据 + 纯函数，node 可 require 单测（tests/test_state_panel.py TC-11.8）。
 // 浏览器: window.QuantStatePanel   /   Node: module.exports
 (function () {
+  const _sc = () => (typeof module !== 'undefined' && module.exports) ? require('./state-copy.js') : (window.__quantModules && window.__quantModules.stateCopy);
+
   const VARIANTS = {
-    empty: {
-      icon: 'inbox',
-      title: '暂无数据',
-      desc: '当前没有可展示的内容',
-      tone: 'neutral',
-      retry: false,
-      skeleton: false,
-    },
-    loading: {
-      icon: '',
-      title: '加载中',
-      desc: '',
-      tone: 'neutral',
-      retry: false,
-      skeleton: true,
-    },
-    error: {
-      icon: 'alert-triangle',
-      title: '加载失败',
-      desc: '数据获取出错，请稍后重试',
-      tone: 'danger',
-      retry: true,
-      skeleton: false,
-    },
-    offline: {
-      icon: 'wifi-off',
-      title: '网络不可用',
-      desc: '请检查网络连接后重试',
-      tone: 'danger',
-      retry: true,
-      skeleton: false,
-    },
+    empty: {icon:'inbox',tone:'neutral',retry: false,skeleton:false},
+    loading: {icon:'',tone:'neutral',retry: false,skeleton:true},
+    error: {icon:'alert-triangle',tone:'danger',retry: true,skeleton:false},
+    offline: {icon:'wifi-off',tone:'danger',retry: true,skeleton:false},
   };
   const KEYS = Object.keys(VARIANTS);
 
   // 按类型取元数据；未知类型回退 empty，保证四态一致不裸奔
   function resolve(type) {
-    return VARIANTS[type] || VARIANTS.empty;
+    const k = VARIANTS[type] ? type : 'empty', sc = _sc();
+    return Object.assign({}, VARIANTS[k], { title: sc ? sc.title(k, 'zh-CN') : '', desc: sc ? sc.desc(k, 'zh-CN') : '' });
   }
 
   // 校验：四态齐全且各自关键字段非空（供单测 TC-11.8 断言）
   function validate() {
     const errors = [];
     for (const key of KEYS) {
-      const v = VARIANTS[key];
+      const v = resolve(key);
       if (!v.title) errors.push(key + '.title');
       if (key !== 'loading' && !v.icon) errors.push(key + '.icon');
       if (typeof v.retry !== 'boolean') errors.push(key + '.retry');

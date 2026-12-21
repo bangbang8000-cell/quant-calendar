@@ -73,6 +73,10 @@ async def view_status(date: str):
         err = _last_strategy_error(date)
         if err:
             status, reason = 'failed', err
+    # v7.54 FR-754-D01: 数据新鲜度消费契约（stale/as_of/reason 单一来源，与 7.50 O02 同源）
+    # 只新增字段，不动既有五分类口径；契约读取失败由可靠性模块内部降级，不打断状态查询。
+    from reliability.heal import api_freshness_payload
+    freshness_payload = api_freshness_payload()
     return {
         'success': True,
         'date': date,
@@ -88,6 +92,7 @@ async def view_status(date: str):
         'inherited_from': inherited_from,
         'backfilled': bool(view.get('backfilled')),
         'sets': view.get('sets'),
+        'freshness': freshness_payload,
     }
 
 

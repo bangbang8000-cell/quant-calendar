@@ -243,22 +243,27 @@ class AIHistoryMixin:
                 return {"success": False, "message": f"API连接测试失败: {str(e)}"}
         return {"success": False, "message": "请先配置API Key"}
     def get_auto_config(self) -> Dict:
-        """获取自动评估配置"""
+        """获取自动评估配置 (v7.55 FR-755-O03: 缺文件单行 WARNING 无堆栈; 损坏仍保留 exception)"""
         from paths import AUTO_EVALUATE_CONFIG_FILE
         auto_config_file = AUTO_EVALUATE_CONFIG_FILE
+        default = {
+            "enabled": False,
+            "schedule_type": "daily",
+            "schedule_time": "09:00",
+            "selected_strategies": [],
+            "selected_stocks": [],
+            "push_to_feishu": True,
+        }
+        if not os.path.exists(auto_config_file):
+            # 首启缺文件是正常状态: 单行 WARNING, 不打印堆栈 (避免 app.log ERROR 噪声)
+            logger.warning("自动评估配置不存在, 使用默认配置: %s", auto_config_file)
+            return default
         try:
             with open(auto_config_file, 'r', encoding='utf-8') as f:
                 return json.load(f)
         except Exception:
             logger.exception("加载自动评估配置失败")
-            return {
-                "enabled": False,
-                "schedule_type": "daily",
-                "schedule_time": "09:00",
-                "selected_strategies": [],
-                "selected_stocks": [],
-                "push_to_feishu": True
-            }
+            return default
     def save_auto_config(self, config: Dict) -> bool:
         """保存自动评估配置"""
         from paths import AUTO_EVALUATE_CONFIG_FILE

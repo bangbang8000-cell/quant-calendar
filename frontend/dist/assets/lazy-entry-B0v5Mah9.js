@@ -270,7 +270,7 @@
                                 <el-pagination v-if="lhbRows && lhbRows.length > 200" small layout="prev, pager, next, total" :total="lhbRows.length" :page-size="PAGE_SIZE" v-model:current-page="lhbPage" class="mt-4"></el-pagination>
                             </div>
                         </div>
-                        <qc-state-panel v-else type="empty" title="暂无数据" desc="该交易日暂无龙虎榜数据" action-text="刷新数据" action-key="refresh"></qc-state-panel>
+                        <qc-state-panel v-else type="empty" :title="t('state.empty')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
                     </div>
 
                     <!-- 板块资金 (V5.2.1: 行业/概念资金流, 今日/5日/10日窗口) -->
@@ -314,7 +314,7 @@
                             </div>
                             <div class="text-xs-tertiary mt-4">数据源: {{ sectorSource }} · 实时值口径: 盘中为实时快照, 历史场次仅最近一次抓取值</div>
                         </div>
-                        <qc-state-panel v-else type="empty" title="暂无数据" desc="板块资金流暂不可用" action-text="刷新数据" action-key="refresh"></qc-state-panel>
+                        <qc-state-panel v-else type="empty" :title="t('state.empty')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
                     </div>
 
                     <!-- 盘中核验 (V5.2.2: 6 时点快照) -->
@@ -349,7 +349,7 @@
                                 </el-table>
                             </div>
                         </div>
-                        <qc-state-panel v-else type="empty" title="暂无快照" desc="点击右上角「采集当前快照」(仅交易时段 6 时点前后 8 分钟可用)" action-text="刷新数据" action-key="refresh"></qc-state-panel>
+                        <qc-state-panel v-else type="empty" :title="t('state.empty')" action-text="刷新数据" action-key="refresh"></qc-state-panel>
                     </div>
 
                     <!-- v7.3.0: 回测与审计（PIT 审计结论 + 样本内外回测 + 财务分位入口） -->
@@ -364,7 +364,7 @@
                             </div>
                         </div>
                         <qc-state-panel v-if="labLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="labError" type="empty" title="该数据未启用"
+                        <qc-state-panel v-else-if="labError" type="empty" :title="t('state.empty')"
                             :desc="labReason" action-text="重试" @action="loadLab(true)"></qc-state-panel>
                         <div v-else class="lab-grid">
                             <div v-for="blk in labBlocks" :key="blk.title" class="lab-col">
@@ -390,7 +390,7 @@
                             </div>
                         </div>
                         <qc-state-panel v-if="pulseLoading" type="loading"></qc-state-panel>
-                        <qc-state-panel v-else-if="pulseError" type="empty" title="该数据未启用"
+                        <qc-state-panel v-else-if="pulseError" type="empty" :title="t('state.empty')"
                             :desc="pulseReason" action-text="重试" @action="loadPulse(true)"></qc-state-panel>
                         <div v-else class="pulse-grid">
                             <div v-for="g in pulseGroups" :key="g.title" class="pulse-col">
@@ -418,7 +418,7 @@
                         </div>
                         <qc-state-panel v-if="industryLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="industryError" type="empty"
-                            title="该数据未启用" :desc="industryReason"
+                            :title="t('state.empty')" :desc="industryReason"
                             action-text="重试" @action="loadIndustryStrength(true)"></qc-state-panel>
                         <div v-else class="table-container">
                             <el-table :data="industryVisibleRows" size="small" max-height="360">
@@ -452,7 +452,7 @@
                         </div>
                         <qc-state-panel v-if="sentimentLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="sentimentError" type="empty"
-                            title="该数据未启用" :desc="sentimentReason"
+                            :title="t('state.empty')" :desc="sentimentReason"
                             action-text="重试" @action="loadSentiment(true)"></qc-state-panel>
                         <div v-else class="sentiment-grid">
                             <div class="sentiment-col">
@@ -498,7 +498,7 @@
                         </div>
                         <qc-state-panel v-if="eventsLoading" type="loading"></qc-state-panel>
                         <qc-state-panel v-else-if="eventsError" type="empty"
-                            title="暂无事件" :desc="eventsReason"
+                            :title="t('state.empty')" :desc="eventsReason"
                             action-text="重试" @action="loadEventsFlash(true)"></qc-state-panel>
                         <div v-else>
                             <div v-for="e in eventsRows" :key="e.id" class="event-row">
