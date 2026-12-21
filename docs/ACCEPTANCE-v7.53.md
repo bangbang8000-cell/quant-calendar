@@ -47,17 +47,17 @@ gate-report-metadata: PASS (CASE_ID,RUN_ID,QA_PROJECT,DUT,LINK,SW_BUILD)
 | T03 | ≥7 道注入即红 / 不 mock 门禁自身 / GATE-AUDIT 更新 | 达成（含 7.52 A01 暴露面接线验证；29 条 WARN 留痕不在本 FR 转 FAIL） |
 | T04 | ENV_FAIL 标记 / BROWSER_OK=1 / 连续 5 次记录 / 4 deselected 登记 | 达成（保持 continue-on-error，不改阻塞开关——需大师授权） |
 | T05 | 3 条 WIN-ENV xfail / CI 行为不变 / 清单逐条成因 | 达成（仅 Windows 且非 GITHUB_ACTIONS 时施加，strict=False） |
-| T06 | flaky-report.json 不静默绿 / 字段对齐 T02 | 达成（pytest-rerunfailures 最多 1 次，暂不设惩罚阈值） |
+| T06 | flaky-report.json 不静默绿 / 字段对齐 T02 | 达成（降级：插件未安装；v7.57.1 撤回未固化声明后 CI 锁漂移红转绿；字段对齐 T02，RERUN_COUNT=0，暂不设惩罚阈值） |
 
 ## 5 连带发现 / 遗留（如实记录）
 
 1. **16% 卡点根因纠正（QA 证据驱动，不盲从主理人判断）**：主理人此前记录"7.50 ops 跑到 16% 卡在 test_cost_profile_732.py::test_tc_1_7_api_accepts_conservative_profile"。QA 单独实跑该条 **1 passed in 40.43s**（call 26.44s + setup 13.37s），结论是**合法慢路径、非挂起非失败**，在 5545 条全量中易被误判"卡住"；建议后续给慢用例加 marker 与进度日志，但不 xfail。**主理人采纳此纠正**。
 2. **本地全量仍不可作为门禁依据**：本机 Windows 解释器/import 开销显著高于 CI（CI 同口径 8 分钟）；历史日志 tmp_732_after.log 683 passed/120s、tmp_732_scope_baseline.log 601 passed/285s 均非全量。本轮不谎称全量全绿，沿用 7.50/7.51 验收的"成员自验证 + 主理人出口验证"依据。
 3. **T04 阻塞开关未动**：e2e 从 continue-on-error 转阻塞需大师授权（PRD O-Q7 关联），本版只做环境可判定性，连续 5 次稳定绿的记录机制已就位但未触发。
-4. **T06 依赖落地**：pytest-rerunfailures 已写入 requirements-dev.in/lock，本机安装可行；CI 工件上传配置已加，但因本轮无 CI 触发权限，flaky-report 仅本地验证，未实跑 CI 工件。
+4. **T06 依赖落地（v7.57.1 更正）**：pytest-rerunfailures 当初仅写入 requirements-dev.in、lock 为注释占位，CI 触发后 `gate-lock-drift.sh` 检出包名漂移并打红 layer1（run 50737412633）。v7.57.1 已撤回该声明，保留“不安装插件、conftest 仍产出 flaky-report”的降级路径；CI 工件上传配置已加。
 5. **A01 29 条 WARN 未处理**：7.52 留痕的历史组件差集 WARN，本 FR T03 只做"已验证门禁套件化"，未转 FAIL（需逐条 triage，另议）。
 6. **T04 连续 5 次稳定绿：0/5（主理人裁定：接受降级）**：本轮禁发版/禁部署、无 CI 触发权限，无法取得 GitHub Runner 实跑证据；GATE-AUDIT.md 已建 1–5 跟踪表并标"待记录"，**未伪造 BROWSER_OK=1**；job 保持 continue-on-error。
-7. **T06 rerunfailures 未实际安装（主理人裁定：接受降级）**：本环境无网络，requirements-dev.in 登记 `pytest-rerunfailures>=14.0`、lock 仅注释占位（避免污染 CI 安装）；CI 走降级路径（插件不存在则不加 --reruns，但 conftest 仍产出字段对齐的 flaky-report.json，RERUN_COUNT=0）。需联网后 `uv pip compile` 固化并实跑一次重跑验证。
+7. **T06 rerunfailures 未实际安装（主理人裁定：接受降级）**：本环境无网络，原 requirements-dev.in 登记 `pytest-rerunfailures>=14.0`、lock 仅注释占位，CI 实跑证明会触发锁漂移红（run 50737412633）；**v7.57.1 已撤回该声明**（不再声称“已登记待固化”），CI 走降级路径（插件不存在则不加 --reruns，conftest 仍产出字段对齐的 flaky-report.json，RERUN_COUNT=0）。需联网后用 `uv pip compile` 固化锁文件并实跑一次重跑验证，方可恢复声明（另版处理）。
 8. **T01 阈值口径（主理人裁定：接受现有口径）**：沿用 check_diff_coverage.py 既有单一来源常量（通用≥60%/核心≥70%），未统一改成 70%。核心模块≥70%已覆盖关键路径，改脚本常量超 QA 角色边界；PRD O-Q3 建议的核心≥70%已达成。
 9. **凭据扫描口径（主理人裁定：接受）**：不扫 junitxml system-out（测试夹具可能合法含占位 token，扫全文会造假红）；扫 sidecar 全文 + junitxml properties（metadata 写入区），已实测含 token 注入仍红。
 

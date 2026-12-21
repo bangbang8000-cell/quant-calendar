@@ -454,7 +454,7 @@ v7.49 收官后，QuantCalendar 进入存量打磨阶段的**第二轮深化**�
 | FR-753-T03 | 7.53 | P0/P1 | 达成 | ≥7 道关键门禁"注入即红"套件化；不 mock 门禁自身 | `test_gate_effectiveness.py`(19) |
 | FR-753-T04 | 7.53 | P1 | 达成（降级：开关未动） | 环境可判定性 + ENV_FAIL 标记 + 4 deselected 登记；**保持 continue-on-error（转阻塞需大师授权）**；连续 5 次稳定绿 0/5 未伪造 | `GATE-AUDIT.md` |
 | FR-753-T05 | 7.53 | P2 | 达成 | 3 条 WIN-ENV 假红以 xfail(带理由) 固定，仅 Windows 且非 CI 生效 | `local-known-failures.md` |
-| FR-753-T06 | 7.53 | P2 | 达成（降级：插件未实装） | requirements-dev 登记 `pytest-rerunfailures`；CI 走降级路径仍产出字段对齐 `flaky-report.json`（RERUN_COUNT=0），未设惩罚阈值 | `gate-unit.sh` |
+| FR-753-T06 | 7.53 / 7.57.1 | P2 | 达成（降级：插件未实装，声明已撤回） | 原 `requirements-dev.in` 登记 `pytest-rerunfailures>=14.0` 但锁文件仅注释占位，CI `gate-lock-drift.sh` 检出包名漂移使 layer1 红（run 50737412633 实证）→ v7.57.1 撤回未固化声明；降级路径保留：不加 `--reruns`，conftest 仍产出字段对齐 `flaky-report.json`（RERUN_COUNT=0），未设惩罚阈值 | `gate-unit.sh` + `ACCEPTANCE-v7.57.1.md` |
 | FR-754-U01 | 7.54 | P0 | 达成 | 降级 reason/来源/截至时间三要素统一走文案表，5 端点逐字一致，无裸字符串 | `test_degraded_copy_754.py` |
 | FR-754-U02 | 7.54 | P0 | 达成 | 5 态×5 语单一来源表；10 页扫描 100% + 零游离；golden 4 组件 REGEN 留痕 | `test_state_copy_754.py` |
 | FR-754-V01 | 7.54 | P1 | 达成（降级：Node 探针替代浏览器） | 14 主题×4 键盘项全绿；注入移除 `:focus-visible` 必红；不依赖 Chromium | `a11y_keyboard_probe.js` + `test_a11y_keyboard_750.py` |
