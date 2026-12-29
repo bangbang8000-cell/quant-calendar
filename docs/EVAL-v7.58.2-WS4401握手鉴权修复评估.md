@@ -4,7 +4,7 @@
 |---|---|
 | 文档版本 | v1.0（已实施 · 已交付） |
 | 日期 | 2026-12-29 |
-| 状态 | 已批准（大师 2026-12-29 20:22：「2 同意」） |
+| 状态 | 已交付（大师 2026-12-29 20:22：「2 同意」） |
 | 规划版本 | **v7.58.2**（patch；基线 7.58.1 / `c2721b68`；发版号按 patch 顺延，已在交付说明中注明） |
 | 关联 | `docs/PRD-v7.58.2-WS4401握手鉴权修复.md`、`docs/DEV-PLAN-v7.58.2-WS4401握手鉴权修复.md`、`docs/TEST-PLAN-v7.58.2-WS4401握手鉴权修复.md` |
 | 基线核验 | dev `c2721b68`（干净）、ops `c2721b68`（干净）、gitlab/origin/synology `master=c2721b68` + `v7.58.1=291c06ed`；生产 ops/dev `/api/health` 均 `7.58.1 ok` |
@@ -96,9 +96,14 @@
 
 - 证据：`reports/v7.58.2/`（修前/修后复现输出、负例变异输出、新增用例与全量日志、`evidence.md`）。实测结果：修前 `InvalidStatus 403` → 修后 Close 4401；新增真实握手/顺序用例 6 passed（负例变异 4 failed → 还原 6 passed）；定向 191 passed；全量 **5672 passed / 0 failed**（summary 后进程因既有 `test_holdings_concurrency` 非 daemon 线程泄露未退出，已用 py-spy 定位并如实记入 TEST-PLAN §6.1）。详见 TEST-PLAN §6。
 
-## 9. 生产部署记录
+## 9. 生产部署记录（2026-12-29 21:35）
 
-见 TEST-PLAN §6.3（发版与部署结果回写）。
+- 目标：ubuntu `evergreen@100.77.41.66`，ops(:8000) / dev(:8001)，双端 7.58.1 → 7.58.2。
+- 制品：`qc-update-7.58.2.tar.gz`，sha256 `e0ef405f909979acacb9b7f07ca4ded329da6fd3fc70154ecfbdc2c2052d4595`，2011 文件，LF 规范化。
+- 备份：`pre-20261229-213459-ops`（948M）、`pre-20261229-213527-dev`（625M）。
+- 校验：`verify_deploy.py --version 7.58.2` PASS（双端 1911/1911 tracked diff=0、health 7.58.2 ok、self_check 9/1/0、manifest commit `a4076989`/tag `v7.58.2`/sha `e0ef405f9099`）；重启后 ERROR=0；`.env` mtime 未变。
+- 线上 WS 实测：双端无 token 原始握手 `HTTP/1.1 101` 后立即收到 Close 帧 `88 02 11 31`（4401）——修复在真实生产生效（v7.58.1 为 HTTP 403）。
+- 发版：提交 `56de729e` → `6533f204` → `a4076989`（tag `v7.58.2` 对象 `c904cfa6`）；GitLab master 583 success（gate:unit 首跑 job 4953 挂在既有 flake `test_cache_store_ttl_hit_and_expire`，重试 job 4962 success）/ tag 582 阻塞 job 全绿（manual 未点）；GitHub CI 52526948066 success、Docker 52526948068 success；三端一致。详见 TEST-PLAN §6.3。
 
 ## 10. 修订记录
 
