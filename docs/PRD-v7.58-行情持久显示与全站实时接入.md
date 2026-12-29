@@ -2,11 +2,11 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | **v0.1（待评审）** |
+| 文档版本 | **v1.0（已实施 · 验收状态落定，2026-12-29）** |
 | 日期 | 2026-12-29 |
 | 输入 | `docs/EVAL-v7.58-行情持久显示与全站实时接入评估.md` **v1.1**（根因复现 + §8 拍板结论 D1–D6） |
 | 基线真值 | `APP_VERSION = 7.57.5`，dev 仓 HEAD `17b13417`；本地 dev/ops 双仓、gitlab、github(origin)、synology 三端 `master` 均为 `17b13417`；ubuntu 生产双端运行文件与本地 dev 逐文件一致（555 文件归一化清单 diff=0），`/api/health` = 7.57.5 |
-| 规划版本 | **v7.58.0**（M1 持久显示 + M2 持久连接/共享行情层）；**v7.59.0**（M3 全站 store + 信号 + 四页接入）。均为规划标号，发版号与时机由大师拍板 |
+| 规划版本 | 原规划 v7.58.0（M1+M2）/ v7.59.0（M3）。**实际交付：M1–M3 全部并入单一版本 `v7.58.0` 发版**（大师 2026-12-29 批准全部完成后统一发布）；v7.59.0 不作为独立版本 |
 | 范围 | 自选页实时报价修复 + WS 帧契约 v3 + 服务端共享行情层（5s）+ 1 分钟涨速 + 连接自愈 + 全局行情 store + 信号引擎 + 自选/个股详情/组合持仓/重点跟踪/评估历史接入 |
 | 非范围 | 全局顶栏信号灯/信号中心、阈值与频率用户可配、概览/量化日历当日持仓/短线复盘/策略研究接入（P3）、涨停跌停接近等新信号、用实时价替代历史时点价 |
 | 配套文档 | `DEV-PLAN-v7.58-行情持久显示与全站实时接入.md`、`TEST-PLAN-v7.58-行情持久显示与全站实时接入.md` |
@@ -179,7 +179,7 @@
 
 - **现状**：连接、订阅、状态、报价全部在 `watchlist/realtime.js` 的 `create(ctx)` 私有闭包，仅自选模块装配；订阅集合写死为自选列表（`:160-165`）。
 - **需求**：
-  1. 新增 `frontend/js/realtime-quotes-store.js`（UMD；浏览器注册 `window.__quantModules.realtimeQuotesStore`；在 `frontend/src/main.js` 中于 `degraded-copy.js`、`core.js`、`realtime-lifecycle-core.js` 之后、业务域之前引入）。
+  1. 提供全局 store：注册 `window.__quantModules.realtimeQuotesStore`（**实施偏差**：因首屏静态预算仅余 11 B，未新建静态模块，实现在 `frontend/js/watchlist/realtime.js` 内并挂同一全局名；并把仅 ai 域消费的 `portfolio.js` 迁入 ai 懒加载域腾出预算，见 §11）。
   2. API（同步、幂等）：
 
 | API | 语义 |
@@ -299,8 +299,46 @@
 4. 不修改 `data_tier.py` 的 T1/Fuyao 契约，不在 `realtime_quote` 链路引入 Fuyao（仅评估报告）。
 5. 不新增"涨停/跌停接近、日内新高/新低、突破均线"等需要新数据口径的信号。
 
+---
+
+## 11. 验收状态落定（2026-12-29，v7.58.0 交付）
+
+> 按七步流程第 7 步：逐条落定状态。「达成」= 有自动化判据证据；「降级/替代」写明理由；不写无证据的达成。
+
+| FR | 优先级 | 状态 | 实现/证据（摘要） |
+|---|---|---|---|
+| FR-758-U01 帧按类型合并 | P0 | **达成** | `realtime.js` `_handleQuotes` 合并/full 替换/裁剪；`realtime_frames_consumer.test.js` A01–A05；修后复现脚本空增量后 3 只 |
+| FR-758-U02 降级保留 last-good | P0 | **达成** | 降级不清表、`realtimeStale` + `degradedNotice` 含 `截至=HH:mm:ss`；B01/B02/B03、`test_quote_hub_v758` last-good 两例 |
+| FR-758-U03 时间戳与延迟标识 | P0 | **达成** | `lag_ms>60000` → `.quote-stale` + 「延迟」；非交易时段「已收盘」；`realtimeQuoteTitle`；B04/B05 |
+| FR-758-U04 状态条两段六态 | P0 | **达成** | 连接态（原四态）+ 数据态 `realtimeDataStatusText()`；`dataStatusText` 纯函数矩阵 B06/B07；模板两段渲染 |
+| FR-758-D01 帧契约 v3 | P0 | **达成** | `ws_v2.build_quotes_frame` + `error_frame`；每帧 `full:true/delta:false` + `seq/server_ts/quote_ts/lag_ms/push_interval_ms/stale/reason`；`test_quote_hub_v758` 帧/上限/心跳测试、`test_ws_v2` 更新 |
+| FR-758-D02 降级帧携带 last-good | P0 | **达成** | `build_quote_payload(keep_data=True)` + hub 缓存；`test_ws_degraded_frame_keeps_last_good` |
+| FR-758-E01 QuoteHub 共享层 | P0 | **达成** | `backend/quote_hub.py`（单飞 + TTL + last-good + snapshot）；`test_quote_hub_v758` 共享/失败/指标；`GET /api/market/ws/stats` |
+| FR-758-D03 1 分钟涨速 | P0 | **达成** | `RiseSpeedTracker` 60s 窗口自算；`test_quote_hub_v758.py` 涨速 5 例 + hub 联动；不采信上游字段；经 `rise_speed_by_code` 注入 |
+| FR-758-D03 边界 + 扶摇评估 | P1 | **达成** | `docs/EVAL-v7.58-Fuyao行情快照实测评估.md`（时延/配额未实测已如实标注）；`test_fuyao_forbidden_in_t1_and_absent_from_realtime`；未改 `data_tier.py` |
+| FR-758-U05 连接自愈 | P0 | **达成** | 无限退避+抖动、online/pageshow/visibility、存活 30s、4401/1000/error；C01–C07 |
+| FR-758-U06 订阅上限 200 / 分片 | P1 | **达成** | 服务端 200 + error 帧；前端 250 只→2 连接（C08）；批量 ≤50 |
+| FR-759-A01 全局 store | P0 | **达成（偏差）** | API `subscribe/unsubscribe/quote/signal/status` 在 `realtime.js` 内提供并挂 `__quantModules.realtimeQuotesStore`；F01/F02。偏差：未新建独立文件（首屏预算） |
+| FR-759-D04 信号引擎 | P0 | **达成** | `core.signalFor` 结构化信号 + `checkQuoteWarning` 兼容；F03 矩阵、F04 聚合 |
+| FR-759-U07 自选聚合条 + 排序 | P0 | **达成（渲染待人工冒烟）** | 模板聚合条 + `chg/signal` 排序分支；`realtimeSignalSummary` 单测；模板编译通过（真浏览器截图待补） |
+| FR-759-U08 详情实时条 | P0 | **达成（渲染待人工冒烟）** | `stock-detail.js` 实时条 + 口径副标题 + 订阅生命周期；模板编译通过 |
+| FR-759-U09 组合实时化 | P0 | **达成（渲染待人工冒烟）** | `portfolio.js` 派生 + `portfolio-derive.js` + `portfolioRtHint`；对拍 2 例全字段一致；模板编译通过 |
+| FR-759-U10 重点跟踪行内实时 | P1 | **达成（渲染待人工冒烟）** | `focus-view.js` 行内实时价/信号 + `focus` owner 订阅；模板编译通过 |
+| FR-759-U11 评估历史行内实时 | P1 | **达成（渲染待人工冒烟）** | `history-record.js` 行内实时价/信号 + 记录级 owner；模板编译通过 |
+| FR-758-T01 前端消费端测试 | P0 | **达成** | `tests/realtime_frames_consumer.test.js` 27 passed（pytest 包装 `test_v758_realtime_frames.py`） |
+| FR-758-T02 回归与门禁 | P0 | **达成** | 全量 pytest、`npm run build`、`report_bundle_size --gate`、`bump_version --check`（发布后 tag 对齐）；详见 TEST-PLAN §7 |
+
+**验收总表（AC-1..AC-10）**：AC-1~AC-8、AC-10 由自动化测试覆盖并达成；AC-9 的数据/逻辑层（组合派生对拍、信号、商店 API、组件编译）已达成，**真实浏览器视觉渲染（截图/DOM 实跑）未在本轮执行**，列为部署后人工冒烟遗留（见 TEST-PLAN §7）。
+
+**偏差登记**：
+1. store 未新建静态模块，实现在 `watchlist/realtime.js`（首屏预算 11 B；`portfolio.js` 移入 ai 懒加载域）。
+2. 数据态文案 degraded 时返回空串，由 `degradedNotice()` 单点呈现（避免重复原因）。
+3. 服务端订阅上限 200 + 客户端按 200 分多条 WS（非服务端无限扩容）。
+4. 版本合并：v7.59.0 并入 v7.58.0。
+
 ## 修订记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.1 | 2026-12-29 | 初稿：基于 EVAL v1.1 与拍板结论 D1–D6 编写 |
+| v1.0 | 2026-12-29 | 实施完成：补 §11 验收状态落定、偏差登记；版本合并为 v7.58.0 交付 |

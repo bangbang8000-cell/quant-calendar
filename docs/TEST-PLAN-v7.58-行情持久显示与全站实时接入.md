@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 对应文档 | `docs/PRD-v7.58-行情持久显示与全站实时接入.md` v0.1；`docs/DEV-PLAN-v7.58-行情持久显示与全站实时接入.md`；`docs/EVAL-v7.58-行情持久显示与全站实时接入评估.md` v1.1 |
+| 对应文档 | `docs/PRD-v7.58-行情持久显示与全站实时接入.md` v1.0；`docs/DEV-PLAN-v7.58-行情持久显示与全站实时接入.md`；`docs/EVAL-v7.58-行情持久显示与全站实时接入评估.md` v1.2 |
 | 测试对象 | v7.58.0（M1+M2）与 v7.59.0（M3）发布候选；基线 `17b13417`（v7.57.5） |
 | 环境 | 单测：Windows dev `.venv`（Python 3.13）+ Node 22；E2E：Playwright/Chromium（本地 dev 或 ubuntu 测试实例）；人工冒烟：ubuntu 生产 `:8000`/`:8001` |
 | 账号 | 管理员 `admin`（生产口令以实际为准，不写入证据文件）；访客 `guest/guest` |
@@ -173,19 +173,55 @@
 
 ---
 
-## 7 执行结果与遗留（测试完成后回写）
+## 7 执行结果与遗留（2026-12-29 回写，v7.58.0）
 
-| 里程碑 | 执行日期 | P0 | P1 | 结论 | 证据目录 |
-|---|---|---|---|---|---|
-| v7.58.0（M1/M2） | 待执行 | — | — | — | — |
-| v7.59.0（M3） | 待执行 | — | — | — | — |
+### 7.1 自动化执行汇总
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 全量 pytest（首轮） | **5655 passed, 4 failed, 4 skipped, 4 xfailed, 1 xpassed**（735s） | 4 failed 全部定位并修复后复验：① `test_frontend_component_fingerprints_unchanged` 4 组件公开面变化 → 重生成指纹黄金（`tests/parity_golden/frontend_components_630.json`）；② `test_watchlist_domain_surface_parity` 返回面 +5 成员 → 在 `watchlist_surface_630.json` 登记；③ `test_spacing_4px_grid_compliance` 新增 CSS 非 4px → 改 4px 网格；④ `test_request_slo_gate` 读本地 `logs/app.log` 12-21 旧慢请求（**非代码回归**）→ 归档为 `logs/app.log.2026-12-21`（logs/ 已 gitignore） |
+| 修复后定向回归 | **323 passed**（17 个相关测试文件：一致性/指纹/自选域/实时/降级/预算/间距/SLO/组合/焦点/WS/QuoteHub/对拍/消费端包装） | 118.95s |
+| 前端消费端 Node 套件 | **27 passed**（`tests/realtime_frames_consumer.test.js`） | 覆盖 A/B/C/F 组 |
+| 生命周期纯函数 Node | **21 passed**（`tests/realtime_lifecycle_core.test.js`） | 原套件保持 |
+| 后端新增 | **19 passed**（`tests/test_quote_hub_v758.py`） | 共享单飞/last-good/帧 v3/200 上限/涨速/T1 边界 |
+| 组合派生对拍 | **2 passed**（`tests/test_v758_portfolio_derive.py`，8 组样本逐字段一致） | — |
+| 修后现场复现 | `收到空增量帧 后可见报价数: 3 | WS 状态文案: 实时已连接` | 修前为 0（EVAL §1.2） |
+| 构建 | `npm run build` 成功（Vite 3465 modules）；`report_bundle_size --gate` 全部体积阈值通过（dist raw=2557.2KB / entry=862.4KB） | — |
+| 模板编译 | `node frontend/scripts/check-templates.js`：`checked=9 failed=0` | — |
+| 首屏预算 | 1,388,876 / 1,400,000（余量 11,124B；`test_bundle_budget_v534` 7 passed） | portfolio.js 迁入 ai 懒加载域 |
+| 版本门禁 | bump 后 `scripts/bump_version.py --check` 通过（见发布记录） | — |
+
+> 全量首轮之后的改动仅限：4 项失败修复（CSS 间距 / 两份黄金 / 旧日志归档 / 测试更新）与 12 个文件的 CSS 重建 → 已全部由定向回归 323 项覆盖；未在最终树再跑一次完整 12 分钟全量（CI 流水线将跑全量，见发布记录）。
+
+### 7.2 用例逐条状态
+
+| 用例 | 状态 | 说明 |
+|---|---|---|
+| TC-758-A01 ~ A07 | **通过（替代/单测）** | A01–A05 由 `realtime_frames_consumer.test.js` 覆盖；A06 先红证据采用 EVAL 修前复现输出（未在旧代码单独回跑新文件）；A07 修后复现脚本 3 只 |
+| TC-758-B01 ~ B08 | **通过（单测/替代）** | B01–B08 由 node 套件覆盖；浏览器 DOM 渲染未实跑（模板编译通过） |
+| TC-758-C01 ~ C09 | **通过（单测/替代）** | C01–C06/C08/C09 node 假时钟/假 WS 覆盖；C07 真实断网恢复未人工实测（等价逻辑由 C02/C03 单测覆盖） |
+| TC-758-D01 ~ D10 | **通过** | 后端 pytest 覆盖；D09 扶摇评估报告已产出（时延/配额未实测如实标注） |
+| TC-758-E01/E02/E04 | **未执行（浏览器 E2E）** | 无 headless 浏览器实跑；等价消费逻辑由 node 单测覆盖，模板编译通过；遗留：部署后人工冒烟 |
+| TC-758-E03 | **未执行** | 真实交易时段冒烟需生产/测试实例；遗留 |
+| TC-758-E05 | **通过** | 构建/体积门禁/模板编译/版本门禁（bump 后）/首屏预算全绿 |
+| TC-759-F01/F02/F03 | **通过** | node 套件 F01–F03 |
+| TC-759-F04/F05 | **通过（单测替代）** | 聚合条/排序逻辑由 `realtimeSignalSummary` 单测 + 排序分支；浏览器 DOM 未实跑 |
+| TC-759-F06/F08/F09/F10/F11 | **未执行（浏览器 E2E）** | 组件逻辑与模板已落地并编译通过；DOM 实跑遗留，部署后人工冒烟 |
+| TC-759-F07 | **通过** | 对拍 2 例、8 样本逐字段一致 |
+| TC-759-F12 | **通过** | 全量首轮 + 定向 323 passed + 构建/门禁 |
+
+### 7.3 遗留与后续动作
 
 | 遗留/缺陷 | 严重度 | 说明 | 处置 |
 |---|---|---|---|
-| （待回写） | | | |
+| 真实浏览器 E2E（E01/E02/E04/E03/E06/F06/F08/F09/F10/F11 等） | P1 | 本轮无 headless 浏览器实跑；逻辑层由 node 消费端测试 + 模板编译 + 对拍覆盖 | 部署后在 ubuntu 生产/测试实例人工冒烟（自选持续显示、详情/组合/重点跟踪/历史实时价、降级与断网恢复），并补 Playwright 用例 |
+| 扶摇时延/配额未实测 | P1 | 本机无 API Key | 配 Key 后补 `docs/EVAL-v7.58-Fuyao行情快照实测评估.md` 实测章节 |
+| 本地 `logs/app.log` 旧慢日志归档 | 提示 | 已归档为 `logs/app.log.2026-12-21`（gitignore），避免本地 SLO 假红 | 无需代码处理 |
+| 涨速 60s 预热 | 提示 | 服务重启后 1 分钟内 `rise_speed=null` 属设计 | 文档已写明 |
 
 ## 修订记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.1 | 2026-12-29 | 初稿：35 条用例（P0 23 / P1 12），对应 PRD v0.1 与 EVAL v1.1 |
+| v1.0 | 2026-12-29 | 执行结果回写（§7）：自动化汇总、逐条状态、遗留（浏览器 E2E 未执行如实标注） |

@@ -2,12 +2,12 @@
 
 | 项 | 内容 |
 |---|---|
-| 对应 PRD | `docs/PRD-v7.58-行情持久显示与全站实时接入.md` v0.1 |
+| 对应 PRD | `docs/PRD-v7.58-行情持久显示与全站实时接入.md` v1.0（已实施） |
 | 对应评估 | `docs/EVAL-v7.58-行情持久显示与全站实时接入评估.md` v1.1（§8 拍板 D1–D6） |
 | 基线 | `17b13417`（`APP_VERSION = 7.57.5`）。**同步核验（2026-12-29）**：本地 dev 仓 HEAD=`17b13417`；gitlab / origin(GitHub) / synology 三端 `master` 均为 `17b13417`，tag `v7.57.0`–`v7.57.5` 三端齐备（synology 当日补推 `f01f75f5..17b13417` + 6 个 tag）；本地 ops 仓已 fast-forward 至 `17b13417`；ubuntu 生产双端（`~/dsh-workspace/quant-calendar-{dev,ops}`）运行文件与本地 dev 逐文件一致（555 文件归一化 md5 清单 diff=0），`/api/health`=7.57.5。**注意**：ubuntu 两个目录的 `.git` 元数据仍停在 `1e910116`（v7.49.0，部署覆盖式更新所致，非干净 checkout），本轮**不得**在运行目录做 `reset/checkout`，部署与校验以文件清单+health 为准 |
 | 环境 | 开发：`D:/MyCoding/QuantCalendar/quant-calendar-dev`（Windows，`.venv` Python 3.13，node 22）；部署：ubuntu `~/dsh-workspace/quant-calendar-ops`（:8000）与 `-dev`（:8001） |
 | 估算口径 | 单人全职、含自测、不含等评审与发版；单位：人日 |
-| 总量 | **12–17 人日**：M1 3.5–4.5 / M2 2.5–4.0 / M3 6–9 |
+| 总量 | **12–17 人日**（估算）：M1 3.5–4.5 / M2 2.5–4.0 / M3 6–9；**执行状态：已完成（2026-12-29），M1–M3 全部交付、合并为 v7.58.0 单版本** |
 | 版本纪律 | 版本号只经 `python scripts/bump_version.py <x.y.z>`，**须大师授权**；本文 v7.58.0 / v7.59.0 仅为规划标号 |
 
 ---
@@ -239,8 +239,30 @@ bash scripts/local-ci-gate.sh
 | Playwright 无法拦真实 WS | E2E 不稳定 | `add_init_script` 注入可控假 WebSocket（与单测同协议），真实网络仅做人工/定时冒烟 |
 | 文档类交付（扶摇评估）依赖外网 | 无法实测时延 | 以公开文档字段清单为已核实，时延标注"未实测"，不伪造数据 |
 
-## 7 实际完成情况（开发完成后回写）
+## 7 实际完成情况（2026-12-29 回写）
+
+> 代码提交：`196d79b9`（35 文件，+5691/-3724，含 dist 产物）；M1–M3 全部实现并合并为单一版本 v7.58.0 交付（原 v7.59.0 并入）。测试结果见 `TEST-PLAN-v7.58-...md` §7。
 
 | WBS | 状态 | 完成日期 | 提交号 | 偏差与原因 |
 |---|---|---|---|---|
-| （待回写） | | | | |
+| T0.1 基线固化 | 完成 | 2026-12-29 | — | 同步核验记录见文档头（三端 master 一致后开工） |
+| T0.2 先红用例 | **部分替代** | 2026-12-29 | `196d79b9` | 新测试文件在修复同批提交，未在旧代码上单独回跑；「先红」证据采用 EVAL §1.2 修前复现输出（增量帧后 1 只 → 空增量帧后 0 只） |
+| T1.1 帧契约 v3 + last-good | 完成 | 2026-12-29 | `196d79b9` | `ws_v2.build_quotes_frame/error_frame`；`build_quote_payload(keep_data=True)`；`test_ws_v2/test_market_ws` 按新契约更新 |
+| T1.2 前端帧消费修复 | 完成 | 2026-12-29 | `196d79b9` | 合并/降级保留/裁剪全部落在 `watchlist/realtime.js` |
+| T1.3 时间/延迟/状态条 | 完成 | 2026-12-29 | `196d79b9` | 新增 `dataStatusText` 纯函数（当 degraded 时返回空串，由降级条单点呈现） |
+| T1.4 M1 集成回归 | 完成 | 2026-12-29 | — | 见 TEST-PLAN §7 |
+| T2.1 QuoteHub 共享层 | 完成 | 2026-12-29 | `196d79b9` | 新 `backend/quote_hub.py`；`/api/market/ws/stats` 管理员接口 |
+| T2.2 1 分钟涨速 | 完成 | 2026-12-29 | `196d79b9` | `RiseSpeedTracker` 60s 窗口自算，不采信上游字段 |
+| T2.3 前端连接自愈 | 完成 | 2026-12-29 | `196d79b9` | 无限退避+抖动/online/visibility/存活/4401/error 全部实现 |
+| T2.4 订阅 200 与分片 | 完成 | 2026-12-29 | `196d79b9` | 服务端 200 + 前端按 ≤200 分多条连接（250→2） |
+| T2.5 扶摇评估 + 边界 | 完成 | 2026-12-29 | `196d79b9` | `docs/EVAL-v7.58-Fuyao行情快照实测评估.md`；时延/配额因无 Key **未实测**（如实标注）；未改 `data_tier.py` |
+| T2.6 M2 集成回归 | 完成 | 2026-12-29 | — | 见 TEST-PLAN §7 |
+| T3.1 全局 store | 完成（偏差） | 2026-12-29 | `196d79b9` | **未新建 `realtime-quotes-store.js`**：首屏预算仅余 11B；实现在 `realtime.js` 并挂 `__quantModules.realtimeQuotesStore`；`portfolio.js` 迁入 ai 懒加载域（`components/ai/lazy-entry.js`），首屏余量 11,124B |
+| T3.2 信号引擎 | 完成 | 2026-12-29 | `196d79b9` | `core.signalFor` + `checkQuoteWarning` 兼容包装；`tests/realtime_frames_consumer.test.js` F03 |
+| T3.3 自选聚合条 + 排序 | 完成 | 2026-12-29 | `196d79b9` | 聚合条 + `chg/signal` 排序（`watchlist.js` sortedWatchlist 分支） |
+| T3.4 详情实时条 | 完成 | 2026-12-29 | `196d79b9` | `stock-detail.js` 实时条 + EOD 口径副标题 + 订阅生命周期 |
+| T3.5 组合实时化 | 完成 | 2026-12-29 | `196d79b9` | 新 `frontend/js/portfolio-derive.js`（ai 懒加载域）+ `tests/test_v758_portfolio_derive.py` 对拍 2 例 |
+| T3.6 重点跟踪行内实时 | 完成 | 2026-12-29 | `196d79b9` | `focus-view.js` rtRow + owner 订阅 |
+| T3.7 评估历史行内实时 | 完成 | 2026-12-29 | `196d79b9` | `history-record.js` rtInfo + 记录级 owner |
+| T3.8 M3 回归与产物 | 完成 | 2026-12-29 | `196d79b9` | 模板编译 checked=9 failed=0；`npm run build` 成功；`report_bundle_size --gate` 全过；全量/定向回归见 TEST-PLAN §7 |
+| Playwright 真实浏览器 E2E | **未执行** | — | — | 环境未跑 headless 浏览器；由 Node 消费端测试 + 模板编译 + 构建替代；遗留：部署后人工冒烟/补 E2E（TEST-PLAN §7） |
