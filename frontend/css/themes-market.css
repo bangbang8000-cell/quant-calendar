@@ -958,6 +958,7 @@
         .watchlist-quote {
             display: flex;
             align-items: center;
+            flex-wrap: wrap;
             gap: 8px;
             margin-left: 4px;
             font-size: var(--qc-font-size-xs);
@@ -980,6 +981,7 @@
         .rt-signal-bar {
             display: flex;
             align-items: center;
+            flex-wrap: wrap;
             gap: 8px;
             padding: 0 12px 8px 12px;
             margin: -4px 0 12px 0;

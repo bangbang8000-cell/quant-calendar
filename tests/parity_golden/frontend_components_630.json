@@ -925,6 +925,7 @@
       "focus-row",
       "focus-row-badges",
       "focus-row-dir",
+      "focus-row-metrics",
       "focus-row-name",
       "focus-row-score",
       "focus-row-sm",
@@ -1004,8 +1005,8 @@
       "trackLoading",
       "trackNote"
     ],
-    "template_len": 8465,
-    "template_sha": "165047d6e10df7d3"
+    "template_len": 8711,
+    "template_sha": "d6191f508e620a32"
   },
   "GlobalHeader": {
     "classes": [

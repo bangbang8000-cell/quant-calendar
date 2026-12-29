@@ -412,6 +412,15 @@
   white-space: nowrap;
 }
 .focus-row-tier { text-align: center; }
+/* v7.58.1 (FR-7581-U02): 评分 + 实时报价合为一个网格单元；flex-wrap 兜底让信号/窄宽换行而不叠字 */
+.focus-row-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--qc-space-1) var(--qc-space-2);
+  min-width: 0;
+}
 .focus-row-score {
   color: var(--qc-muted-foreground);   /* V5.31: --text-disabled 在卡片上仅 2.54:1 */
   font-size: var(--qc-font-size-sm);
@@ -799,7 +808,8 @@
 .detail-split .focus-row-status  { grid-row: 1; grid-column: 1; }
 .detail-split .focus-row-name    { grid-row: 1; grid-column: 2; white-space: normal; overflow: visible; text-overflow: clip; }
 .detail-split .focus-row-tier    { grid-row: 1; grid-column: 3; }
-.detail-split .focus-row-score   { grid-row: 2; grid-column: 2; text-align: left; }
+.detail-split .focus-row-metrics { grid-row: 2; grid-column: 2; justify-content: flex-start; }
+.detail-split .focus-row-score   { text-align: left; }
 .detail-split .focus-row-dir     { grid-row: 2; grid-column: 3; }
 .detail-split .focus-row.is-active {
   border-color: var(--color-primary);

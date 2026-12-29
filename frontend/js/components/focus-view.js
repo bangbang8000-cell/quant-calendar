@@ -124,12 +124,16 @@
                   </span>
                 </span>
                 <span class="focus-row-tier"><el-tag :type="tagType(row.action)" size="small">{{ row.action }}</el-tag></span>
-                <span class="focus-row-score">评分 {{ fmtScore(row.total_score) }}</span>
-                <!-- v7.58 (FR-759-U10): 实时价 / 涨跌幅 / 信号 (无报价不显示, 不塌陷) -->
-                <span v-if="rtRow(row.stock_code)" class="rt-row-quote" :title="rtRowTitle(row.stock_code)">
-                  <span :class="rtRow(row.stock_code).up ? 'is-up' : 'is-down'">{{ rtRow(row.stock_code).priceText }}</span>
-                  <span :class="rtRow(row.stock_code).up ? 'is-up' : 'is-down'">{{ rtRow(row.stock_code).pctText }}</span>
-                  <span v-if="rtRow(row.stock_code).signal" class="rt-warn-tag">{{ rtRow(row.stock_code).signal }}</span>
+                <!-- v7.58.1 (FR-7581-U01): 评分 + 实时报价收进 .focus-row-metrics ——
+                     .focus-row 是「子项显式占格」的 grid；竞价块若作直属子项会落到 28px 状态列并溢出压住评分 -->
+                <span class="focus-row-metrics">
+                  <span class="focus-row-score">评分 {{ fmtScore(row.total_score) }}</span>
+                  <!-- v7.58 (FR-759-U10): 实时价 / 涨跌幅 / 信号 (无报价不显示, 不塌陷) -->
+                  <span v-if="rtRow(row.stock_code)" class="rt-row-quote" :title="rtRowTitle(row.stock_code)">
+                    <span :class="rtRow(row.stock_code).up ? 'is-up' : 'is-down'">{{ rtRow(row.stock_code).priceText }}</span>
+                    <span :class="rtRow(row.stock_code).up ? 'is-up' : 'is-down'">{{ rtRow(row.stock_code).pctText }}</span>
+                    <span v-if="rtRow(row.stock_code).signal" class="rt-warn-tag">{{ rtRow(row.stock_code).signal }}</span>
+                  </span>
                 </span>
                 <span class="focus-row-dir">{{ row.direction || '震荡' }}</span>
                 <!-- V5.26: 行尾圆形「打开详情」按钮已移除 —— 整行点击即打开,

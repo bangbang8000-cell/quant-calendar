@@ -433,7 +433,8 @@
   .focus-row-status { grid-row: 1; grid-column: 1; }
   .focus-row-name   { grid-row: 1; grid-column: 2; }
   .focus-row-tier   { grid-row: 1; grid-column: 3; }
-  .focus-row-score  { grid-row: 2; grid-column: 2; text-align: left; }
+  .focus-row-metrics { grid-row: 2; grid-column: 2; justify-content: flex-start; }
+  .focus-row-score  { text-align: left; }
   .focus-row-dir    { grid-row: 2; grid-column: 3; }
   .focus-row-badges { margin-left: 0; }
 }
