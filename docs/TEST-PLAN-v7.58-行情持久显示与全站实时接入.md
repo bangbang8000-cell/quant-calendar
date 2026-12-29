@@ -214,7 +214,8 @@
 
 | 遗留/缺陷 | 严重度 | 说明 | 处置 |
 |---|---|---|---|
-| 真实浏览器 E2E（E01/E02/E04/E03/E06/F06/F08/F09/F10/F11 等） | P1 | 本轮无 headless 浏览器实跑；逻辑层由 node 消费端测试 + 模板编译 + 对拍覆盖 | 部署后在 ubuntu 生产/测试实例人工冒烟（自选持续显示、详情/组合/重点跟踪/历史实时价、降级与断网恢复），并补 Playwright 用例 |
+| 真实浏览器 E2E（E01/E02/E04/E03/E06/F06/F08/F09/F10/F11 等） | P1 | 本轮无 headless 浏览器实跑；逻辑层由 node 消费端测试 + 模板编译 + 对拍覆盖；**v7.58.0 已于 2026-12-29 16:39 部署 ubuntu 生产双端** | 部署后人工冒烟（自选持续显示、详情/组合/重点跟踪/历史实时价、降级与断网恢复）并补 Playwright 用例 |
+| WS 未授权握手返回 403 而非 4401（冒烟发现） | P2 | 服务端 `close(4401)` 在 `accept()` 之前 → Starlette 回 HTTP 403，浏览器只见 `close 1006`；前端 4401/4403 分支真实浏览器不命中，token 过期表现为无限重连 | 下版本改「先 accept 再 close(4401)」或握手前 HTTP 401，并补真实握手用例（见 EVAL §10） |
 | 扶摇时延/配额未实测 | P1 | 本机无 API Key | 配 Key 后补 `docs/EVAL-v7.58-Fuyao行情快照实测评估.md` 实测章节 |
 | 本地 `logs/app.log` 旧慢日志归档 | 提示 | 已归档为 `logs/app.log.2026-12-21`（gitignore），避免本地 SLO 假红 | 无需代码处理 |
 | 涨速 60s 预热 | 提示 | 服务重启后 1 分钟内 `rise_speed=null` 属设计 | 文档已写明 |
@@ -230,7 +231,7 @@
 | GitHub Actions · CI | run **52475329357 success**（硬 job 全绿；`mobile-smoke` 既有 continue-on-error 策略不变） |
 | GitHub Actions · Docker Build & Publish | run **52475329196 success** → GHCR 镜像 tag `7.58.0 / 7.58 / v7.58.0 / latest`；版本裁剪保留 `v7.58.0, v7.57.0` |
 | 三端 git | gitlab / origin / synology 的 `master` 与 `v7.58.0` 一致（发版后文档回写提交同步推送，见 git log） |
-| 生产部署 | 未执行（待大师指令；ubuntu 双端当前运行 7.57.5） |
+| 生产部署（2026-12-29 16:39） | **已完成**：`server_upgrade.sh` 双端 7.57.5→7.58.0；备份 `pre-20261229-163909-ops` / `pre-20261229-163931-dev`；`DEPLOY_MANIFEST.json` version=7.58.0 / git_tag=v7.58.0 / git_commit=c17bb990 / package_sha256=b2b0e092…；health 双端 `version=7.58.0 status=ok`、self_check ok=9 warn=1 fail=0；首页注入 `v=7.58.0`；28 个关键文件与 git blob md5 diff=0；重启后 ERROR=0（详见 EVAL §10） |
 
 > 发布后文档回写提交会再触发一次 master CI；以该次运行结果为准（若仅文档变更，逻辑同 567）。
 

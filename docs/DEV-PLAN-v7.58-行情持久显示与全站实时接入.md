@@ -266,3 +266,4 @@ bash scripts/local-ci-gate.sh
 | T3.7 评估历史行内实时 | 完成 | 2026-12-29 | `196d79b9` | `history-record.js` rtInfo + 记录级 owner |
 | T3.8 M3 回归与产物 | 完成 | 2026-12-29 | `196d79b9` | 模板编译 checked=9 failed=0；`npm run build` 成功；`report_bundle_size --gate` 全过；全量/定向回归见 TEST-PLAN §7 |
 | Playwright 真实浏览器 E2E | **未执行** | — | — | 环境未跑 headless 浏览器；由 Node 消费端测试 + 模板编译 + 构建替代；遗留：部署后人工冒烟/补 E2E（TEST-PLAN §7） |
+| 生产部署（ubuntu 双端） | **完成** | 2026-12-29 | — | `server_upgrade.sh` + LF 规范化制品（sha256 `b2b0e092…`）；双端 7.58.0、health ok、self_check fail=0、28 文件与 git blob 一致；备份 `pre-20261229-163909-ops` / `pre-20261229-163931-dev`（详见 EVAL §10） |

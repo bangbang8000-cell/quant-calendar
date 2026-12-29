@@ -471,13 +471,27 @@ $ node .workbuddy/tmp/rt_delta_repro.js
 | GitHub Actions CI | run **52475329357 success**（11 个硬 job 全绿） |
 | GitHub Actions Docker Build & Publish | run **52475329196 success** → GHCR `ghcr.io/bangbang8000-cell/quant-calendar:{7.58.0,7.58,v7.58.0,latest}`；保留发行版 v7.58.0 / v7.57.0 |
 | 三端 git | gitlab / origin(GitHub) / synology `master` 与 tag `v7.58.0`（tag 对象 `1e67ed1c` → `d0429b71`）一致；发版后文档回写提交见 git log |
-| 生产部署 | 本轮未部署 ubuntu 生产（待大师发部署指令；部署后按文件清单 md5 + `/api/health` 校验） |
+| 生产部署（2026-12-29 16:39） | **已完成**：`server_upgrade.sh` 双端升级 ops(:8000)/dev(:8001) 7.57.5→7.58.0；备份锚点 `pre-20261229-163909-ops` / `pre-20261229-163931-dev`；`DEPLOY_MANIFEST.json` version=7.58.0 / git_tag=v7.58.0 / git_commit=c17bb990 / package_sha256=b2b0e092…；`/api/health` 双端 `version=7.58.0 status=ok`、self_check ok=9 warn=1 fail=0；首页注入 `v=7.58.0`、bundle `index-BJ9eZcmT.js`（md5 f0aebff5… = git blob）；28 个关键运行文件与 git blob 逐字节一致（diff=0）；重启后 ERROR/Traceback=0。详见 §10 |
 
 ### 9.4 遗留（如实）
 
 1. **真实浏览器 E2E 未在本轮执行**：Playwright/Chromium 实跑与生产人工冒烟需在部署后补做（组件逻辑由 Node 消费端测试 + 模板编译门禁 + 构建验证覆盖）。对应 TEST-PLAN 中标注为「替代验证」的 E2E 用例。
 2. **涨速首发 60s 预热**：服务重启后 1 分钟内涨速为空属设计行为，UI 隐藏而非显示 0。
 3. **ubuntu 部署目录 `.git` 元数据停在旧提交**（覆盖式部署历史遗留，运行文件经清单比对为 7.57.5/本轮一致），发版校验以「文件清单 md5 + `/api/health` 版本」为准。
+
+---
+
+## 10. 生产部署记录（2026-12-29 16:39，ubuntu `evergreen@100.77.41.66`）
+
+| 项 | 结果 |
+|---|---|
+| 目标 | `~/dsh-workspace/quant-calendar-ops`（:8000）与 `~/dsh-workspace/quant-calendar-dev`（:8001） |
+| 制品 | `git -c core.autocrlf=false archive HEAD`（commit `c17bb990`，tag `v7.58.0` → `d0429b71` + 发版文档回写）→ `qc-update-7.58.0-lf.tar.gz`，sha256 `b2b0e092f219924073e19568643bd6d68b99adf2daead48b115a6aea0359dd4f`，49.6 MB（仅 tracked 文件；**不含** `.env`/`data/`/`logs/`/`node_modules`/`.venv`） |
+| 首轮偏差 | 首轮用默认 `git archive` 打包：因本地 `core.autocrlf=true`，解包后运行文件为 CRLF（如 `index-BJ9eZcmT.js` 886436 B vs blob 883083 B），功能无影响但与仓库 blob 非字节一致 → 改用 `core.autocrlf=false` 重打 LF 包并重跑双端，最终运行文件与 blob **逐字节一致** |
+| 执行 | `QC_GIT_COMMIT=c17bb990… QC_GIT_TAG=v7.58.0 bash ~/server_upgrade.sh /tmp/qc-update-7.58.0-lf.tar.gz 7.58.0 {ops,dev}`；备份 `pre-20261229-163909-ops`（944M）/ `pre-20261229-163931-dev`（624M） |
+| 校验 | 双端 `/api/health`：`version=7.58.0 status=ok`、`self_check healthy=true ok=9 warn=1 fail=0`（与 7.57.5 基线一致）；首页注入 `v=7.58.0`；bundle `index-BJ9eZcmT.js` md5 `f0aebff5…` = git blob；`DEPLOY_MANIFEST.json` 双端一致；28 个关键文件（dist 全部资产 + 本轮改动前后端文件）与 git blob md5 diff=0；重启后 `ERROR/Traceback=CRITICAL` 计数 0；openapi 路由 381（7.57.5 为 376，+5 为本轮新增）；双端 `.env` 未被覆盖（mtime 保持 2026-11-03 / 2026-12-02） |
+| 冒烟发现（如实，未修） | 未带 token 做 WS 握手：`await websocket.close(4401)` 发生在 `accept()` 之前，Starlette 回 **HTTP 403**，浏览器侧只会看到 `close 1006` 而非 4401 → 前端 `code === 4401/4403` 分支在真实浏览器不会命中（token 过期时表现为持续重连 + “连接已断开，正在重连…”）。建议后续版本改为「先 accept 再 close(4401)」或在握手前用 HTTP 401 区分，并补一条真实握手用例 |
+| 清理 | 服务器 `/tmp` 两个制品包已删；归档目录 `quant-calendar-archive` 现 11G（含首轮 2 个冗余备份 `pre-20261229-163446-ops` / `pre-20261229-163511-dev`，保留待清理）；磁盘余 46G |
 
 ## 修订记录
 
@@ -486,3 +500,4 @@ $ node .workbuddy/tmp/rt_delta_repro.js
 | v1.0 | 2026-12-29 | 初稿：根因复现 + 全站接入评估 |
 | v1.1 | 2026-12-29 | 回写大师拍板结论（§8：D1–D6）；补充 D3 扶摇 API / akshare 核实备注；§0 结论同步 |
 | v1.2 | 2026-12-29 | 实施与验收回写（§9）：被实测推翻假设 5 条、修复验证证据、遗留事项 |
+| v1.3 | 2026-12-29 | 追加 §10 生产部署记录（双端 7.58.0、备份锚点、校验证据、冒烟发现） |
