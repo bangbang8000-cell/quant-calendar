@@ -460,7 +460,18 @@ $ node .workbuddy/tmp/rt_delta_repro.js
 | 前端消费端测试 | `tests/realtime_frames_consumer.test.js` **27 passed**（覆盖 A/B/C/F 组：合并、降级保留、延迟/收盘、无限重连、存活、4401、error、分片、store、信号） |
 | 后端新增测试 | `tests/test_quote_hub_v758.py` **19 passed**（共享单飞、last-good、帧 v3、200 上限、涨速 60s、T1 边界） |
 | 组合派生对拍 | `tests/test_v758_portfolio_derive.py` **2 passed**（8 组样本与后端 `_position_view/_build_summary` 逐字段一致） |
-| 全量回归 | `pytest -q -m "not e2e and not network"` 首轮 **5655 passed / 4 failed**（3 项为本轮改动导致的基线/门禁漂移：组件指纹、自选域返回面登记、新增 CSS 间距；1 项为本地旧日志导致的 SLO 假红 `logs/app.log` 含 12-21 慢请求，非代码）。4 项均已修复；修复后定向回归 **323 passed**（含 17 个相关测试文件）+ Node 消费端 27 passed + 后端新增 19 passed + 组合对拍 2 passed |
+| 全量回归（最终树 `d0429b71`） | `pytest -q -m "not e2e and not network"`：**5658 passed, 5 skipped, 4 xfailed, 1 xpassed, 0 failed**（1464s）。首轮曾 4 failed（3 项本轮基线/门禁漂移 + 1 项本地旧日志 SLO 假红），修复后复验全绿 |
+
+### 9.3.1 CI/CD 与三端发布（2026-12-29）
+
+| 项 | 结果 |
+|---|---|
+| GitLab 流水线（master, `d0429b71`） | **pipeline 567 success**（bootstrap/security×4/gate×9/build 共 14 job 全绿；gate:unit 5662 passed） |
+| GitLab 流水线（tag `v7.58.0`） | **pipeline 568**：全部阻塞 job success（含 build:package / dist-sync / gate:version）；`deploy:manual` 留待人工；`gate:unit` 首次因 `tests/test_cache.py::test_cache_store_ttl_hit_and_expire` 时序抖动失败（与本轮改动无关，master 同 commit 已绿），重试 job 4842 通过 |
+| GitHub Actions CI | run **52475329357 success**（11 个硬 job 全绿） |
+| GitHub Actions Docker Build & Publish | run **52475329196 success** → GHCR `ghcr.io/bangbang8000-cell/quant-calendar:{7.58.0,7.58,v7.58.0,latest}`；保留发行版 v7.58.0 / v7.57.0 |
+| 三端 git | gitlab / origin(GitHub) / synology `master` 与 tag `v7.58.0`（tag 对象 `1e67ed1c` → `d0429b71`）一致；发版后文档回写提交见 git log |
+| 生产部署 | 本轮未部署 ubuntu 生产（待大师发部署指令；部署后按文件清单 md5 + `/api/health` 校验） |
 
 ### 9.4 遗留（如实）
 

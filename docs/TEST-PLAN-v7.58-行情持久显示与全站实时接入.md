@@ -219,9 +219,25 @@
 | 本地 `logs/app.log` 旧慢日志归档 | 提示 | 已归档为 `logs/app.log.2026-12-21`（gitignore），避免本地 SLO 假红 | 无需代码处理 |
 | 涨速 60s 预热 | 提示 | 服务重启后 1 分钟内 `rise_speed=null` 属设计 | 文档已写明 |
 
+### 7.4 发版与 CI 流水线结果（2026-12-29 回写）
+
+| 项 | 结果 |
+|---|---|
+| 提交 | 功能 `196d79b9` → 文档回写 `f7b0f90e` → 版本 bump `d0429b71`（`APP_VERSION=7.58.0`，tag `v7.58.0`，annotated tag 对象 `1e67ed1c`） |
+| 最终树本地全量回归 | **5658 passed, 5 skipped, 4 xfailed, 1 xpassed, 0 failed**（`pytest -q -m "not e2e and not network"`，1464.54s，EXIT=0） |
+| GitLab master 流水线 | **567 success**（14 job 全绿：bootstrap / security×4 / gate:unit+coverage-modules+split-parity+rbac+pit+perf+calendar-container+ui-system / build:dist-sync；gate:unit 5662 passed） |
+| GitLab tag 流水线 | **568**：gate:version / gate:* / security:* / bootstrap / build:dist-sync / build:package 全 success；`deploy:manual` 为手动阶段（未触发）。**说明**：首次运行 `gate:unit` 因 `tests/test_cache.py::test_cache_store_ttl_hit_and_expire` 时序抖动失败（同一 commit 的 master 流水线 567 已通过，确认非本轮代码问题），重试 job **4842** 通过 |
+| GitHub Actions · CI | run **52475329357 success**（硬 job 全绿；`mobile-smoke` 既有 continue-on-error 策略不变） |
+| GitHub Actions · Docker Build & Publish | run **52475329196 success** → GHCR 镜像 tag `7.58.0 / 7.58 / v7.58.0 / latest`；版本裁剪保留 `v7.58.0, v7.57.0` |
+| 三端 git | gitlab / origin / synology 的 `master` 与 `v7.58.0` 一致（发版后文档回写提交同步推送，见 git log） |
+| 生产部署 | 未执行（待大师指令；ubuntu 双端当前运行 7.57.5） |
+
+> 发布后文档回写提交会再触发一次 master CI；以该次运行结果为准（若仅文档变更，逻辑同 567）。
+
 ## 修订记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.1 | 2026-12-29 | 初稿：35 条用例（P0 23 / P1 12），对应 PRD v0.1 与 EVAL v1.1 |
 | v1.0 | 2026-12-29 | 执行结果回写（§7）：自动化汇总、逐条状态、遗留（浏览器 E2E 未执行如实标注） |
+| v1.1 | 2026-12-29 | 追加 §7.4 发版与 CI 流水线结果（GitLab 567/568、GitHub CI/Docker、三端同步） |
