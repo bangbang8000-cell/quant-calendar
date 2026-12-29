@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.0（本地执行完成 · 发版部署结果待回写） |
+| 文档版本 | v1.1（执行完成 · 含发版与部署结果） |
 | 日期 | 2026-12-29 |
 | 对应 PRD | `docs/PRD-v7.58.1-重点跟踪行文字重叠修复.md` v0.1 |
 | 对应开发计划 | `docs/DEV-PLAN-v7.58.1-重点跟踪行文字重叠修复.md` v0.1 |
@@ -81,11 +81,22 @@
 | TC-7581-C04 | 通过 | 定向回归绿（qcState 仍 590；4px 网格合规；app.css 同步） |
 | TC-7581-C05 | 通过 | 黄金仅 FocusView 变化；重生成后普通模式绿 |
 | TC-7581-D01 | 通过（附注） | 全量 5664 passed；1 条环境性假红已单文件复验 16 passed |
-| TC-7581-D02~D04 | 待执行 → 见 §6.3 回写 | 发版 / 部署 |
+| TC-7581-D02 | 通过 | 版本门禁 11 passed；`bump_version.py --check` 5 类来源一致 = 7.58.1（tag 对齐后无告警） |
+| TC-7581-D03 | 通过 | GitLab master **579 success**（14 job）；tag **580** 阻塞 job 全绿（`deploy:manual` 待人工，status=manual 属预期）；GitHub CI **52510944771 success**；Docker **52510944883 success**（`build-and-push` 按 patch 版策略跳过，仅 prune-versions）；三端 `master=78739567` + tag `v7.58.1` 一致 |
+| TC-7581-D04 | 通过 | `verify_deploy.py --version 7.58.1` PASS：双端 tracked **1906/1906** diff=0；health 7.58.1 ok / self_check 9-1-0；manifest `78739567`/`v7.58.1`/`f09fc4ac0170`；首页 `v=7.58.1` + `index-Bd9P9Llq.js`；重启后 ERROR=0；`.env` mtime 未变；备份 `pre-20261229-194236-ops` / `pre-20261229-194300-dev` |
 
-### 6.3 发版与部署结果（发版后回写）
+### 6.3 发版与部署结果（2026-12-29 19:43 回写）
 
-（待回写）
+| 项 | 结果 |
+|---|---|
+| 提交 | `5a6a8ded`（fix）→ `a54a2f15`（docs）→ `78739567`（bump；tag `v7.58.1` 对象 `291c06ed`） |
+| GitLab | master pipeline **579 success**（14 job，含 gate:unit 全量）；tag pipeline **580** 阻塞 job 全绿，`deploy:manual` 未触发（manual） |
+| GitHub Actions | CI run **52510944771 success**（12m15s）；Docker run **52510944883 success**（`build-and-push` 按设计对 patch 版跳过；`prune-versions` 已执行） |
+| 三端 git | gitlab / origin / synology：`master` = `78739567`、tag `v7.58.1` 一致；本地 ops ff 至 `78739567` |
+| 制品 | `qc-update-7.58.1.tar.gz` sha256 `f09fc4ac0170…`，49.7 MB，2006 文件 |
+| 部署 | ops + dev 7.58.0→7.58.1；备份 `pre-20261229-194236-ops` / `pre-20261229-194300-dev` |
+| 线上校验 | `verify_deploy.py --version 7.58.1` **PASS**（1906/1906 diff=0、health 7.58.1、self_check 9/1/0、首页 v=7.58.1 + `index-Bd9P9Llq.js`、重启后 ERROR=0、`.env` 未覆盖） |
+| 文档同步 | 提交 `docs(deploy)` 推三端并同步服务器双端 docs；GitLab 文档提交流水线结果见 EVAL §9 与 HANDOVER |
 
 ### 6.4 遗留
 
@@ -101,3 +112,4 @@
 |---|---|---|
 | v0.1 | 2026-12-29 | 初稿：16 条用例（A 几何 6 / B 回归 3 / C 守卫 6 / D 发版部署 4） |
 | v1.0 | 2026-12-29 | 本地执行回写（§6.1/6.2/6.4）；发版部署待执行 |
+| v1.1 | 2026-12-29 | 回写 §6.3 发版部署结果与 TC-7581-D02~D04 状态 |

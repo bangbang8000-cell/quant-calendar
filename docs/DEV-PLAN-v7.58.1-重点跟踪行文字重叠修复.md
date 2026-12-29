@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | v1.0（已实施 · 完成情况已回写） |
+| 文档版本 | v1.0（已完成 · 含发版部署） |
 | 日期 | 2026-12-29 |
 | 对应 PRD | `docs/PRD-v7.58.1-重点跟踪行文字重叠修复.md` v0.1 |
 | 对应评估 | `docs/EVAL-v7.58.1-重点跟踪行文字重叠与布局守卫评估.md` v1.0 |
@@ -76,5 +76,5 @@
 | T2.4 技能门禁 | 完成 | 2026-12-29 | —（私有区） | `references/gates.md` 增「布局几何门禁」；`git ls-files` 私有区 0 命中 |
 | T3.1 全量回归 | 完成（附注） | 2026-12-29 | — | 5664 passed / 1 failed（环境性 `test_data_lineage` Windows 文件锁；单文件复跑 16 passed）；定向 255 passed；报告 `reports/v7.58.1/pytest-full.log` |
 | T3.2 文档回写 | 完成 | 2026-12-29 | 见 docs 提交 | EVAL v1.1 / PRD v1.0 / DEV-PLAN v1.0 / TEST-PLAN v1.0 |
-| T3.3 发版 | 待执行（见 TEST-PLAN §6 回写） | — | — | bump 7.58.1 / tag / 三端 / CI |
-| T3.4 部署 | 待执行（见 TEST-PLAN §6 回写） | — | — | 双端升级 + `verify_deploy.py` |
+| T3.3 发版 | 完成 | 2026-12-29 | `78739567`（tag `v7.58.1`） | GitLab 579 success / 580 阻塞全绿（deploy:manual 待人工）；GitHub CI 52510944771 / Docker 52510944883 success（patch 版不产镜像）；三端一致 |
+| T3.4 部署 | 完成 | 2026-12-29 | — | ops/dev 7.58.0→7.58.1；`verify_deploy.py --version 7.58.1` PASS（1906/1906 diff=0）；备份 `pre-20261229-194236-ops` / `pre-20261229-194300-dev`；重启后 ERROR=0 |

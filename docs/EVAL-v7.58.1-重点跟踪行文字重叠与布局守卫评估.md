@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 报告版本 | **v1.0（评估稿 → 含拍板结论）** |
+| 报告版本 | **v1.2（评估 + 拍板 + 实施/发版/部署回写）** |
 | 日期 | 2026-12-29 |
 | 状态 | 待实施（拍板已由大师授权：按学徒建议执行） |
 | 基线 | `APP_VERSION = 7.58.0`，dev `master` = `9cd0b50f`（工作区干净）；gitlab / origin / synology `master` 均为 `9cd0b50f`；本地 ops 仓 `9cd0b50f` 干净；ubuntu 生产双端 health = 7.58.0 |
@@ -181,9 +181,27 @@ RESULT: FAIL focus_detail_split,focus_detail_split_narrow,focus_wide,focus_mobil
 2. v7.58.0 遗留的 WS 4401 握手（服务端 close 在 accept 之前 → HTTP 403）仍在，未在本 patch 处理。
 3. 本地全量回归的 `test_data_lineage` 环境假红已登记，CI（Linux）全量为准。
 
+---
+
+## 9. 发版与生产部署记录（2026-12-29 19:43）
+
+| 项 | 结果 |
+|---|---|
+| 提交链 | `5a6a8ded`（fix）→ `a54a2f15`（docs 回写）→ `78739567`（bump 7.58.0→7.58.1；annotated tag `v7.58.1` 对象 `291c06ed` → `78739567`） |
+| GitLab master 流水线 | **pipeline 579 success**（14 job 全绿：bootstrap / security×4 / gate×8（含 gate:unit 全量）/ build:dist-sync） |
+| GitLab tag 流水线 | **pipeline 580**：阻塞 job 全绿（gate:version / build:package / build:dist-sync / security×4 / gate×7 / bootstrap），`deploy:manual` 为手动阶段未触发（管线状态 `manual` 属预期） |
+| GitHub Actions · CI | run **52510944771 success**（12m15s；11 个硬 job 全绿） |
+| GitHub Actions · Docker Build & Publish | run **52510944883 success**：`build-and-push` **按设计跳过**（`.github/workflows/docker-publish.yml`：tag push 仅关键版本 patch==0 构建镜像；patch 版不产 GHCR 镜像），`prune-versions` 已执行。如需为 7.58.1 补镜像可 `workflow_dispatch` mode=build |
+| 三端 git | gitlab / origin(GitHub) / synology：`master` = `78739567`、tag `v7.58.1` 一致；本地 ops 仓 ff 至 `78739567` |
+| 制品 | `qc-update-7.58.1.tar.gz`，sha256 `f09fc4ac01706520e15d1e70bc0f3bde26a83370c0ed9c720ad6536e578ab261`，49,659,546 B，2006 文件（`git -c core.autocrlf=false archive`；`dist/index.html` entry=blob `078e7501…` OK） |
+| 部署执行 | `server_upgrade.sh`：ops 7.58.0→7.58.1（备份 `pre-20261229-194236-ops`）、dev 7.58.0→7.58.1（备份 `pre-20261229-194300-dev`） |
+| 部署校验 | `verify_deploy.py --version 7.58.1` **PASS**：双端 tracked **1906/1906** 文件逐字节一致（diff=0）；health `7.58.1 ok`、self_check `9/1/0`；manifest `78739567` / `v7.58.1` / `f09fc4ac0170`；首页注入 `v=7.58.1`、bundle `index-Bd9P9Llq.js`；重启后 ERROR/Traceback=0；双端 `.env` mtime 未变；`/tmp` 制品已清理；磁盘余 44G |
+| 冒烟发现 | 无新增；v7.58.0 的 WS 4401 握手（HTTP 403）仍在遗留册 |
+
 ## 修订记录
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | v1.0 | 2026-12-29 | 初稿：根因定位（grid 自动落位 + nowrap 溢出）、修复前几何复现、全站排查、方案与拍板结论 |
 | v1.1 | 2026-12-29 | 实施回写：§8 交付范围、被实测修正假设 3 条、验证证据、遗留 |
+| v1.2 | 2026-12-29 | 追加 §9 发版与生产部署记录（提交链/CI 579·580/GitHub run/三端/双端 7.58.1 校验） |
