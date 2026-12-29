@@ -71,7 +71,8 @@ async def ws_quotes(websocket: WebSocket):
     """实时报价 WebSocket 端点
 
     流程:
-      1. 鉴权: query token 校验失败 → close(4401)
+      1. 鉴权: query token 校验失败 → 先 accept() 再 close(4401)（v7.58.2：关闭码须握手后下发；
+         握手前 close 会被服务器渲染为 HTTP 403，浏览器只得 1006，前端 4401 分支不命中）
       2. 接收订阅 {"subscribe": [...]}（校验非法/超限/空订阅 → error 帧）
       3. 循环: 每 QUOTE_PUSH_INTERVAL 推一帧全量报价；期间可收新订阅帧
       4. 断线/异常 → 清理退出（不抛错）
@@ -79,6 +80,9 @@ async def ws_quotes(websocket: WebSocket):
     token = websocket.query_params.get('token', '')
     user = await get_current_user(token)
     if user is None:
+        # v7.58.2: 鉴权失败必须在握手成功后下发 4401（WS 协议：关闭码只能走 Close 帧）；
+        # accept 后立即关闭，不注册连接、不读消息、不推任何帧。
+        await websocket.accept()
         await websocket.close(code=4401)
         return
 

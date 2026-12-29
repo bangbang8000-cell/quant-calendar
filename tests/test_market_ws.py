@@ -6,6 +6,9 @@
 - build_quote_payload 纯函数: 字段完整性 / 涨速·量比·涨跌幅计算 / 空数据 / degraded 降级
 - parse_subscribe 订阅校验: 规范化 / 非法代码 / 超限 / 空订阅 / 非列表
 - WS 端点鉴权: 无 token / 坏 token 拒绝
+  （注：本文件用 Starlette TestClient，它把「accept 前 close(4401)」也翻译成
+   WebSocketDisconnect(4401)，与真实 uvicorn 的 HTTP 403 行为不同——真实握手层
+   回归见 tests/test_market_ws_handshake_v7582.py，v7.58.2）
 - WS 端点: mock 数据源不可达 → degraded 空数据推送；mock 可达 → 报价推送；空订阅错误帧
 """
 import os
