@@ -251,6 +251,7 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                         realtimeQuotes, realtimeDegraded, realtimeDegradedReason, realtimeWsState, connectRealtimeQuotes,
                         disconnectRealtimeQuotes, quoteWarningFor, realtimeQuoteColor, realtimeDegradedText, degradedNotice,
                         realtimePriceText, realtimePctText, realtimeRatioText, realtimeRatioAvailable, realtimeWsStateText, REALTIME_DEGRADED_TEXT,
+                        realtimeDataStatusText, realtimeQuoteDelayed, realtimeQuoteTitle, realtimeSignalSummary, realtimeQuoteClosed,
                         REALTIME_FALLBACK_TEXT } = __watchlistDomain;
                 // ===== v3.17.4 (FR-3.17.4): 回测工作台域 — 逻辑移至 js/backtest.js 模块 =====
                 const __backtestDomain = (window.__quantModules && window.__quantModules.backtest)
@@ -478,6 +479,7 @@ const { marketData, marketError, marketDataTime, marketNextRefreshText, marketDa
                     disconnectRealtimeQuotes, quoteWarningFor, realtimeQuoteColor, realtimeDegradedText,
                     degradedNotice,
                     realtimePriceText, realtimePctText, realtimeRatioText, realtimeRatioAvailable, realtimeWsStateText, REALTIME_DEGRADED_TEXT,
+                    realtimeDataStatusText, realtimeQuoteDelayed, realtimeQuoteTitle, realtimeSignalSummary, realtimeQuoteClosed,
                     REALTIME_FALLBACK_TEXT,
                     toggleSelectHistory, clearSelection, deleteSingleHistory, deleteSelectedHistory, saveAutoEvaluateConfig,
                     editUser, saveUser, deleteUser, loadUsers,

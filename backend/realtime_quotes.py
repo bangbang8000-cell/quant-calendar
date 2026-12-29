@@ -20,8 +20,8 @@ logger = logging.getLogger(__name__)
 WARN_RISE_SPEED_THRESHOLD = 1.0    # |涨速| > 1% → 涨速预警
 WARN_VOLUME_RATIO_THRESHOLD = 2.5  # 量比 > 2.5 → 放量预警
 
-# 单连接订阅上限
-MAX_SUBSCRIBE_CODES = 50
+# 单连接订阅上限 (v7.58 FR-758-U06: 50 → 200; 共享层内部按 ≤50 只/批拉取)
+MAX_SUBSCRIBE_CODES = 200
 
 # 6.5.5: 腾讯行情轻量直连源（一次请求批量返回订阅代码，不依赖 akshare 全市场快照）
 TENCENT_QUOTE_URL = 'https://qt.gtimg.cn/q=%s'
@@ -87,6 +87,20 @@ def _pct_change(price, pre_close):
     if price is None or pre is None or pre == 0:
         return None
     return round((price - pre) / pre * 100, 2)
+
+
+def _parse_tencent_ts(raw) -> Optional[int]:
+    """腾讯行情字段 30 形如 20240523150300（+08:00）→ 毫秒时间戳；非法返回 None。"""
+    s = str(raw or '').strip()
+    if len(s) != 14 or not s.isdigit():
+        return None
+    try:
+        from datetime import datetime, timedelta, timezone
+        dt = datetime.strptime(s, '%Y%m%d%H%M%S').replace(
+            tzinfo=timezone(timedelta(hours=8)))
+        return int(dt.timestamp() * 1000)
+    except ValueError:
+        return None
 
 
 def _rise_speed(price, prev_price):
@@ -199,22 +213,16 @@ def degrade_reason(state: str = None) -> str:
 
 
 def build_quote_payload(stocks: List[dict], quotes_map: Optional[Dict], degraded: bool = False,
-                        reason: str = None) -> dict:
+                        reason: str = None, rise_speed_by_code: Optional[Dict] = None,
+                        quote_ts: Optional[int] = None, keep_data: bool = False) -> dict:
     """聚合报价帧（纯函数，可单测）
 
-    Args:
-        stocks: 订阅股票 [{code, name}, ...]
-        quotes_map: {ts_code: {price, pre_close, prev_price, volume, avg_volume_5d,
-                               change_pct?, volume_ratio?, rise_speed?}}
-        degraded: 数据源不可达标记
-        reason: v6.4 (FR-6.4.2) 降级原因码；缺省 upstream_unreachable。
-                'upstream_unreachable' | 'non_trading_hours'
-
-    Returns:
-        {"type": "quotes", "data": [...], "degraded": bool, "reason"?: str}
-        degraded=True 或 quotes_map 为空/无匹配 → {"type": "quotes", "data": [], "degraded": True, "reason": ...}
+    v7.58 (FR-758-D01/D02/D03):
+    - rise_speed_by_code 传入时（含 None 值）以服务端 1 分钟涨速为准，不再用 prev_price 推算；
+    - quote_ts 为上游报价时间（毫秒），写入每条 data[].ts；
+    - degraded=True 且 keep_data=True 时保留 quotes_map 的数据（last-good 快照）。
     """
-    if degraded or not quotes_map:
+    if not quotes_map or (degraded and not keep_data):
         return {"type": "quotes", "data": [], "degraded": True,
                 "reason": reason or "upstream_unreachable"}
     data = []
@@ -232,9 +240,13 @@ def build_quote_payload(stocks: List[dict], quotes_map: Optional[Dict], degraded
         volume_ratio = _safe_float(q.get('volume_ratio'))
         if volume_ratio is None:
             volume_ratio = _volume_ratio(q.get('volume'), q.get('avg_volume_5d'))
-        rise_speed = _safe_float(q.get('rise_speed'))
-        if rise_speed is None:
-            rise_speed = _rise_speed(price, q.get('prev_price'))
+        if rise_speed_by_code is not None:
+            rise_speed = _safe_float(rise_speed_by_code.get(code))
+        else:
+            rise_speed = _safe_float(q.get('rise_speed'))
+            if rise_speed is None:
+                rise_speed = _rise_speed(price, q.get('prev_price'))
+        item_ts = q.get('ts') if q.get('ts') is not None else quote_ts
         data.append({
             "code": code,
             "name": s.get('name') or code,
@@ -242,10 +254,15 @@ def build_quote_payload(stocks: List[dict], quotes_map: Optional[Dict], degraded
             "change_pct": change_pct,
             "volume_ratio": volume_ratio,
             "rise_speed": rise_speed,
+            "ts": item_ts,
         })
     if not data:
-        return {"type": "quotes", "data": [], "degraded": True}
-    return {"type": "quotes", "data": data, "degraded": False}
+        return {"type": "quotes", "data": [], "degraded": True,
+                "reason": reason or "upstream_unreachable"}
+    out = {"type": "quotes", "data": data, "degraded": bool(degraded)}
+    if degraded:
+        out["reason"] = reason or "upstream_unreachable"
+    return out
 
 
 class RealtimeQuoteSource:
@@ -411,6 +428,7 @@ class RealtimeQuoteSource:
                 'change_pct': change_pct,
                 'volume_ratio': volume_ratio,
                 'rise_speed': None,
+                'ts': _parse_tencent_ts(fields[30]) if len(fields) > 30 else None,
             }
         if not quotes:
             raise RuntimeError('未匹配到订阅代码的腾讯实时报价')

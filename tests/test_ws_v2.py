@@ -16,6 +16,7 @@ config.settings.ALGORITHM = 'HS256'
 
 from auth import create_access_token  # noqa: E402
 from api.v1 import market_ws  # noqa: E402
+from quote_hub import QuoteHub  # noqa: E402
 from realtime_quotes import RealtimeQuoteSource  # noqa: E402
 from ws_v2 import (ConnectionManager, compute_quote_delta, build_frame,  # noqa: E402
                    should_heartbeat, heartbeat_frame)
@@ -138,11 +139,13 @@ def ws_app():
     market_ws.HEARTBEAT_INTERVAL = 0.03
     market_ws._connection_manager = ConnectionManager()
     market_ws._quote_source = RealtimeQuoteSource(fetcher=lambda codes: ({}, True))
+    market_ws._quote_hub = QuoteHub()
     with TestClient(app) as c:
         yield c
-    market_ws.QUOTE_PUSH_INTERVAL = 15.0
+    market_ws.QUOTE_PUSH_INTERVAL = 5.0
     market_ws.HEARTBEAT_INTERVAL = 30.0
     market_ws._quote_source = RealtimeQuoteSource()
+    market_ws._quote_hub = QuoteHub()
 
 
 def _token():
@@ -163,8 +166,8 @@ def test_ws_subscribe_pushes_snapshot(ws_app):
         assert first["data"] and first["data"][0]["code"] == "600519.SH"
 
 
-def test_ws_incremental_delta_push(ws_app):
-    """价格变化 → 二次推送仅含变化条目 (delta=true)"""
+def test_ws_full_frame_push_on_price_change(ws_app):
+    """v7.58 帧契约 v3 (FR-758-D01): 价格变化 → 后续帧仍为全量 (full=true, delta=false)"""
     state = {"price": 1500.0}
     def fetcher(codes):
         return ({"600519.SH": {"price": state["price"], "pre_close": 1480.0,
@@ -178,22 +181,30 @@ def test_ws_incremental_delta_push(ws_app):
         state["price"] = 1510.0  # 第二次拉取价格变化
         second = ws.receive_json()
         assert second["type"] == "quotes"
-        assert second.get("delta") is True
+        assert second.get("full") is True
+        assert second.get("delta") is False
+        assert second["seq"] == 2
         assert [d["code"] for d in second["data"]] == ["600519.SH"]
         assert second["data"][0]["price"] == 1510.0
+        for field in ("server_ts", "quote_ts", "lag_ms", "push_interval_ms", "stale", "degraded"):
+            assert field in second, f"帧缺少 v3 字段 {field}"
 
 
-def test_ws_no_change_no_delta(ws_app):
-    """价格未变 → 二次推送空 delta (data=[])"""
+def test_ws_full_frame_even_when_price_unchanged(ws_app):
+    """v7.58 帧契约 v3: 价格未变 → 后续帧仍是全量快照, 不再发空 delta (旧缺陷: 空增量清空界面)"""
     market_ws._quote_source = RealtimeQuoteSource(fetcher=lambda codes: (
         {"600519.SH": {"price": 1500.0, "pre_close": 1480.0,
                        "prev_price": 1490.0, "volume": 1000,
                        "avg_volume_5d": 500}}, False))
     with ws_app.websocket_connect(f'/api/market/ws/quotes?token={_token()}') as ws:
         ws.send_json({'subscribe': ['600519']})
-        ws.receive_json()  # 快照
+        first = ws.receive_json()  # 快照
         second = ws.receive_json()
-        assert second.get("delta") is True and second["data"] == []
+        assert first.get("full") is True and len(first["data"]) == 1
+        assert second.get("full") is True and second.get("delta") is False
+        assert [d["code"] for d in second["data"]] == ["600519.SH"]
+        assert second["data"][0]["price"] == 1500.0
+        assert second["seq"] == 2
 
 
 def test_ws_heartbeat_ping(ws_app):

@@ -366,8 +366,8 @@
     return proto + '//' + host + REALTIME_WS_PATH;
   }
 
-  // 预警判定纯函数：quote 满足阈值返回预警文案（涨速/跌速/放量），否则 null
-  function checkQuoteWarning(quote, thresholds) {
+  // v7.58 (FR-759-D04): 结构化信号 —— 阈值只读本文件常量; 优先级 涨速/跌速 > 放量
+  function signalFor(quote, thresholds) {
     if (!quote) return null;
     const t = thresholds || {
       riseSpeed: WARN_RISE_SPEED_THRESHOLD,
@@ -377,13 +377,26 @@
     const volumeRatioT = (t.volumeRatio != null) ? t.volumeRatio : WARN_VOLUME_RATIO_THRESHOLD;
     const rise = parseFloat(quote.rise_speed);
     if (!isNaN(rise) && Math.abs(rise) > riseSpeedT) {
-      return rise > 0 ? '涨速预警' : '跌速预警';
+      return {
+        type: rise > 0 ? 'rise_speed' : 'fall_speed',
+        text: rise > 0 ? '涨速预警' : '跌速预警',
+        severity: 'warning', value: rise, threshold: riseSpeedT, ts: quote.ts || quote._srv || null,
+      };
     }
     const vr = parseFloat(quote.volume_ratio);
     if (!isNaN(vr) && vr > volumeRatioT) {
-      return '放量预警';
+      return {
+        type: 'volume_spike', text: '放量预警', severity: 'warning',
+        value: vr, threshold: volumeRatioT, ts: quote.ts || quote._srv || null,
+      };
     }
     return null;
+  }
+
+  // 预警判定纯函数（兼容旧入口）: 满足阈值返回文案（涨速/跌速/放量），否则 null
+  function checkQuoteWarning(quote, thresholds) {
+    const s = signalFor(quote, thresholds);
+    return s ? s.text : null;
   }
 
   // 报价展示格式化纯函数（-- 兜底，node 可测）
@@ -448,6 +461,7 @@
     WARN_VOLUME_RATIO_THRESHOLD,
     buildRealtimeWsUrl,
     checkQuoteWarning,
+    signalFor,
     quoteFmt,
   };
   ['REALTIME_DEGRADED_TEXT','REALTIME_FALLBACK_TEXT'].forEach(k=>Object.defineProperty(core,k,{enumerable:true,get:()=>_dc()[k]}));

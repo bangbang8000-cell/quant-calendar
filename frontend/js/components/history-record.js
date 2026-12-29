@@ -5,7 +5,7 @@
 //   <qc-history-record :item="session" type="chat" time-format="datetime"></qc-history-record>
 // type: 'history' | 'chat'；timeFormat: 'time' | 'datetime'；showDims: 是否显示维度数。
 (function () {
-  const { computed, inject } = Vue;
+  const { computed, inject, onMounted, onUnmounted, watch } = Vue;
 
   window.__quantComponents = window.__quantComponents || {};
 
@@ -48,6 +48,12 @@
             <span class="history-time"><qc-icon name="clock" :size="14" /> {{ timeText }}</span>
             <span class="history-provider"><qc-icon :name="providerIcon" :size="14" /> {{ providerText }}</span>
             <span v-if="type === 'history' && showDims" class="history-dims"><qc-icon name="flask-conical" :size="14" /> {{ dimsText }}</span>
+            <!-- v7.58 (FR-759-U11): 评估历史行内实时价 / 当日涨跌 / 信号 -->
+            <span v-if="rtInfo" class="rt-row-quote">
+              <span :class="rtInfo.up ? 'is-up' : 'is-down'">{{ rtInfo.priceText }}</span>
+              <span :class="rtInfo.up ? 'is-up' : 'is-down'">{{ rtInfo.pctText }}</span>
+              <span v-if="rtInfo.signal" class="rt-warn-tag">{{ rtInfo.signal }}</span>
+            </span>
           </div>
         </div>
         <div class="history-actions">
@@ -113,8 +119,36 @@
       }
       function toggleWatchlist(code, name) { state.toggleWatchlist(code, name); }
 
+      // v7.58 (FR-759-U11): 评估历史行内实时价/信号 — 记录级订阅 (owner=history:<id>)
+      const _rtStore = () => (window.__quantModules && window.__quantModules.realtimeQuotesStore) || null;
+      const _rtOwner = () => 'history:' + (props.item.id != null ? props.item.id : props.item.stock_code);
+      const rtInfo = computed(() => {
+        if (props.type !== 'history' || !props.item.stock_code) return null;
+        const st = _rtStore();
+        const q = st ? st.quote(props.item.stock_code) : null;
+        if (!q) return null;
+        const pct = Number(q.change_pct);
+        const okPct = !isNaN(pct);
+        const price = Number(q.price);
+        const sig = st.signal(props.item.stock_code);
+        return {
+          priceText: isNaN(price) ? '' : price.toFixed(2),
+          pctText: okPct ? ((pct > 0 ? '+' : '') + pct.toFixed(2) + '%') : '',
+          up: okPct && pct >= 0,
+          signal: sig ? sig.text : '',
+        };
+      });
+      function _rtSync() {
+        const st = _rtStore(); if (!st) return;
+        if (props.type === 'history' && props.item.stock_code) st.subscribe(_rtOwner(), [props.item.stock_code]);
+        else st.unsubscribe(_rtOwner());
+      }
+      if (typeof onMounted === 'function') onMounted(_rtSync);
+      watch(function () { return props.item && props.item.stock_code; }, _rtSync);
+      if (typeof onUnmounted === 'function') onUnmounted(function () { const st = _rtStore(); if (st) st.unsubscribe(_rtOwner()); });
+
       return {
-        isSelected, watchState, providerIcon, providerText, dimsText, timeText,
+        isSelected, watchState, providerIcon, providerText, dimsText, timeText, rtInfo,
         toggleSelect, view, remove, toggleWatchlist,
         keyClick: state.keyClick,
         fmtNum: state.fmtNum,

@@ -105,8 +105,11 @@ def test_qcstate_key_count_stable():
     #   loadCredibilityAudit（回测完成自动跑 DSR/PBO/Bootstrap 审计并在研究页展示）。
     # v7.34 R1 +2: currentPageDesc（页面标题下一句说明）/ aiFabCollapsed（滚动收起 AI 悬浮球）。
     # v7.54 FR-754-U01 +1: degradedNotice（降级三要素文案: reason/来源/截至时间，模板直接渲染）。
-    assert len(set(keys)) == 585, (
-        "qcState 唯一键数异常: %d (期望 585; 新增键须在上方注释登记理由)" % len(set(keys))
+    # v7.58 FR-758-U03/U04 + FR-759-U07 +5: realtimeDataStatusText / realtimeQuoteDelayed /
+    #   realtimeQuoteTitle / realtimeSignalSummary / realtimeQuoteClosed（数据态文案、延迟标识、
+    #   行内时间 tooltip、信号聚合条、收盘标识）。
+    assert len(set(keys)) == 590, (
+        "qcState 唯一键数异常: %d (期望 590; 新增键须在上方注释登记理由)" % len(set(keys))
     )
 
 
@@ -1324,9 +1327,9 @@ def test_realtime_warn_thresholds_constants():
     assert "WARN_RISE_SPEED_THRESHOLD = 1.0" in core, "涨速阈值应为 1.0"
     assert "WARN_VOLUME_RATIO_THRESHOLD = 2.5" in core, "量比阈值应为 2.5"
     assert "function checkQuoteWarning" in core, "core.js 应提供 checkQuoteWarning 纯函数"
+    assert "function signalFor" in core, "v7.58: core.js 应提供结构化信号 signalFor (阈值只读同源常量)"
     wl = _read("js/watchlist.js")
-    assert "WARN_RISE_SPEED_THRESHOLD" in wl and "WARN_VOLUME_RATIO_THRESHOLD" in wl, \
-        "watchlist.js 应消费预警阈值"
+    assert "signalFor" in wl, "v7.58: 前端信号引擎应经 core.signalFor 统一判定（不另写数字）"
     assert "quoteWarningFor" in wl, "watchlist.js 应提供 quoteWarningFor 预警标记"
     backend = _read_backend("realtime_quotes.py")
     assert "WARN_RISE_SPEED_THRESHOLD = 1.0" in backend, "后端涨速阈值应与前端一致"
@@ -1353,7 +1356,8 @@ def test_realtime_fallback_path_exists():
     # 回退轮询路径: WS 不可用/失败 → 降级占位 + 不刷新（对其它功能零影响）
     assert "REALTIME_FALLBACK_TEXT" in wl, "watchlist.js 应定义回退文案常量"
     assert "'不刷新'" in wl or "REALTIME_FALLBACK_TEXT" in wl, "回退路径应存在"
-    assert "REALTIME_RETRY_MAX" in wl, "应限制连续重连次数（防抖）"
+    assert "REALTIME_RETRY_MAX" not in wl, "v7.58 (FR-758-U05): 取消 3 次重试上限, 改为无限退避重连"
+    assert "realtimeStale" in wl and "realtimeDataStatusText" in wl, "v7.58: 降级保留 last-good + 数据态文案"
     assert "realtimeDegraded.value = true" in wl, "onerror/onclose 应置降级标记"
     # 6.6 修正: 自选页模板自 v3.6.0-T7 已拆到 ai/view-part2.js（ai-page.js 只剩 setup）,
     # 旧断言读 ai-page.js 恒为假 —— 这是长期失效的护栏, 不是产品缺陷。

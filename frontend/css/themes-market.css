@@ -974,6 +974,56 @@
             border-radius: var(--qc-radius-medium);
             white-space: nowrap;
         }
+        /* v7.58 (FR-758-U03/U04): 数据态文案 / 延迟与收盘弱标识 / 信号聚合条 / 各页实时条 */
+        .rt-data-status { color: var(--text-tertiary); white-space: nowrap; }
+        .rt-data-stale { color: var(--warning-text); }
+        .rt-signal-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 12px 8px 12px;
+            margin: -4px 0 12px 0;
+            font-size: var(--qc-font-size-xs);
+        }
+        .rt-signal-label { color: var(--text-tertiary); }
+        .rt-signal-text { color: var(--text-secondary); }
+        .rt-signal-has { color: var(--warning-text); font-weight: var(--font-semibold); }
+        .quote-stale .quote-price, .quote-stale .quote-pct, .quote-stale .quote-meta { opacity: 0.55; }
+        .quote-delay-tag, .quote-closed-tag {
+            font-size: var(--qc-font-size-xs);
+            padding: 0 4px;
+            border-radius: var(--qc-radius-small);
+            margin-left: 4px;
+            white-space: nowrap;
+        }
+        .quote-delay-tag { color: var(--warning-text); background: color-mix(in srgb, var(--color-warning) 14%, transparent); }
+        .quote-closed-tag { color: var(--text-tertiary); background: var(--bg-hover); }
+        .quote-placeholder { color: var(--text-tertiary); }
+        .rt-stock-strip {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            border-radius: var(--qc-radius-small);
+            background: var(--bg-hover);
+            font-size: var(--qc-font-size-xs);
+        }
+        .rt-stock-title { font-weight: var(--font-semibold); color: var(--text-secondary); }
+        .rt-stock-price { font-weight: var(--font-semibold); font-size: var(--qc-font-size-sm); }
+        .rt-stock-price.is-up, .rt-stock-pct.is-up { color: var(--color-rise); }
+        .rt-stock-price.is-down, .rt-stock-pct.is-down { color: var(--color-fall); }
+        .rt-stock-pct { font-weight: var(--font-semibold); }
+        .rt-stock-time { color: var(--text-tertiary); margin-left: auto; white-space: nowrap; }
+        .rt-stock-empty { color: var(--text-tertiary); }
+        .rt-row-quote { display: inline-flex; align-items: center; gap: 8px; font-size: var(--qc-font-size-xs); white-space: nowrap; }
+        .rt-row-quote .is-up { color: var(--color-rise); }
+        .rt-row-quote .is-down { color: var(--color-fall); }
+        .rt-row-time { color: var(--text-tertiary); }
+        .portfolio-rt-hint { font-size: var(--qc-font-size-xs); color: var(--text-tertiary); margin-left: 8px; }
+        .rt-hidden { display: none; }
+        .quote-basis-hint { margin-left: 8px; font-size: var(--qc-font-size-xs); font-weight: normal; color: var(--text-tertiary); }
         /* 暗色主题：自选列表 */
 
         /* 原有样式 */

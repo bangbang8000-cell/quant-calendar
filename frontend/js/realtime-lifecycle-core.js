@@ -91,6 +91,51 @@
     return state === 'open';
   }
 
+  /**
+   * v7.58 (FR-758-U04): 数据态文案（与连接态文案分离）。
+   * opt: {ws, hasData, stale, degraded, closed, snapshotAt}
+   * - degraded 时由 degradedNotice() 呈现（这里返回空串，避免重复）；
+   * - 不得出现「连接正常但无任何解释」的组合（open 无数据 → 等待行情）。
+   */
+  function dataStatusText(opt) {
+    var o = opt || {};
+    var snap = o.snapshotAt || '';
+    if (o.degraded) return '';
+    if (o.ws === 'offline') {
+      return (o.hasData && snap) ? ('显示 ' + snap + ' 快照') : '等待行情';
+    }
+    if (o.ws !== 'open') return '';
+    if (o.stale) {
+      return (o.hasData && snap) ? ('数据延迟 · 显示 ' + snap + ' 快照') : '数据延迟';
+    }
+    if (o.closed) {
+      return o.hasData ? ('已收盘快照' + (snap ? ' ' + snap : '')) : '等待行情';
+    }
+    if (!o.hasData) return '等待行情';
+    return snap ? ('更新于 ' + snap) : '实时更新中';
+  }
+
+  /**
+   * v7.58 (FR-758-U05): 存活看门狗阈值(ms) = max(3×推送间隔, 30s)；非交易时段 5 分钟。
+   */
+  function frameTimeoutMs(pushIntervalMs, trading) {
+    var p = Number(pushIntervalMs);
+    if (!isFinite(p) || p <= 0) p = 5000;
+    if (trading === false) return 300000;
+    return Math.max(3 * p, 30000);
+  }
+
+  /**
+   * v7.58 (FR-758-U05): 退避叠加 0–ratio 正向抖动（rand ∈ [0,1]）。
+   */
+  function jitterDelay(baseMs, rand, ratio) {
+    var b = Number(baseMs);
+    if (!isFinite(b) || b < 0) return 0;
+    var r = (typeof rand === 'number' && rand >= 0 && rand <= 1) ? rand : 0.5;
+    var k = (ratio == null) ? 0.2 : Number(ratio);
+    return Math.round(b * (1 + r * k));
+  }
+
   return {
     WS_STATES: WS_STATES,
     DEFAULT_BACKOFF_BASE_MS: DEFAULT_BACKOFF_BASE_MS,
@@ -98,6 +143,9 @@
     DEFAULT_MAX_ATTEMPTS: DEFAULT_MAX_ATTEMPTS,
     DEFAULT_WATCHDOG_MS: DEFAULT_WATCHDOG_MS,
     stateText: stateText,
+    dataStatusText: dataStatusText,
+    frameTimeoutMs: frameTimeoutMs,
+    jitterDelay: jitterDelay,
     nextBackoff: nextBackoff,
     shouldReconnect: shouldReconnect,
     watchdogExpired: watchdogExpired,

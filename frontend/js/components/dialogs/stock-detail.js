@@ -3,7 +3,7 @@
 // 状态经 inject('qcState') 共享（提供方：app-logic.js setup）。
 // 注：#stockKlineChart 为 ECharts 挂载点，app-logic 的 K线 init 通过该 id 定位。
 (function () {
-  const { inject, computed, ref, watch } = Vue;
+  const { inject, computed, ref, watch, onUnmounted } = Vue;
 
   window.__quantComponents = window.__quantComponents || {};
 
@@ -122,7 +122,20 @@
 
                     <!-- Tab: K线图表 -->
                     <div v-if="stockDetailTab === 'kline'">
-                    <div class="page-section-title">{{ t('detail.sectionQuote') }}</div>
+                    <!-- v7.58 (FR-759-U08): 实时行情条 — 与下方日线收盘口径分区标注 -->
+                    <div class="rt-stock-strip">
+                        <span class="rt-stock-title">实时行情</span>
+                        <template v-if="rtQuote">
+                            <span class="rt-stock-price" :class="rtQuoteUp ? 'is-up' : 'is-down'">{{ rtQuotePriceText }}</span>
+                            <span class="rt-stock-pct" :class="rtQuoteUp ? 'is-up' : 'is-down'">{{ rtQuotePctText }}</span>
+                            <span v-if="rtQuoteVolText" class="quote-meta">量比 {{ rtQuoteVolText }}</span>
+                            <span v-if="rtQuoteRiseText" class="quote-meta">涨速 {{ rtQuoteRiseText }}%</span>
+                            <span v-if="rtQuoteSignal" class="rt-warn-tag">{{ rtQuoteSignal }}</span>
+                            <span class="rt-stock-time">{{ rtQuoteTimeText }}</span>
+                        </template>
+                        <span v-else class="rt-stock-empty">实时行情暂不可用</span>
+                    </div>
+                    <div class="page-section-title">{{ t('detail.sectionQuote') }}<span class="quote-basis-hint">日线收盘口径</span></div>
                     <!-- v7.39 (FR-13): daily_data 整体缺失时只渲染一条空态条, 不再出现多张空卡 -->
                     <div v-if="!hasDailyQuote" class="quote-empty" :title="quoteEmptyReason">{{ t('detail.quoteEmpty') }}</div>
                     <template v-else>
@@ -732,8 +745,48 @@
         return out;
       });
 
+      // v7.58 (FR-759-U08): 实时行情条 — 全局 store + 订阅生命周期 (打开/切股订, 关闭/卸载退订)
+      const _rtStore = () => (window.__quantModules && window.__quantModules.realtimeQuotesStore) || null;
+      const _rtDigits = (v) => { const n = Number(v); return isNaN(n) ? '' : n.toFixed(2); };
+      const _rtCode = () => (state.stockDetail && state.stockDetail.value && state.stockDetail.value.stock) || '';
+      const rtQuote = computed(() => { const st = _rtStore(); const code = _rtCode(); return st && code ? st.quote(code) : null; });
+      const rtQuoteUp = computed(() => { const q = rtQuote.value; const n = q ? Number(q.change_pct) : NaN; return !isNaN(n) && n >= 0; });
+      const rtQuotePriceText = computed(() => _rtDigits(rtQuote.value && rtQuote.value.price));
+      const rtQuotePctText = computed(() => {
+        const q = rtQuote.value; if (!q) return '';
+        const n = Number(q.change_pct); if (isNaN(n)) return '';
+        return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+      });
+      const rtQuoteVolText = computed(() => { const q = rtQuote.value; return (q && q.volume_ratio != null) ? _rtDigits(q.volume_ratio) : ''; });
+      const rtQuoteRiseText = computed(() => { const q = rtQuote.value; return (q && q.rise_speed != null) ? _rtDigits(q.rise_speed) : ''; });
+      const rtQuoteSignal = computed(() => {
+        const st = _rtStore(); const code = _rtCode();
+        const sig = st && code ? st.signal(code) : null;
+        return sig ? sig.text : '';
+      });
+      const rtQuoteTimeText = computed(() => {
+        const q = rtQuote.value; if (!q) return '';
+        const ms = q.ts || q._srv || q._at; if (!ms) return '';
+        const d = new Date(Number(ms) + 8 * 3600 * 1000);
+        const p2 = (n) => (n < 10 ? '0' : '') + n;
+        return '更新 ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ':' + p2(d.getUTCSeconds());
+      });
+      function _rtSyncSub() {
+        const st = _rtStore(); if (!st) return;
+        const vis = state.stockDetailVisible && state.stockDetailVisible.value;
+        const code = vis && _rtCode();
+        if (code) st.subscribe('stock-detail', [code]);
+        else st.unsubscribe('stock-detail');
+      }
+      watch(() => state.stockDetailVisible && state.stockDetailVisible.value, _rtSyncSub);
+      watch(_rtCode, _rtSyncSub, { immediate: true });
+      if (typeof onUnmounted === 'function') {
+        onUnmounted(() => { const st = _rtStore(); if (st) st.unsubscribe('stock-detail'); });
+      }
+
       return { ...state, aiStageText, levelRingColor, copyAiReport, factorLoading, factorError, factorSummary, factorGroups, factorSemClass, loadFactorPanel, factorIc, loadFactorIc, factorIcGrade,
         perfLoading, perfError, perfForecast, perfExpress, fmtY, loadPerformance, poolInfo, loadPoolInfo, fmtHoldDays, fmtTotalDays,
+        rtQuote, rtQuoteUp, rtQuotePriceText, rtQuotePctText, rtQuoteVolText, rtQuoteRiseText, rtQuoteSignal, rtQuoteTimeText,
         hasDailyQuote, quoteEmptyReason, quoteTodayCards, quoteRangeCards };
     },
   };

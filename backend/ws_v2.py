@@ -39,6 +39,15 @@ class ConnectionManager:
         c = self._conns.get(conn_id)
         return c["subscription"] if c else None
 
+    def all_subscriptions(self):
+        """全部活跃连接订阅的并集（保序去重）；共享行情层按并集拉取一次。"""
+        out = []
+        for c in self._conns.values():
+            for code in (c.get("subscription") or []):
+                if code not in out:
+                    out.append(code)
+        return out
+
 
 def compute_quote_delta(prev_payload, new_payload):
     """增量: 返回 new_payload.data 中相对 prev_payload 变化的条目 (按 code 比较 price/volume)。
@@ -75,6 +84,42 @@ def build_frame(msg_type, data, full=False, delta=False):
 
 def heartbeat_frame():
     return {"type": "ping"}
+
+
+def error_frame(code, message):
+    """v7.58 (FR-758-D01): 错误帧统一结构 — 前端必须展示 message，不得静默丢弃。"""
+    return {"type": "error", "code": code or "error", "message": message or ""}
+
+
+def build_quotes_frame(payload, seq, server_ts, quote_ts=None, push_interval_ms=5000,
+                       stale=False):
+    """v7.58 (FR-758-D01): quotes 帧 v3 — 每帧全量 (full=True, delta=False) + 时间戳/序号。
+
+    lag_ms 由服务端计算 (server_ts - quote_ts)，前端不比较本机与服务器时钟。
+    """
+    p = payload or {}
+    degraded = bool(p.get("degraded", False))
+    st = bool(stale or degraded)
+    lag = None
+    if quote_ts is not None and server_ts is not None:
+        try:
+            lag = max(0, int(server_ts) - int(quote_ts))
+        except (TypeError, ValueError):
+            lag = None
+    return {
+        "type": "quotes",
+        "seq": int(seq),
+        "full": True,
+        "delta": False,
+        "server_ts": int(server_ts),
+        "quote_ts": int(quote_ts) if quote_ts is not None else None,
+        "lag_ms": lag,
+        "push_interval_ms": int(push_interval_ms),
+        "degraded": degraded,
+        "stale": st,
+        "reason": (p.get("reason") or "upstream_unreachable") if (degraded or st) else None,
+        "data": list(p.get("data") or []),
+    }
 
 
 def should_heartbeat(elapsed, interval):

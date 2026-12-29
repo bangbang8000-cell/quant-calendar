@@ -186,6 +186,24 @@ const sortedWatchlist = computed(() => {
             const sb = getLatestScore(b.code);
             return sb - sa;
         });
+    } else if (watchlistSort.value === 'chg' || watchlistSort.value === 'signal') {
+        // v7.58 (FR-759-U07): 涨跌幅 / 信号 排序 — 读全局行情 store (无报价排末尾)
+        const rt = () => (window.__quantModules && window.__quantModules.realtimeQuotesStore) || null;
+        const chg = (code) => {
+            const s = rt(); const q = s ? s.quote(code) : null;
+            const n = q ? Number(q.change_pct) : NaN;
+            return isNaN(n) ? -Infinity : n;
+        };
+        const pri = (code) => {
+            const s = rt(); const g = s ? s.signal(code) : null;
+            if (!g) return 0;
+            return (g.type === 'rise_speed' || g.type === 'fall_speed') ? 2 : 1;
+        };
+        if (watchlistSort.value === 'chg') {
+            list.sort((a, b) => chg(b.code) - chg(a.code));
+        } else {
+            list.sort((a, b) => (pri(b.code) - pri(a.code)) || (chg(b.code) - chg(a.code)));
+        }
     }
     return list;
 });
@@ -323,6 +341,8 @@ const { REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT, realtimeQuotes, realtime
   realtimeRatioText, realtimeRatioAvailable, disconnectRealtimeQuotes, connectRealtimeQuotes,
   // 6.6 (T-6.6.6): 四态文案 —— 此白名单漏接会导致模板 TypeError 并整块不渲染
   realtimeWsStateText,
+  // v7.58: 数据态时间戳/延迟标识/信号聚合 (模板与排序消费)
+  realtimeDataStatusText, realtimeQuoteDelayed, realtimeQuoteTitle, realtimeSignalSummary, realtimeQuoteClosed,
   // v7.54 (FR-754-U01): 降级三要素文案
   degradedNotice } = __realtime;
 
@@ -355,6 +375,7 @@ const { REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT, realtimeQuotes, realtime
         realtimeQuotes, realtimeDegraded, realtimeWsState, connectRealtimeQuotes,
         disconnectRealtimeQuotes, quoteWarningFor, realtimeQuoteColor,
         realtimePriceText, realtimePctText, realtimeRatioText, realtimeRatioAvailable, realtimeWsStateText,
+        realtimeDataStatusText, realtimeQuoteDelayed, realtimeQuoteTitle, realtimeSignalSummary, realtimeQuoteClosed,
         degradedNotice, REALTIME_DEGRADED_TEXT, REALTIME_FALLBACK_TEXT,
       };
   };

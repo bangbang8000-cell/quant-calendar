@@ -22,6 +22,7 @@ config.settings.ALGORITHM = 'HS256'
 
 from auth import create_access_token  # noqa: E402
 from api.v1 import market_ws  # noqa: E402
+from quote_hub import QuoteHub  # noqa: E402
 from realtime_quotes import (  # noqa: E402
     RealtimeQuoteSource,
     WARN_RISE_SPEED_THRESHOLD,
@@ -156,7 +157,7 @@ def test_parse_subscribe_not_list_rejected():
 
 def test_parse_subscribe_over_limit_rejected():
     """超过订阅上限 → 错误"""
-    codes = [f'{i:06d}' for i in range(51)]
+    codes = [f'{i:06d}' for i in range(201)]
     _, err = parse_subscribe({'subscribe': codes})
     assert err and '上限' in err
 
@@ -181,10 +182,12 @@ def ws_app():
     app.include_router(market_ws.router, prefix="/api")
     market_ws.QUOTE_PUSH_INTERVAL = 0.05
     market_ws._quote_source = RealtimeQuoteSource(fetcher=lambda codes: ({}, True))
+    market_ws._quote_hub = QuoteHub()
     with TestClient(app) as c:
         yield c
-    market_ws.QUOTE_PUSH_INTERVAL = 15.0
+    market_ws.QUOTE_PUSH_INTERVAL = 5.0
     market_ws._quote_source = RealtimeQuoteSource()
+    market_ws._quote_hub = QuoteHub()
 
 
 def _token():

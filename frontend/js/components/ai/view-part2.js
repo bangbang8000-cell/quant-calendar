@@ -146,6 +146,13 @@ window.__quantModules.aiPage.part2 = `                        <qc-detail-split :
                                 </span>
                                 <span v-else-if="realtimeWsState === 'open'" class="rt-live">{{ realtimeWsStateText() }}</span>
                                 <span v-else class="rt-connecting">{{ realtimeWsStateText() }}</span>
+                                <!-- v7.58 (FR-758-U04): 数据态与连接态分离 -->
+                                <span v-if="realtimeDataStatusText()" class="rt-data-status" :class="{'rt-data-stale': realtimeDegraded || realtimeWsState !== 'open'}">{{ realtimeDataStatusText() }}</span>
+                            </div>
+                            <!-- v7.58 (FR-759-U07): 今日实时信号聚合条 -->
+                            <div v-if="watchlist.length > 0" class="rt-signal-bar">
+                                <span class="rt-signal-label">实时信号</span>
+                                <span class="rt-signal-text" :class="{'rt-signal-has': realtimeSignalSummary().text !== '暂无预警'}">{{ realtimeSignalSummary().text }}</span>
                             </div>
                             <!-- 搜索添加 -->
                             <div class="flex-gap-8-mb12">
@@ -165,6 +172,8 @@ window.__quantModules.aiPage.part2 = `                        <qc-detail-split :
                                     <el-radio-button value="name">名称</el-radio-button>
                                     <el-radio-button value="added">加入时间</el-radio-button>
                                     <el-radio-button value="score">评分</el-radio-button>
+                                    <el-radio-button value="chg">涨跌幅</el-radio-button>
+                                    <el-radio-button value="signal">信号</el-radio-button>
                                 </el-radio-group>
                             </div>
                             <!-- v3.17.9 (FR-3.17.9): 自选加载骨架屏（数据到达前展示, 到达后替换） -->
@@ -228,7 +237,7 @@ window.__quantModules.aiPage.part2 = `                        <qc-detail-split :
                                         </div>
                                         <!-- v3.17.7 实时化 (FR-3.17.7): 实时报价（涨跌色/涨跌幅/量比/涨速 + 预警）
                                              V5.19 (F4): 移出 .watchlist-info 至行级 — 双栏窄栏时占满整行成为第二行 -->
-                                        <div v-if="realtimeQuotes[stock.code]" class="watchlist-quote">
+                                        <div v-if="realtimeQuotes[stock.code]" class="watchlist-quote" :class="{'quote-stale': realtimeQuoteDelayed(stock.code)}" :title="realtimeQuoteTitle(stock.code)">
                                             <!-- V6.6: realtimeQuoteColor() 实时涨跌计算色，保留内联 -->
                                             <span class="quote-price" :style="{color: realtimeQuoteColor(stock.code)}">{{ realtimePriceText(stock.code) }}</span>
                                             <span class="quote-pct" :style="{color: realtimeQuoteColor(stock.code)}">{{ realtimePctText(stock.code) }}</span>
@@ -241,7 +250,11 @@ window.__quantModules.aiPage.part2 = `                        <qc-detail-split :
                                             <span v-if="realtimeRatioAvailable(stock.code, 'volume_ratio')" class="quote-meta">量比 {{ realtimeRatioText(stock.code, 'volume_ratio') }}</span>
                                             <span v-if="realtimeRatioAvailable(stock.code, 'rise_speed')" class="quote-meta">涨速 {{ realtimeRatioText(stock.code, 'rise_speed') }}%</span>
                                             <span v-if="quoteWarningFor(stock.code)" class="rt-warn-tag">{{ quoteWarningFor(stock.code) }}</span>
+                                            <!-- v7.58 (FR-758-U03): 延迟/收盘弱标识（不隐藏数值） -->
+                                            <span v-if="realtimeQuoteDelayed(stock.code)" class="quote-delay-tag">延迟</span>
+                                            <span v-else-if="realtimeQuoteClosed()" class="quote-closed-tag">已收盘</span>
                                         </div>
+                                        <div v-else-if="realtimeWsState !== 'idle'" class="watchlist-quote quote-placeholder">等待行情</div>
                                         </div>
                                         <div class="swipe-reveal-actions">
                                             <el-button size="small" type="danger" @click.stop="removeFromWatchlist(stock.code)"><qc-icon name="trash-2" :size="14" /> 删除</el-button>
@@ -270,7 +283,7 @@ window.__quantModules.aiPage.part2 = `                        <qc-detail-split :
                     <div v-else-if="currentSubPage === 'portfolio'" class="portfolio-view">
                         <!-- 组合汇总条 -->
                         <div class="card portfolio-summary-card">
-                            <div class="card-title">{{ t('ai.portfolioSummary') }}</div>
+                            <div class="card-title">{{ t('ai.portfolioSummary') }}<span v-if="portfolioRtHint" class="portfolio-rt-hint">{{ portfolioRtHint }}</span></div>
                             <div class="portfolio-summary-row">
                                 <div class="portfolio-summary-item">
                                     <div class="portfolio-summary-label">总市值</div>

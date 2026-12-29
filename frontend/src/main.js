@@ -78,7 +78,7 @@ import '../js/watchlist/list.js'
 import '../js/watchlist/analytics.js'
 import '../js/watchlist/realtime.js'
 import '../js/watchlist.js'
-import '../js/portfolio.js'
+// v7.58: portfolio.js 仅 ai 域消费 — 移入 components/ai/lazy-entry.js（首屏预算 1.4MB）
 import '../js/backtest-core.js'
 import '../js/backtest.js'
 import '../js/merrill.js'

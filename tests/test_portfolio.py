@@ -413,10 +413,11 @@ def test_frontend_portfolio_page_entry():
 
 
 def test_frontend_portfolio_loaded_in_html():
-    """FR-3.17.5: index.html 应加载 portfolio.js 且早于 app-logic.js"""
-    main = _read_frontend('src/main.js')
-    assert 'js/portfolio.js' in main, "构建入口 main.js 应加载 portfolio.js (V4.3 方案A)"
-    assert main.index('portfolio.js') < main.index('app-logic.js'), "portfolio.js 应早于 app-logic.js 加载"
+    """v7.58: portfolio.js 仅 ai 域消费 → 迁入 ai 懒加载入口 (先于 ai-page.js), 不再占首屏静态闭包"""
+    lazy = _read_frontend('js/components/ai/lazy-entry.js')
+    assert 'portfolio.js' in lazy, "ai lazy-entry 应加载 portfolio.js"
+    assert 'portfolio-derive.js' in lazy, "ai lazy-entry 应加载 portfolio-derive.js (实时派生纯函数)"
+    assert lazy.index('portfolio.js') < lazy.index('ai-page.js'), "portfolio.js 应早于 ai-page.js 加载"
 
 
 def test_frontend_portfolio_css_classes():

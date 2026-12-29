@@ -13,6 +13,36 @@
       const positions = ref([]);
       const summary = ref(null);
       const trades = ref([]);
+      // v7.58 (FR-759-U09): 实时行情派生 — 口径与后端 _position_view/_build_summary 一致
+      const _rtStore = () => (window.__quantModules && window.__quantModules.realtimeQuotesStore) || null;
+      const rtPositions = computed(() => {
+        const D = window.QuantPortfolioDerive;
+        const st = _rtStore();
+        if (!D || !D.derivePosition) return positions.value;
+        return (positions.value || []).map((p) => D.derivePosition(p, st ? st.quote(p.stock_code) : null));
+      });
+      const rtSummary = computed(() => {
+        const D = window.QuantPortfolioDerive;
+        const views = rtPositions.value;
+        if (!D || !D.summarize || !views || !views.length) return summary.value;
+        return D.summarize(views, summary.value);
+      });
+      const portfolioRtHint = computed(() => {
+        const st = _rtStore();
+        const raw = positions.value || [];
+        if (!raw.length || !st) return '';
+        const hit = raw.some((p) => !!st.quote(p.stock_code));
+        if (!hit) return '快照行情';
+        const status = st.status ? st.status() : {};
+        if (!status.lastFrameAt) return '实时行情';
+        const d = new Date(Number(status.lastFrameAt) + 8 * 3600 * 1000);
+        const p2 = (n) => (n < 10 ? '0' : '') + n;
+        return '实时行情 · 更新于 ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ':' + p2(d.getUTCSeconds());
+      });
+      watch(positions, (list) => {
+        const st = _rtStore();
+        if (st) st.subscribe('portfolio', (list || []).map((p) => p && p.stock_code));
+      }, { immediate: true });
       // v7.19: 调仓记录懒加载标记 (切到「交易」页签才请求)
       const tradesHasData = ref(false);
       const loading = ref(false);
@@ -613,7 +643,7 @@
       }
 
       return {
-        positions, summary, trades, loading, loadError,
+        positions: rtPositions, summary: rtSummary, portfolioRtHint, trades, loading, loadError,
         showAddForm, addForm, addSaving,
         tradeFormVisible, tradeForm, tradeSaving,
         portfolioTab, equityDays, equityLoading, equityNote, equityHasData,

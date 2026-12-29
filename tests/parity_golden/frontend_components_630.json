@@ -35,6 +35,7 @@
   },
   "AiPage": {
     "classes": [
+      "!==",
       "&&",
       "''",
       "'buy'",
@@ -136,6 +137,7 @@
       "portfolio-risk-section-title",
       "portfolio-risk-sub",
       "portfolio-risk-value",
+      "portfolio-rt-hint",
       "portfolio-rule-badge",
       "portfolio-rule-item",
       "portfolio-rule-msg",
@@ -174,10 +176,14 @@
       "qc-plan-table",
       "qc-plan-table-wrap",
       "qc-plan-warn",
+      "quote-closed-tag",
+      "quote-delay-tag",
       "quote-meta",
       "quote-pct",
+      "quote-placeholder",
       "quote-price",
       "realtimeDegraded",
+      "realtimeSignalSummary().text",
       "realtimeWsState",
       "rec-card",
       "rec-card-reason",
@@ -188,8 +194,12 @@
       "row.lots",
       "rt-bar",
       "rt-connecting",
+      "rt-data-status",
       "rt-degraded-text",
       "rt-live",
+      "rt-signal-bar",
+      "rt-signal-label",
+      "rt-signal-text",
       "rt-title",
       "rt-warn-tag",
       "rule.triggered",
@@ -415,8 +425,8 @@
       "tradeSaving",
       "trades"
     ],
-    "template_len": 83981,
-    "template_sha": "4b12fa096aba4d13"
+    "template_len": 85517,
+    "template_sha": "ca52d03dbdeaba9b"
   },
   "AutoEvaluateDialog": {
     "classes": [
@@ -887,9 +897,13 @@
       "&&",
       "'focus-action-'",
       "'is-active':",
+      "'is-down'",
       "'is-info'",
+      "'is-up'",
       "+",
+      ":",
       "===",
+      "?",
       "ACTION_DOT[a]",
       "ACTION_DOT[row.action]",
       "TIER_DOT[lv]",
@@ -924,6 +938,9 @@
       "mt-8",
       "qc-status-dot",
       "row.stock_code",
+      "rt-row-quote",
+      "rt-warn-tag",
+      "rtRow(row.stock_code).up",
       "stockDetail",
       "stockDetail.stock",
       "||"
@@ -974,6 +991,8 @@
       "poolStatus",
       "rateTagType",
       "results",
+      "rtRow",
+      "rtRowTitle",
       "session",
       "sessionLabel",
       "stockCode",
@@ -985,8 +1004,8 @@
       "trackLoading",
       "trackNote"
     ],
-    "template_len": 7888,
-    "template_sha": "61d119d14dcc5e82"
+    "template_len": 8465,
+    "template_sha": "165047d6e10df7d3"
   },
   "GlobalHeader": {
     "classes": [
@@ -1092,6 +1111,8 @@
   "HistoryRecord": {
     "classes": [
       "''",
+      "'is-down'",
+      "'is-up'",
       "'is-watched'",
       ":",
       "?",
@@ -1109,6 +1130,9 @@
       "history-provider",
       "history-star",
       "history-time",
+      "rt-row-quote",
+      "rt-warn-tag",
+      "rtInfo.up",
       "score-badge-small",
       "score-level",
       "score-num",
@@ -1144,14 +1168,15 @@
       "providerIcon",
       "providerText",
       "remove",
+      "rtInfo",
       "timeText",
       "toggleSelect",
       "toggleWatchlist",
       "view",
       "watchState"
     ],
-    "template_len": 2652,
-    "template_sha": "34d0e1bc47c96666"
+    "template_len": 3057,
+    "template_sha": "4d5405c23749ab38"
   },
   "IndexDetailDialog": {
     "classes": [
@@ -2554,8 +2579,12 @@
       "'done'",
       "'done',",
       "'fetching'",
+      "'is-down'",
+      "'is-up'",
       "'qc-embedded-dialog':",
+      ":",
       "===",
+      "?",
       "['kline-tab',",
       "['ma-toggle-btn',",
       "active:",
@@ -2689,14 +2718,24 @@
       "qc-disclaimer",
       "qc-stale-note",
       "qc711-note",
+      "quote-basis-hint",
       "quote-block-label",
       "quote-empty",
       "quote-grid",
       "quote-grid-range",
+      "quote-meta",
       "ring-box",
       "ring-center-text",
       "ring-value",
       "rotate-90",
+      "rt-stock-empty",
+      "rt-stock-pct",
+      "rt-stock-price",
+      "rt-stock-strip",
+      "rt-stock-time",
+      "rt-stock-title",
+      "rt-warn-tag",
+      "rtQuoteUp",
       "scroll-300",
       "section-title",
       "stat-box",
@@ -2835,10 +2874,18 @@
       "poolInfo",
       "quoteEmptyReason",
       "quoteRangeCards",
-      "quoteTodayCards"
+      "quoteTodayCards",
+      "rtQuote",
+      "rtQuotePctText",
+      "rtQuotePriceText",
+      "rtQuoteRiseText",
+      "rtQuoteSignal",
+      "rtQuoteTimeText",
+      "rtQuoteUp",
+      "rtQuoteVolText"
     ],
-    "template_len": 37825,
-    "template_sha": "58705a6b3fb65181"
+    "template_len": 38897,
+    "template_sha": "d19fa51ac018c8eb"
   },
   "StockReportPanel": {
     "classes": [

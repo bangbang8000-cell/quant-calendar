@@ -1,5 +1,5 @@
 {
- "count": 95,
+ "count": 100,
  "keys": [
   "REALTIME_DEGRADED_TEXT",
   "REALTIME_FALLBACK_TEXT",
@@ -95,7 +95,12 @@
   "watchlistResults",
   "watchlistSearch",
   "watchlistSearching",
-  "watchlistSort"
+  "watchlistSort",
+  "realtimeDataStatusText",
+  "realtimeQuoteDelayed",
+  "realtimeQuoteTitle",
+  "realtimeSignalSummary",
+  "realtimeQuoteClosed"
  ],
  "types": {
   "REALTIME_DEGRADED_TEXT": "string",
@@ -192,8 +197,14 @@
   "realtimeWsStateText": "function",
   "reloadPage": "function",
   "watchlistRenderGuard": "ref",
-  "realtimeRatioAvailable": "function"
+  "realtimeRatioAvailable": "function",
+  "realtimeDataStatusText": "function",
+  "realtimeQuoteDelayed": "function",
+  "realtimeQuoteTitle": "function",
+  "realtimeSignalSummary": "function",
+  "realtimeQuoteClosed": "function"
  },
  "_note_6_6": "6.6 M1 自选列表 P0-1a/1b: +6 成员 (realtimeWsStateText/watchlistRenderGuard/auditWatchlistRender/dismissWatchlistRenderGuard/exportPageDiagnostics/reloadPage)",
- "_note_7_54": "v7.54 FR-754-U01 +1 degradedNotice: 降级三要素文案(reason/来源/截至时间)接入自选域返回面, 由 watchlist/realtime.js 导出并供模板直接渲染; 显式登记避免被对拍门禁误判为未登记新增, 功能面不删。"
+ "_note_7_54": "v7.54 FR-754-U01 +1 degradedNotice: 降级三要素文案(reason/来源/截至时间)接入自选域返回面, 由 watchlist/realtime.js 导出并供模板直接渲染; 显式登记避免被对拍门禁误判为未登记新增, 功能面不删。",
+ "_note_7_58": "v7.58 FR-758-U03/U04 + FR-759-U07 +5: realtimeDataStatusText/realtimeQuoteDelayed/realtimeQuoteTitle/realtimeSignalSummary/realtimeQuoteClosed（数据态文案、延迟标识、行内时间 tooltip、信号聚合条、收盘标识；由 watchlist/realtime.js 导出并透传 qcState）。"
 }

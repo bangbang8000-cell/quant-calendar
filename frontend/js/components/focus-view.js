@@ -5,7 +5,7 @@
 // 数据: /api/focus/results|history|latest|stock/{code} + /api/ai/track (效果块)
 // 动作已由后端按当前用户持仓派生 (5 档: 买入/持有/观望/减仓/卖出)
 (function () {
-  const { ref, computed, onMounted, inject } = Vue;
+  const { ref, computed, onMounted, onUnmounted, watch, inject } = Vue;
   window.__quantComponents = window.__quantComponents || {};
 
   const ACTION_ORDER = ['买入', '持有', '观望', '减仓', '卖出'];
@@ -125,6 +125,12 @@
                 </span>
                 <span class="focus-row-tier"><el-tag :type="tagType(row.action)" size="small">{{ row.action }}</el-tag></span>
                 <span class="focus-row-score">评分 {{ fmtScore(row.total_score) }}</span>
+                <!-- v7.58 (FR-759-U10): 实时价 / 涨跌幅 / 信号 (无报价不显示, 不塌陷) -->
+                <span v-if="rtRow(row.stock_code)" class="rt-row-quote" :title="rtRowTitle(row.stock_code)">
+                  <span :class="rtRow(row.stock_code).up ? 'is-up' : 'is-down'">{{ rtRow(row.stock_code).priceText }}</span>
+                  <span :class="rtRow(row.stock_code).up ? 'is-up' : 'is-down'">{{ rtRow(row.stock_code).pctText }}</span>
+                  <span v-if="rtRow(row.stock_code).signal" class="rt-warn-tag">{{ rtRow(row.stock_code).signal }}</span>
+                </span>
                 <span class="focus-row-dir">{{ row.direction || '震荡' }}</span>
                 <!-- V5.26: 行尾圆形「打开详情」按钮已移除 —— 整行点击即打开,
                      且右栏 (qc-detail-split #pane) 默认已展示详情, 该按钮是重复入口 -->
@@ -391,6 +397,43 @@
         await loadHistory();
         await loadTrack();
       }
+      // v7.58 (FR-759-U10): 重点跟踪行内实时价/信号 — 按当前结果行 codes 订阅 store
+      const _rtStore = () => (window.__quantModules && window.__quantModules.realtimeQuotesStore) || null;
+      function rtRow(code) {
+        const st = _rtStore();
+        const q = st && code ? st.quote(code) : null;
+        if (!q) return null;
+        const pct = Number(q.change_pct);
+        const okPct = !isNaN(pct);
+        const price = Number(q.price);
+        const sig = st.signal(code);
+        return {
+          priceText: isNaN(price) ? '' : price.toFixed(2),
+          pctText: okPct ? ((pct > 0 ? '+' : '') + pct.toFixed(2) + '%') : '',
+          up: okPct && pct >= 0,
+          signal: sig ? sig.text : '',
+        };
+      }
+      function rtRowTitle(code) {
+        const st = _rtStore();
+        const q = st && code ? st.quote(code) : null;
+        if (!q) return '';
+        const ms = q._srv || q.ts || q._at;
+        if (!ms) return '实时行情';
+        const d = new Date(Number(ms) + 8 * 3600 * 1000);
+        const p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+        return '实时行情 · 更新 ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ':' + p2(d.getUTCSeconds());
+      }
+      watch(function () {
+        return ((results.value && results.value.rows) || []).map(function (r) { return r.stock_code; }).join(',');
+      }, function (joined) {
+        const st = _rtStore(); if (!st) return;
+        const codes = joined ? joined.split(',') : [];
+        if (codes.length) st.subscribe('focus', codes); else st.unsubscribe('focus');
+      }, { immediate: true });
+      if (typeof onUnmounted === 'function') {
+        onUnmounted(function () { const st = _rtStore(); if (st) st.unsubscribe('focus'); });
+      }
       // V5.4.2 (FR): 默认加载最近的一次评估 — 先解析 /api/focus/latest, 再拉数据
       onMounted(async function () {
         await resolveLatest();
@@ -405,7 +448,8 @@
                baseNote,
                sessionLabel, fmtScore, tagType, rateTagType,
                fmtRate, toggle, detailOf, loadResults, loadHistory, loadTrack,
-               loadStockHistory, loadAll, poolStatus, openStockDetail, actionPct };
+               loadStockHistory, loadAll, poolStatus, openStockDetail, actionPct,
+               rtRow, rtRowTitle };
     },
   };
 })();
