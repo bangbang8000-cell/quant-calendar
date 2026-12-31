@@ -14,7 +14,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  function _deg(){return (typeof module!=='undefined'&&module.exports)?require('./degraded-copy.js'):((window.__quantModules&&window.__quantModules.degradedCopy)||{});}
+  function _deg(){return (typeof window!=='undefined'&&window.__quantModules&&window.__quantModules.degradedCopy)?window.__quantModules.degradedCopy:((typeof module!=='undefined'&&module.exports&&typeof require==='function')?require('./degraded-copy.js'):{});}
 
   // 四态：idle(未连接) / connecting(连接中) / open(已连接) / offline(离线)
   var WS_STATES = ['idle', 'connecting', 'open', 'offline'];

@@ -122,28 +122,31 @@
                             if (data.latest_date) selectedDate.value = data.latest_date;
                         }
                         if (selectedDate.value) {
-                            // 加载4个视图的数据用于预览计数
+                            // FR-759-U03: 4 个视图预览计数并发（原串行 4×RT）
                             const views = ['day', 'week', 'month', 'year'];
-                            for (const v of views) {
+                            await Promise.all(views.map(async function (v) {
                                 try {
                                     const res = await fetch(`/api/view/${v}/${selectedDate.value}?status=all`);
                                     const d = await res.json();
                                     strategyFilterCounts.value[v] = d.stocks || [];
                                 } catch(e) { console.warn('loadConsensusData view load failed:', e); }
-                            }
+                            }));
                             // 也填充 consensus 用于各计算属性
                             if (!consensus.value || consensus.value.length === 0) {
                                 consensus.value = strategyFilterCounts.value.day || [];
                             }
                         }
                         // v3.16 (16.3): 合并原「监听设置页」watch — admin 进入配置页加载全部配置 + Tushare 定时检测
+                        // FR-759-U03: 6 个配置并发（各自异常在模块内兜底，不改变降级口径）
                         if (currentUser.value?.role === 'admin') {
-                            await loadUsers();
-                            await loadFeishuConfig();
-                            await loadTushareConfig();
-                            await loadSystemStatus();
-                            await loadAiConfig();
-                            await loadRateLimit();
+                            await Promise.all([
+                                loadUsers(),
+                                loadFeishuConfig(),
+                                loadTushareConfig(),
+                                loadSystemStatus(),
+                                loadAiConfig(),
+                                loadRateLimit(),
+                            ]);
                             checkTushareConnection();
                             if (!window._tushareCheckTimer) {
                                 window._tushareCheckTimer = setInterval(checkTushareConnection, 3600000);

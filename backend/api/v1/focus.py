@@ -11,6 +11,7 @@
 """
 import logging
 from fastapi import APIRouter, Depends, Query
+from .threading_bridge import run_in_thread
 from auth import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,8 @@ def _load_holdings(username):
 
 
 @router.get("/list")
-async def get_focus_list(
+@run_in_thread
+def get_focus_list(
     scope: str = Query("all", description="清单范围"),
     date: str = Query(None, description="交易日期 YYYY-MM-DD, 缺省今天"),
     user: dict = Depends(get_current_user),
@@ -94,7 +96,8 @@ def _backfill_stock_names(rows):
 
 
 @router.get("/results")
-async def get_focus_results(
+@run_in_thread
+def get_focus_results(
     date: str = Query(None, description="交易日期 YYYY-MM-DD, 缺省今天"),
     session: str = Query(None, description="时段 pre_open/intraday_1/intraday_2/after_close"),
     user: dict = Depends(get_current_user),
@@ -189,8 +192,57 @@ async def get_focus_stock_history(
     }}
 
 
+@router.get("/pool-statuses")
+@run_in_thread
+def get_focus_pool_statuses(
+    codes: str = Query("", description="逗号分隔股票代码, 最多 200"),
+    date: str = Query(None, description="基准日期 YYYY-MM-DD, 缺省今天"),
+    user: dict = Depends(get_current_user),
+):
+    """FR-759-U01: 批量入池/自选状态 — 一次加载公共数据，收敛重点跟踪页 N+1 扇出。
+
+    字段口径与单股 /api/focus/stock/{stock_code}/pool 完全一致；单股端点保留供弹窗使用。
+    """
+    import focus_list as fl
+    import focus_pool_history as fph
+    d = date or fl.today_str()
+    code_list = list(dict.fromkeys(
+        c.strip() for c in (codes or '').split(',') if c.strip()))[:200]
+    wl = (fl.load_watchlist_codes(user["username"]) if user
+          else fl.load_all_watchlist_codes()) or set()
+    try:
+        np_ = fl.load_new_pool_codes(d) or []
+    except Exception as e:  # noqa: BLE001
+        logger.warning("[focus] 新入池判断失败: %s", e)
+        np_ = []
+    holdings = set(_load_holdings(user["username"]) if user else [])
+    out = {}
+    for stock_code in code_list:
+        sources = []
+        if stock_code in wl:
+            sources.append('watchlist')
+        if stock_code in np_:
+            sources.append('new_pool')
+        source = 'both' if len(sources) == 2 else (sources[0] if sources else 'none')
+        hist = fph.load_pool_history(stock_code)
+        pool_state = fph.derive_pool_state(sources, hist)
+        out[stock_code] = {
+            "stock_code": stock_code,
+            "date": d,
+            "source": source,
+            "sources": sources,
+            "pool_state": pool_state,
+            "pool_state_label": fph.POOL_STATE_LABELS.get(pool_state, pool_state),
+            "holding": stock_code in holdings,
+            "pool_history": hist,
+            "user": user["username"] if user else None,
+        }
+    return {"success": True, "data": out, "date": d, "total": len(out)}
+
+
 @router.get("/stock/{stock_code}/pool")
-async def get_focus_stock_pool_status(
+@run_in_thread
+def get_focus_stock_pool_status(
     stock_code: str,
     date: str = Query(None, description="基准日期 YYYY-MM-DD, 缺省今天"),
     user: dict = Depends(get_current_user),
@@ -240,7 +292,8 @@ async def get_focus_stock_pool_status(
 
 
 @router.post("/push")
-async def push_focus_digest(req: dict, user: dict = Depends(get_current_user)):
+@run_in_thread
+def push_focus_digest(req: dict, user: dict = Depends(get_current_user)):
     """推送 digest (text+卡片双模) — 动作按请求用户持仓派生。"""
     import focus_list as fl
     import focus_store

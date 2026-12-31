@@ -25,6 +25,8 @@
       const TTL_RESEARCH = 600 * 1000;
       // v7.39 (FR-7.39-09): 复盘日期摘要列表 — 后端已缓存 5 分钟, 前端同步 5 分钟
       const TTL_SUMMARY = 300 * 1000;
+      // FR-759-U04: 慢请求受控降级 — 超时后走既有 catch 降级文案(degraded-copy.js 口径不变)
+      const GET_TIMEOUT_MS = 2500;
 
       function cacheTtl(url) {
         const u = String(url);
@@ -37,7 +39,11 @@
         const hit = map[url];
         if (!force && hit && now - hit.ts < cacheTtl(url)) return Promise.resolve(hit.data);
         if (inflight[url]) return inflight[url];   // 同一 URL 已在飞 → 复用 Promise
-        const p = fetch(url, { headers: authHeaders() })
+        const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, GET_TIMEOUT_MS) : null;
+        const opts = { headers: authHeaders() };
+        if (ctrl) opts.signal = ctrl.signal;
+        const p = fetch(url, opts)
           .then(function (r) { return r.json(); })
           .then(function (data) {
             if (!map[url]) order.push(url);
@@ -48,7 +54,10 @@
             }
             return data;
           })
-          .finally(function () { delete inflight[url]; });
+          .finally(function () {
+            if (timer) clearTimeout(timer);
+            delete inflight[url];
+          });
         inflight[url] = p;
         return p;
       }

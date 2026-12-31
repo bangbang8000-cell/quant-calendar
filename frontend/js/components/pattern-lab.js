@@ -214,12 +214,22 @@
 
       async function loadCases() {
         caseLoading.value = true;
+        // FR-759-U04: 慢端点受控超时 + 降级文案走 degraded-copy.js 单一来源
+        const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2500) : null;
         try {
-          const j = await S().api('/api/pattern/cases?limit=100');
+          const j = await S().api('/api/pattern/cases?limit=100',
+            ctrl ? { signal: ctrl.signal } : {});
           cases.value = (j && j.items) || [];
         } catch (e) {
-          ElementPlus.ElMessage.error(S().errText(e));
+          const dc = (window.__quantModules && window.__quantModules.degradedCopy) || {};
+          const msg = typeof dc.notice === 'function'
+            ? dc.notice('unknown', { source: '/api/pattern/cases' }, dc.textFor('unknown'))
+            : '数据不可达';
+          ElementPlus.ElMessage.warning(msg);
+          cases.value = [];
         } finally {
+          if (timer) clearTimeout(timer);
           caseLoading.value = false;
         }
       }

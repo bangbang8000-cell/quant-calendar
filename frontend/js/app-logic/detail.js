@@ -15,12 +15,18 @@
 
                 async function loadStockQuoteSummary(code) {
                     if (!code) { stockQuoteSummary.value = null; return; }
+                    // FR-759-U04: 慢端点受控超时 + 静默降级（不改变既有摘要口径）
+                    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                    const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2500) : null;
                     try {
-                        const res = await fetch('/api/market/quote-summary/' + encodeURIComponent(code));
+                        const res = await fetch('/api/market/quote-summary/' + encodeURIComponent(code),
+                            ctrl ? { signal: ctrl.signal } : undefined);
                         const data = await res.json();
                         stockQuoteSummary.value = (data && data.success) ? data : null;
                     } catch (e) {
                         stockQuoteSummary.value = null;  // 失败静默, 不影响 K 线主流程
+                    } finally {
+                        if (timer) clearTimeout(timer);
                     }
                 }
 

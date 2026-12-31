@@ -34,12 +34,18 @@
 
       async function loadIndexQuoteSummary(code) {
         if (!code) { indexQuoteSummary.value = null; return; }
+        // FR-759-U04: 慢端点受控超时 + 静默降级（不改变既有摘要口径）
+        const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2500) : null;
         try {
-          const res = await fetch('/api/market/quote-summary/' + encodeURIComponent(code));
+          const res = await fetch('/api/market/quote-summary/' + encodeURIComponent(code),
+            ctrl ? { signal: ctrl.signal } : undefined);
           const data = await res.json();
           indexQuoteSummary.value = (data && data.success) ? data : null;
         } catch (e) {
           indexQuoteSummary.value = null;
+        } finally {
+          if (timer) clearTimeout(timer);
         }
       }
       const indexAiResult = ref(null);

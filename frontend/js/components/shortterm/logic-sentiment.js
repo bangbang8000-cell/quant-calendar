@@ -35,9 +35,15 @@
         sentimentLoading.value = true;
         sentimentError.value = false;
         try {
-          const res = await cachedGet('/api/shortterm/auction', force);
-          const hot = await cachedGet('/api/shortterm/hot-list?period=day&limit=10', force);
-          const an = await cachedGet('/api/shortterm/anomaly?page=1&size=5', force);
+          // FR-759-U02: 三项并发 + 受控超时(logic-cache.js)，单点失败走既有降级文案
+          const parts = await Promise.all([
+            cachedGet('/api/shortterm/auction', force).catch(function () { return null; }),
+            cachedGet('/api/shortterm/hot-list?period=day&limit=10', force).catch(function () { return null; }),
+            cachedGet('/api/shortterm/anomaly?page=1&size=5', force).catch(function () { return null; }),
+          ]);
+          const res = parts[0];
+          const hot = parts[1];
+          const an = parts[2];
           const unavail = (!res || res.available === false) && (!hot || hot.available === false);
           if (unavail) {
             sentimentError.value = true;

@@ -3,7 +3,10 @@
 // 纯数据 + 纯函数，node 可 require 单测（tests/test_state_panel.py TC-11.8）。
 // 浏览器: window.QuantStatePanel   /   Node: module.exports
 (function () {
-  const _sc = () => (typeof module !== 'undefined' && module.exports) ? require('./state-copy.js') : (window.__quantModules && window.__quantModules.stateCopy);
+  const _sc = () => (typeof window !== 'undefined' && window.__quantModules && window.__quantModules.stateCopy)
+    ? window.__quantModules.stateCopy
+    : ((typeof module !== 'undefined' && module.exports && typeof require === 'function')
+      ? require('./state-copy.js') : {});
 
   const VARIANTS = {
     empty: {icon:'inbox',tone:'neutral',retry: false,skeleton:false},

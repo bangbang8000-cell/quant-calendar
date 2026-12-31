@@ -323,26 +323,26 @@
           emitState();
         }
       }
-      // V5.4.0 (FR-5.4.9): 批量加载自选/入池状态 (逐股 pool 端点, 缓存)
+      // V5.4.0 (FR-5.4.9) + FR-759-U01: 批量入池状态（单请求替代逐股 N+1，单股端点保留供弹窗）
       async function loadPoolStatuses(codes) {
         const seen = poolStatus.value || {};
         const pending = (codes || []).filter(function (c) { return c && !seen[c]; });
         if (!pending.length) return;
         const seq = ++poolLoadSeq;
-        const tasks = pending.map(function (code) {
-          return apiFetch('/api/focus/stock/' + encodeURIComponent(code) + '/pool?date=' + curDate.value)
-            .then(function (res) {
-              if (res && res.success && res.data) {
-                seen[code] = res.data;
-              } else {
-                seen[code] = { stock_code: code, source: 'none', sources: [], holding: false, pool_state: 'never', pool_history: null };
-              }
-            })
-            .catch(function () {
-              seen[code] = { stock_code: code, source: 'none', sources: [], holding: false, pool_state: 'never', pool_history: null };
-            });
-        });
-        try { await Promise.all(tasks); } catch (e) { /* 单股失败已兜底 */ }
+        const unique = Array.from(new Set(pending));
+        const fallback = function (code) {
+          return { stock_code: code, source: 'none', sources: [],
+            holding: false, pool_state: 'never', pool_history: null };
+        };
+        try {
+          const res = await apiFetch('/api/focus/pool-statuses?codes='
+            + encodeURIComponent(unique.join(',')) + '&date=' + encodeURIComponent(curDate.value));
+          const data = (res && res.success && res.data) || {};
+          unique.forEach(function (code) { seen[code] = data[code] || fallback(code); });
+        } catch (e) {
+          console.warn('[focus] 批量入池状态加载失败:', e);
+          unique.forEach(function (code) { seen[code] = fallback(code); });
+        }
         if (seq === poolLoadSeq) poolStatus.value = Object.assign({}, seen);
       }
       // V5.4.0 (FR-5.4.9): 打开股票详情弹窗 (K线/评估/问股)
@@ -397,9 +397,8 @@
         }
       }
       async function loadAll() {
-        await loadResults();
-        await loadHistory();
-        await loadTrack();
+        // FR-759-U02: 三项并列加载，避免串行叠加
+        await Promise.all([loadResults(), loadHistory(), loadTrack()]);
       }
       // v7.58 (FR-759-U10): 重点跟踪行内实时价/信号 — 按当前结果行 codes 订阅 store
       const _rtStore = () => (window.__quantModules && window.__quantModules.realtimeQuotesStore) || null;
