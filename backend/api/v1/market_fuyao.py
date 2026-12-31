@@ -8,6 +8,7 @@ import logging
 from typing import Dict
 
 from fastapi import APIRouter, Depends
+from .threading_bridge import run_in_thread
 
 from api.v1.auth import get_admin_user
 
@@ -47,7 +48,8 @@ async def get_fuyao_status(_: Dict = Depends(get_admin_user)):
 
 
 @router.get('/fuyao/shadow')
-async def get_fuyao_shadow(days: int = 10, _: Dict = Depends(get_admin_user)):
+@run_in_thread
+def get_fuyao_shadow(days: int = 10, _: Dict = Depends(get_admin_user)):
     """影子对拍台账（最近 N 日，PRD FR-6.7.3）。"""
     import os
     import fuyao_shadow

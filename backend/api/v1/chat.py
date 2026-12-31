@@ -20,6 +20,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
+from .threading_bridge import run_in_thread
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
@@ -535,7 +536,8 @@ async def get_history_stats(scope: str = "mine", user: Optional[dict] = Depends(
 
 
 @router.get("/history/{session_id}")
-async def get_history_detail(session_id: str, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_history_detail(session_id: str, user: Optional[dict] = Depends(get_current_user)):
     """获取单条对话详情 (v3.17.13: 按当前用户)
 
     T-6.3.4: session_id 来自 URL path (str), 而 SQLite 主路径的 id 为 int 自增 —
@@ -549,7 +551,8 @@ async def get_history_detail(session_id: str, user: Optional[dict] = Depends(get
 
 
 @router.delete("/history/{session_id}")
-async def delete_history(session_id: str, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def delete_history(session_id: str, user: Optional[dict] = Depends(get_current_user)):
     """删除单条对话 (v3.17.13: 按当前用户)
 
     T-6.3.4: 同上, str(s["id"]) != session_id 对 SQLite int id 恒真 →

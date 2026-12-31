@@ -5,6 +5,7 @@
 """
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Query
+from .threading_bridge import run_in_thread
 from typing import Dict, Any, Optional
 
 from auth import get_non_guest_user, get_admin_user
@@ -175,7 +176,8 @@ async def get_calendar_date(date: str, strategy: Optional[str] = None):
 
 
 @router.get("/{date}/snapshot")
-async def get_snapshot(date: str, version: str = "7.27-final"):
+@run_in_thread
+def get_snapshot(date: str, version: str = "7.27-final"):
     """v7.28 (FR-7.28-C7): 历史快照池查询 — 口径变更前后对照。"""
     holdings = {}
     try:

@@ -15,6 +15,7 @@ import logging
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from .threading_bridge import run_in_thread
 from fastapi.responses import PlainTextResponse
 
 from auth import get_non_guest_user
@@ -131,7 +132,8 @@ async def create_plan(body: Dict[str, Any], user: Dict = Depends(get_non_guest_u
 
 
 @router.post("/plans/from-hunting")
-async def create_plan_from_hunting(body: Dict[str, Any],
+@run_in_thread
+def create_plan_from_hunting(body: Dict[str, Any],
                                    user: Dict = Depends(get_non_guest_user)):
     """狩猎场 → 计划: 一条龙生成(不含破位股), 落为 draft 待人工确认"""
     date = str(body.get("date") or "").strip()

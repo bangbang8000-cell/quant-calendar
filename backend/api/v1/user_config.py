@@ -9,6 +9,7 @@ import json
 import os
 import logging
 from fastapi import APIRouter, HTTPException, Depends
+from .threading_bridge import run_in_thread
 from auth import get_current_active_user, get_admin_user
 from secret_utils import mask_secret
 from paths import DATA_DIR
@@ -188,7 +189,8 @@ def _mask_sensitive(obj, _depth=0):
     return obj
 
 @router.get("/config")
-async def get_my_config(user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def get_my_config(user: dict = Depends(get_current_active_user)):
     """获取当前用户的完整配置（base + 覆盖）"""
     config = _mask_sensitive(load_user_config(user["username"]))
     return {"success": True, "config": config, "username": user["username"]}
@@ -336,19 +338,22 @@ async def save_my_preferences(req: dict, user: dict = Depends(get_current_active
 
 
 @router.get("/config/base")
-async def get_base_config(_: dict = Depends(get_admin_user)):
+@run_in_thread
+def get_base_config(_: dict = Depends(get_admin_user)):
     """获取基础配置（仅 admin）"""
     config = _load_base_config()
     return {"success": True, "config": config}
 
 @router.get("/config")
-async def get_config(_: dict = Depends(get_admin_user)):
+@run_in_thread
+def get_config(_: dict = Depends(get_admin_user)):
     """V5.0.9 (T-5.0.97): 获取基础配置 (契约对齐: 前端 system.js /api/user_config/config)"""
     return {"success": True, "config": _load_base_config()}
 
 
 @router.post("/config")
-async def save_config(req: dict, _: dict = Depends(get_admin_user)):
+@run_in_thread
+def save_config(req: dict, _: dict = Depends(get_admin_user)):
     """V5.0.9 (T-5.0.97): 保存基础配置 (admin; 深合并到 admin config.json, 非法类型拒绝)"""
     cfg = req.get("config")
     if not isinstance(cfg, dict) or not cfg:

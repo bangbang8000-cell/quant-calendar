@@ -10,6 +10,7 @@ import os
 import re
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends
+from .threading_bridge import run_in_thread
 from auth import get_current_active_user
 from paths import DATA_DIR
 
@@ -116,14 +117,16 @@ def _save_watchlist(username: str, stocks: list):
 
 
 @router.get("")
-async def get_watchlist(user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def get_watchlist(user: dict = Depends(get_current_active_user)):
     """获取当前用户自选列表"""
     stocks = _load_watchlist(user["username"])
     return {"success": True, "stocks": stocks, "count": len(stocks)}
 
 
 @router.post("")
-async def add_to_watchlist(req: dict, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def add_to_watchlist(req: dict, user: dict = Depends(get_current_active_user)):
     """添加自选股"""
     code = req.get("code", "").strip()
     name = req.get("name", "").strip()
@@ -281,7 +284,8 @@ async def delete_watch_group(name: str, user: dict = Depends(get_current_active_
 
 
 @router.delete("/{code}")
-async def remove_from_watchlist(code: str, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def remove_from_watchlist(code: str, user: dict = Depends(get_current_active_user)):
     """移除自选股"""
     stocks = _load_watchlist(user["username"])
     new_stocks = [s for s in stocks if s["code"] != code]
@@ -292,7 +296,8 @@ async def remove_from_watchlist(code: str, user: dict = Depends(get_current_acti
 
 
 @router.delete("")
-async def clear_watchlist(user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def clear_watchlist(user: dict = Depends(get_current_active_user)):
     """清空自选"""
     stocks = _load_watchlist(user["username"])
     cnt = len(stocks)
@@ -307,7 +312,8 @@ async def clear_watchlist(user: dict = Depends(get_current_active_user)):
 
 
 @router.get("/check/{code}")
-async def check_watchlist(code: str, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def check_watchlist(code: str, user: dict = Depends(get_current_active_user)):
     """检查股票是否已自选"""
     stocks = _load_watchlist(user["username"])
     in_list = any(s["code"] == code for s in stocks)
@@ -349,7 +355,8 @@ async def search_stocks(q: str = "", user: dict = Depends(get_current_active_use
 # K线预加载 — 定时缓存自选股K线数据，加速弹窗展示
 # ============================================================
 @router.post("/kline/preload")
-async def preload_watchlist_kline(
+@run_in_thread
+def preload_watchlist_kline(
     user: dict = Depends(get_current_active_user),
     period: str = "daily",
     limit: int = 60

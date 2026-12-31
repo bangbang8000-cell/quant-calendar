@@ -9,6 +9,7 @@
 import os
 from typing import Dict
 from fastapi import APIRouter, Depends, HTTPException
+from .threading_bridge import run_in_thread
 from pydantic import BaseModel
 import logging
 
@@ -96,7 +97,8 @@ async def get_setup_status():
 
 
 @router.post("/setup/complete")
-async def complete_setup(req: SetupCompleteRequest, _: Dict = Depends(get_admin_user)):
+@run_in_thread
+def complete_setup(req: SetupCompleteRequest, _: Dict = Depends(get_admin_user)):
     """完成初始化配置 (V4.1: 仅首次初始化可改密码; 已初始化后走用户管理)"""
     try:
         if is_setup_done():

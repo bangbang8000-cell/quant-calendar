@@ -14,6 +14,7 @@ import os
 from datetime import datetime
 
 from fastapi import APIRouter, Depends
+from .threading_bridge import run_in_thread
 from pydantic import BaseModel
 
 from auth import get_current_active_user
@@ -189,7 +190,8 @@ async def track_event(req: ProductEvent):
 
 
 @router.get("/events")
-async def event_summary(days: int = 7, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def event_summary(days: int = 7, user: dict = Depends(get_current_active_user)):
     """事件聚合 (admin): 近 N 天各事件次数 + 最近流水 (最多 50 条)。"""
     if user.get("role") != "admin":
         return {"success": False, "message": "仅管理员可查看事件统计"}

@@ -15,6 +15,7 @@ from typing import Dict, List, Optional
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
+from .threading_bridge import run_in_thread
 
 from auth import get_current_active_user
 from strength import rs as rs_mod
@@ -58,7 +59,8 @@ def _load_frame(ts_code: str, limit: int) -> pd.DataFrame:
 
 
 @router.get("/rs/{ts_code}")
-async def get_rs(
+@run_in_thread
+def get_rs(
     ts_code: str,
     benchmark: str = DEFAULT_BENCH,
     window: int = 20,
@@ -83,7 +85,8 @@ async def get_rs(
 
 
 @router.get("/rank")
-async def get_rank(
+@run_in_thread
+def get_rank(
     codes: str = Query(..., description="逗号分隔，最多 80 只"),
     window: int = 250,
     target: Optional[str] = None,
@@ -118,7 +121,8 @@ async def get_rank(
 
 
 @router.get("/turn/{ts_code}")
-async def get_turn(
+@run_in_thread
+def get_turn(
     ts_code: str,
     n: int = 18,
     m: int = 55,
@@ -142,7 +146,8 @@ async def get_turn(
 
 
 @router.get("/turn/{ts_code}/sensitivity")
-async def get_turn_sensitivity(
+@run_in_thread
+def get_turn_sensitivity(
     ts_code: str,
     limit: int = 400,
     _: Dict = Depends(get_current_active_user),

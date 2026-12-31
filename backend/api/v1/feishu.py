@@ -6,6 +6,7 @@
 import logging
 
 from fastapi import APIRouter, HTTPException, Depends, Request
+from .threading_bridge import run_in_thread
 from fastapi.responses import JSONResponse
 from typing import Dict, Any
 from datetime import datetime
@@ -77,7 +78,8 @@ async def update_feishu_config(config: Dict[str, Any], _: Dict = Depends(get_adm
 
 
 @router.post("/test")
-async def test_feishu_push(_: Dict = Depends(get_admin_user)):
+@run_in_thread
+def test_feishu_push(_: Dict = Depends(get_admin_user)):
     """测试飞书推送 - 发送简单测试消息"""
     if not feishu_config["webhook_url"]:
         raise HTTPException(status_code=400, detail="请先配置Webhook地址")

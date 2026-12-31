@@ -5,6 +5,7 @@
 """
 import asyncio
 from fastapi import APIRouter, Depends
+from .threading_bridge import run_in_thread
 from typing import Dict, Any
 from auth import get_admin_user
 
@@ -53,7 +54,8 @@ async def get_example_pool(_: Dict = Depends(get_admin_user)):
 
 
 @router.post("/example-pool/load")
-async def load_example_pool(_: Dict = Depends(get_admin_user)):
+@run_in_thread
+def load_example_pool(_: Dict = Depends(get_admin_user)):
     """把示例组合并入数据池 (去重, 不动已有标的)"""
     from refresh_service import example_codes, merge_pool
     from data_refresh_config import get_config, save_config
@@ -141,7 +143,8 @@ async def _do_pull(data: Dict[str, Any]):
 
 
 @router.get("/financial")
-async def get_financial_snapshot(code: str = None, _: Dict = Depends(get_admin_user)):
+@run_in_thread
+def get_financial_snapshot(code: str = None, _: Dict = Depends(get_admin_user)):
     """读取财务快照 (FR-3.12.1 / task 12.2)
 
     不带 code: 返回全部; 带 code: 返回单只财务指标
