@@ -18,6 +18,7 @@ from typing import Any, Dict, List
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
+from .threading_bridge import run_in_thread
 
 import jobs as jobs_mod
 from auth import get_non_guest_user
@@ -77,7 +78,8 @@ _CANDIDATE_SOURCES = ("watchlist", "calendar", "market")
 
 
 @router.get("/candidates")
-async def pattern_candidates(source: str = "watchlist", date: str = "", top_n: int = 50,
+@run_in_thread
+def pattern_candidates(source: str = "watchlist", date: str = "", top_n: int = 50,
                              user: Dict = Depends(get_non_guest_user)):
     """v7.26 (FR-13): 候选池来源解析 —— 自选股 / 当日日历新增 / 全市场(受限 TopN)。
 
@@ -129,7 +131,8 @@ def date_today() -> str:
 
 
 @router.get("/cases")
-async def list_pattern_cases(limit: int = 100,
+@run_in_thread
+def list_pattern_cases(limit: int = 100,
                              _: Dict = Depends(get_non_guest_user)):
     from pattern_match.store import list_cases
     items = list_cases(limit)

@@ -7,7 +7,9 @@
 - save_sector_flow / latest_sector_flow: 板块资金流(实时口径, 仅追加)
 表由迁移 _0004_shortterm 创建 (init_db → migrations.upgrade 启动时应用)。
 """
+import copy
 import json
+import threading
 import time
 import logging
 
@@ -17,6 +19,11 @@ from migrations import _0004_shortterm as _migrate_shortterm
 logger = logging.getLogger(__name__)
 
 _ensured = False
+# FR-759-D02: 进程内短 TTL 缓存 — save_pool 写入即失效，不延长数据陈旧度
+_POOL_MEM_TTL = 60
+_POOL_MEM_MISSING = object()
+_pool_mem = {}
+_pool_mem_lock = threading.RLock()
 
 
 def _ensure_table() -> None:
@@ -54,19 +61,53 @@ def save_pool(trade_date: str, pool_type: str, rows: list) -> None:
             conn.commit()
         finally:
             conn.close()
+    with _pool_mem_lock:
+        _pool_mem.pop((trade_date, pool_type), None)
 
 
 def load_pool(trade_date: str, pool_type: str):
-    """读取某交易日某池归一化行; 无 → None"""
+    """读取某交易日某池归一化行; 无 → None（60s 进程内缓存，写入即失效）"""
+    key = (trade_date, pool_type)
+    now = time.time()
+    with _pool_mem_lock:
+        hit = _pool_mem.get(key, _POOL_MEM_MISSING)
+        if hit is not _POOL_MEM_MISSING and now - hit[0] < _POOL_MEM_TTL:
+            return copy.deepcopy(hit[1]) if hit[1] is not None else None
     _ensure_table()
     conn = _conn()
     try:
         row = conn.execute(
             "SELECT payload FROM shortterm_pools WHERE trade_date=? AND pool_type=?",
             (trade_date, pool_type)).fetchone()
-        return json.loads(row[0]) if row and row[0] else None
+        out = json.loads(row[0]) if row and row[0] else None
     finally:
         conn.close()
+    with _pool_mem_lock:
+        _pool_mem[key] = (now, out)
+    return out
+
+
+def warm_pool_cache(recent_dates=None) -> int:
+    """FR-759-D02: 一次连接批量预热进程内池缓存，避免按日/按池重复建连。
+
+    recent_dates 用于把「表中确实无数据」的历史日期也记为 None 缓存，
+    避免 sentiment_cycle 回溯窗口反复空查询 SQLite。写入口径不变（save_pool 即失效）。
+    """
+    _ensure_table()
+    conn = _conn()
+    try:
+        rows = conn.execute(
+            "SELECT trade_date, pool_type, payload FROM shortterm_pools").fetchall()
+    finally:
+        conn.close()
+    now = time.time()
+    with _pool_mem_lock:
+        for d in (recent_dates or []):
+            for pt in ('zt', 'zb', 'prev_zt'):
+                _pool_mem.setdefault((d, pt), (now, None))
+        for d, pt, payload in rows:
+            _pool_mem[(d, pt)] = (now, json.loads(payload) if payload else None)
+    return len(rows)
 
 
 def list_dates() -> list:

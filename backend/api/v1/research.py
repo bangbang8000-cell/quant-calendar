@@ -12,6 +12,7 @@ import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends
+from .threading_bridge import run_in_thread
 from fastapi.responses import HTMLResponse
 
 from auth import get_admin_user, get_current_user
@@ -22,26 +23,32 @@ router = APIRouter(prefix='/research', tags=['research'])
 
 
 @router.get('/industry-strength')
-async def industry_strength(refresh: int = 0, limit: Optional[int] = None,
-                            user: Optional[dict] = Depends(get_current_user)):
-    """行业强度作战矩阵。默认走 24h 缓存；`refresh=1` 触发刷新（有配额成本）。"""
+@run_in_thread
+def industry_strength(refresh: int = 0, limit: Optional[int] = None,
+                      user: Optional[dict] = Depends(get_current_user)):
+    """行业强度作战矩阵。默认走 24h 缓存；`refresh=1` 触发后台刷新（有配额成本）。
+
+    FR-759-D03: 全量刷新实测 68s，冷缓存不得在请求线程同步等待，统一复用
+    start_background_refresh 单飞；缓存缺失时如实标 available=False + refreshing。
+    """
     import industry_strength as ist
     try:
-        if refresh:
-            cached = ist.get_matrix(auto_refresh=False, limit=limit)
-            if cached and cached.get('available'):
-                # v7.3.2: 全量刷新实测 68s —— 有缓存就立即返回 + 后台刷新（不卡住请求）
+        cached = ist.get_matrix(auto_refresh=False, limit=limit)
+        if cached and cached.get('available'):
+            if refresh:
                 started = ist.start_background_refresh(limit=limit)
                 return {'success': True, **cached, 'refreshing': bool(started),
                         'refresh_note': '已在后台刷新（约 1 分钟），稍后点刷新或等待自动更新'
                                         if started else '后台刷新进行中'}
-            out = ist.refresh(limit=limit)
-        else:
-            out = ist.get_matrix(auto_refresh=True, limit=limit)
+            return {'success': True, **cached}
+        started = ist.start_background_refresh(limit=limit)
+        return {'success': True, 'available': False, 'reason': 'cache_missing',
+                'refreshing': bool(started),
+                'refresh_note': '已在后台刷新（约 1 分钟），稍后点刷新或等待自动更新'
+                                if started else '后台刷新进行中'}
     except Exception as e:  # noqa: BLE001 — 取数异常如实降级, 不 500
         return {'success': True, 'available': False,
                 'reason': '%s: %s' % (type(e).__name__, str(e)[:120])}
-    return {'success': True, **out}
 
 
 @router.get('/industry-export')
@@ -82,7 +89,8 @@ async def industry_export_to_disk(_: dict = Depends(get_admin_user)):
         return {'success': False, 'message': '导出失败: %s' % str(e)[:160]}
 
 @router.get('/sentiment-pulse')
-async def sentiment_pulse(date: Optional[str] = None,
+@run_in_thread
+def sentiment_pulse(date: Optional[str] = None,
                           user: Optional[dict] = Depends(get_current_user)):
     """涨停情绪市场脉冲屏（早封率/封单留存/原因分布/板位矩阵）。"""
     import sentiment_pulse as sp
@@ -103,7 +111,8 @@ async def sentiment_pulse(date: Optional[str] = None,
 
 
 @router.get('/lhb-topology')
-async def lhb_topology(days: int = 5, end: Optional[str] = None,
+@run_in_thread
+def lhb_topology(days: int = 5, end: Optional[str] = None,
                        user: Optional[dict] = Depends(get_current_user)):
     """龙虎榜资金拓扑（概念等分 + 守恒）。days 上限 20。"""
     import lhb_topology as tp
@@ -112,9 +121,16 @@ async def lhb_topology(days: int = 5, end: Optional[str] = None,
     n = max(1, min(int(days or 5), 20))
     try:
         def _compute():
+            from concurrent.futures import ThreadPoolExecutor
             dates = trade_calendar.last_trade_dates(n, end=end) if end else \
                 trade_calendar.last_trade_dates(n)
-            results = [(d, (lhb.fetch_lhb(d, d) or {}).get('rows') or []) for d in dates]
+
+            def _fetch_one(d):
+                return d, (lhb.fetch_lhb(d, d) or {}).get('rows') or []
+
+            # FR-759-D02: 逐日龙虎榜并发取数，pool.map 保序；TTL 300s 与降级口径不变
+            with ThreadPoolExecutor(max_workers=min(5, len(dates))) as pool:
+                results = list(pool.map(_fetch_one, dates))
             return tp.build_topology(results)
 
         out = ttl_cache.cached(('lhb-topology', n, end), 300, _compute)
@@ -125,29 +141,41 @@ async def lhb_topology(days: int = 5, end: Optional[str] = None,
 
 
 @router.get('/attention-resonance')
-async def attention_resonance(period: str = 'day', window: int = 5,
+@run_in_thread
+def attention_resonance(period: str = 'day', window: int = 5,
                               user: Optional[dict] = Depends(get_current_user)):
     """热榜—股价共振（Spearman）。价格优先本地 DWH，缺库时如实降级。"""
     import attention_resonance as ar
     import hot_rank
+    import ttl_cache
     try:
-        hot = hot_rank.fetch_hot_list(period, 30)
-        rows = hot.get('rows') or []
-        closes = {}
-        try:
-            from dwh import get_backend
-            backend = get_backend()
-            if backend.status().get('available'):
-                for r in rows:
-                    code = r.get('thscode')
+        def _compute():
+            hot = hot_rank.fetch_hot_list(period, 30)
+            rows = hot.get('rows') or []
+            closes = {}
+            codes = list(dict.fromkeys(r.get('thscode') for r in rows if r.get('thscode')))
+            try:
+                from dwh import get_backend
+                backend = get_backend()
+                if backend.status().get('available') and codes:
+                    # FR-759-D02: 单次批量查询替代每只股票一次 DWH query（N+1）
+                    placeholders = ','.join(['?'] * len(codes))
                     res = backend.query(
-                        'SELECT close FROM v_daily_qfq WHERE thscode=? '
-                        'ORDER BY date DESC LIMIT ?', [code, int(window) + 1])
-                    if res.get('rows'):
-                        closes[code] = [x[0] for x in reversed(res['rows'])]
-        except Exception as e:  # noqa: BLE001 — 无 DWH 时按无面板处理
-            logger.info('共振: DWH 不可用(%s)，按无价格面板降级', e)
-        out = ar.resonance(rows, closes, window=int(window))
+                        'SELECT thscode, close FROM v_daily_qfq '
+                        'WHERE thscode IN (%s) ORDER BY thscode, date DESC' % placeholders,
+                        codes)
+                    limit_n = int(window) + 1
+                    by_code = {}
+                    for thscode, close in (res.get('rows') or []):
+                        bucket = by_code.setdefault(thscode, [])
+                        if len(bucket) < limit_n:
+                            bucket.append(close)
+                    closes = {c: list(reversed(v)) for c, v in by_code.items()}
+            except Exception as e:  # noqa: BLE001 — 无 DWH 时按无面板处理
+                logger.info('共振: DWH 不可用(%s)，按无价格面板降级', e)
+            return ar.resonance(rows, closes, window=int(window))
+
+        out = ttl_cache.cached(('attention-resonance', period, int(window)), 300, _compute)
     except ValueError as e:
         from fastapi import HTTPException
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -175,14 +203,20 @@ async def fin_quality(codes: Optional[str] = None, period: str = 'annual',
 
 
 @router.get('/pit-audit')
-async def pit_audit(target_date: Optional[str] = None,
-                    user: Optional[dict] = Depends(get_current_user)):
-    """防未来函数审计（五项检查 + 跳过标注）。"""
+@run_in_thread
+def pit_audit(target_date: Optional[str] = None,
+              user: Optional[dict] = Depends(get_current_user)):
+    """防未来函数审计（五项检查 + 跳过标注）。
+
+    FR-759-D02: 同 target_date 结果确定，叠 300s TTL + 单飞，避免重复审计。
+    """
     import datetime
     import pit_audit as pa
+    import ttl_cache
     d = target_date or datetime.date.today().strftime('%Y-%m-%d')
     try:
-        rep = pa.audit(d, input_dates=[d])
+        rep = ttl_cache.cached(('pit-audit', d), 300,
+                               lambda: pa.audit(d, input_dates=[d]))
     except Exception as e:  # noqa: BLE001
         return {'success': True, 'available': False,
                 'reason': '%s: %s' % (type(e).__name__, str(e)[:120])}
@@ -190,7 +224,8 @@ async def pit_audit(target_date: Optional[str] = None,
 
 
 @router.get('/backtest-lab')
-async def backtest_lab(lookback: int = 20, top_k: int = 10, start: Optional[str] = None,
+@run_in_thread
+def backtest_lab(lookback: int = 20, top_k: int = 10, start: Optional[str] = None,
                        in_sample_frac: float = 0.7,
                        user: Optional[dict] = Depends(get_current_user)):
     """回测实验室（DWH 面板 + lag=1 + 双边成本 + 样本内外）。无 DWH 时如实降级。"""

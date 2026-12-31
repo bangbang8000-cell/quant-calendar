@@ -21,6 +21,7 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends
+from .threading_bridge import run_in_thread
 
 from auth import get_current_active_user, get_current_user
 from shortterm import fetchers, ladder, lhb, sector_flow, store
@@ -61,12 +62,14 @@ def _load_or_fetch(date: str, pool_type: str, fetch_fn):
 
 
 @router.get("/latest-session")
-async def get_latest_session(user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_latest_session(user: Optional[dict] = Depends(get_current_user)):
     return {'success': True, 'date': latest_session()}
 
 
 @router.get("/pools")
-async def get_pools(date: str = None, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_pools(date: str = None, user: Optional[dict] = Depends(get_current_user)):
     d = date or latest_session()
     # v6.8.0 (B2.1): 落库路径同样以 Fuyao 为优先源（缺 Key/收费退场时自动回退本地）
     zt, zt_meta = _load_or_fetch(d, 'zt', lambda x: fetchers.fetch_zt_pool(x, prefer='fuyao'))
@@ -79,7 +82,8 @@ async def get_pools(date: str = None, user: Optional[dict] = Depends(get_current
 
 
 @router.get("/lhb")
-async def get_lhb(date: str = None, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_lhb(date: str = None, user: Optional[dict] = Depends(get_current_user)):
     """龙虎榜明细。
 
     V6.5 (PRD-6.5 F2): 透出 available/reason — 数据源降级时前端可见原因,
@@ -98,7 +102,8 @@ async def get_lhb(date: str = None, user: Optional[dict] = Depends(get_current_u
 
 
 @router.get("/sector-flow")
-async def get_sector_flow(indicator: str = '今日', sector_type: str = '行业资金流',
+@run_in_thread
+def get_sector_flow(indicator: str = '今日', sector_type: str = '行业资金流',
                           user: Optional[dict] = Depends(get_current_user)):
     """板块资金流。V5.2.3: 先读 store 缓存(今日 10min / 5日10日 1h 新鲜度), 命中则秒开;
     未命中才实时抓(东财→同花顺兜底)并落盘。
@@ -150,7 +155,8 @@ async def get_dates(user: Optional[dict] = Depends(get_current_user)):
 
 
 @router.get("/dates/summary")
-async def get_dates_summary(limit: int = 15,
+@run_in_thread
+def get_dates_summary(limit: int = 15,
                             user: Optional[dict] = Depends(get_current_user)):
     """V5.15 (F7): 近 N 个已抓取交易日核心指标摘要 — 供复盘左列表对比选择。
 
@@ -194,7 +200,8 @@ async def get_dates_summary(limit: int = 15,
 
 
 @router.post("/capture")
-async def capture(date: str = None, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def capture(date: str = None, user: dict = Depends(get_current_active_user)):
     """抓取三池 + 龙虎榜 + 昨日涨停表现(定稿记录)并入库(调度/手动触发)"""
     d = date or latest_session()
     results = {}
@@ -262,7 +269,8 @@ def _baselines_from_history(date: str, days: int = 10) -> dict:
 
 
 @router.get("/emotion")
-async def get_emotion(date: str = None, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_emotion(date: str = None, user: Optional[dict] = Depends(get_current_user)):
     d = date or latest_session()
     metrics = emotion_metrics.build_metrics(d)
     zt = store.load_pool(d, 'zt')
@@ -271,7 +279,8 @@ async def get_emotion(date: str = None, user: Optional[dict] = Depends(get_curre
 
 
 @router.get("/market-facts")
-async def get_market_facts(date: str = None, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_market_facts(date: str = None, user: Optional[dict] = Depends(get_current_user)):
     d = date or latest_session()
     return {'success': True, **market_facts.build_facts(d)}
 
@@ -303,7 +312,8 @@ def _build_conditions(date: str, custom: str = None) -> list:
 
 
 @router.get("/verification")
-async def get_verification(date: str = None, custom: str = None,
+@run_in_thread
+def get_verification(date: str = None, custom: str = None,
                            user: Optional[dict] = Depends(get_current_user)):
     d = date or latest_session()
     conds = _build_conditions(d, custom)
@@ -312,7 +322,8 @@ async def get_verification(date: str = None, custom: str = None,
 
 
 @router.get("/verification/history")
-async def get_verification_history(date: str = None,
+@run_in_thread
+def get_verification_history(date: str = None,
                                    user: dict = Depends(get_current_active_user)):
     """读取某日已落盘的验证条件(供次日核验回看)"""
     d = date or latest_session()
@@ -321,7 +332,8 @@ async def get_verification_history(date: str = None,
 
 
 @router.get("/verification/verify")
-async def verify_conditions(source_date: str = None, target_date: str = None,
+@run_in_thread
+def verify_conditions(source_date: str = None, target_date: str = None,
                             user: dict = Depends(get_current_active_user)):
     """V5.2.4 (T-5.2.44): 次日核验 — 用 source 日落盘条件阈值, 对 target 日实际值三态核验。
 
@@ -348,7 +360,8 @@ async def verify_conditions(source_date: str = None, target_date: str = None,
 
 
 @router.get("/weekly")
-async def get_weekly(end: str = None, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_weekly(end: str = None, user: Optional[dict] = Depends(get_current_user)):
     return {'success': True, **weekly.industry_heat(end=end)}
 
 
@@ -402,28 +415,41 @@ def _cached_bundle(date: str, refresh: bool = False) -> dict:
 
 
 @router.get("/overview")
-async def get_overview(date: str = None, custom: str = None, refresh: int = 0,
+@run_in_thread
+def get_overview(date: str = None, custom: str = None, refresh: int = 0,
                        user: Optional[dict] = Depends(get_current_user)):
+    # FR-759-D02: 60s TTL + 单飞（refresh=1 强制重算）；比 bundle 600s 更短，不延长陈旧度
+    import ttl_cache
     from datetime import datetime
     d = date or latest_session()
-    bundle = _cached_bundle(d, refresh=bool(refresh))
-    conditions = _build_conditions(d, custom)
-    # V5.2.4 (T-5.2.46): 数据新鲜度状态条(已收盘/盘中/历史)
-    today = datetime.now().strftime('%Y-%m-%d')
-    session_status = {
-        'today': today, 'is_trade_day': is_trade_day(today),
-        'settled': is_settled(today), 'latest_session': latest_session(),
-    }
-    return {'success': True, 'date': d,
-            'session_status': session_status,
-            'emotion': {k: bundle[k] for k in ('money_effect', 'promotion',
-                                               'consec_premium', 'sentiment_cycle')},
-            'facts': {k: bundle[k] for k in ('seal_quality', 'loss_effect',
-                                             'feedback_matrix', 'theme_structure')},
-            'ladder': bundle['ladder'],
-            'conditions': conditions,
-            'summary': verification.summarize(conditions),
-            'weekly': weekly.industry_heat(end=d)}
+    force = bool(refresh)
+    key = ('shortterm-overview', str(d), str(custom or ''))
+
+    def _compute():
+        bundle = _cached_bundle(d, refresh=force)
+        conditions = _build_conditions(d, custom)
+        # V5.2.4 (T-5.2.46): 数据新鲜度状态条(已收盘/盘中/历史)
+        today = datetime.now().strftime('%Y-%m-%d')
+        session_status = {
+            'today': today, 'is_trade_day': is_trade_day(today),
+            'settled': is_settled(today), 'latest_session': latest_session(),
+        }
+        return {'success': True, 'date': d,
+                'session_status': session_status,
+                'emotion': {k: bundle[k] for k in ('money_effect', 'promotion',
+                                                   'consec_premium', 'sentiment_cycle')},
+                'facts': {k: bundle[k] for k in ('seal_quality', 'loss_effect',
+                                                 'feedback_matrix', 'theme_structure')},
+                'ladder': bundle['ladder'],
+                'conditions': conditions,
+                'summary': verification.summarize(conditions),
+                'weekly': weekly.industry_heat(end=d)}
+
+    if force:
+        out = _compute()
+        ttl_cache.put(key, out, 60)
+        return out
+    return ttl_cache.cached(key, 60, _compute)
 
 
 # ---------- V5.2.2: AI 多视角复盘与闭环 ----------
@@ -459,7 +485,8 @@ def _review_bundle(date: str) -> dict:
 
 
 @router.post("/review")
-async def run_review(date: str = None, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def run_review(date: str = None, user: dict = Depends(get_current_active_user)):
     """运行多分析师 + 裁判, 产出结构化盘面研判并落盘"""
     d = date or latest_session()
     invoke = _build_llm_invoke()
@@ -478,7 +505,8 @@ async def run_review(date: str = None, user: dict = Depends(get_current_active_u
 
 
 @router.get("/review")
-async def get_review(date: str = None, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_review(date: str = None, user: Optional[dict] = Depends(get_current_user)):
     """读取已落盘复盘; 无 → None"""
     d = date or latest_session()
     rows = store.load_pool(d, 'review')
@@ -486,14 +514,16 @@ async def get_review(date: str = None, user: Optional[dict] = Depends(get_curren
 
 
 @router.get("/review/dates")
-async def get_review_dates(user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_review_dates(user: Optional[dict] = Depends(get_current_user)):
     """复盘历史检索: 已落盘复盘日期列表"""
     dates = [d for d in store.list_dates() if store.load_pool(d, 'review')]
     return {'success': True, 'dates': dates}
 
 
 @router.post("/review/chat")
-async def review_chat(payload: dict, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def review_chat(payload: dict, user: dict = Depends(get_current_active_user)):
     """追问聊天: 基于已落盘复盘上下文回答(不脑补)"""
     d = payload.get('date') or latest_session()
     question = (payload.get('question') or '').strip()
@@ -520,7 +550,8 @@ async def review_chat(payload: dict, user: dict = Depends(get_current_active_use
 
 
 @router.get("/reflection")
-async def get_reflection(date: str = None, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_reflection(date: str = None, user: Optional[dict] = Depends(get_current_user)):
     """反思与战绩记分板(昨日 vs 今日三路投票 + 记分)"""
     d = date or latest_session()
     out = {'success': True, 'date': d}
@@ -534,7 +565,8 @@ async def get_reflection(date: str = None, user: Optional[dict] = Depends(get_cu
 
 
 @router.post("/intraday/snapshot")
-async def post_intraday_snapshot(date: str = None,
+@run_in_thread
+def post_intraday_snapshot(date: str = None,
                                  user: dict = Depends(get_current_active_user)):
     """盘中核验快照: 接受判据(过点拒绝/历史不现抓) + 三池情绪快照 + 落盘"""
     from datetime import datetime
@@ -559,7 +591,8 @@ async def post_intraday_snapshot(date: str = None,
 
 
 @router.get("/intraday")
-async def get_intraday(date: str = None, user: Optional[dict] = Depends(get_current_user)):
+@run_in_thread
+def get_intraday(date: str = None, user: Optional[dict] = Depends(get_current_user)):
     """某日已采集的盘中快照列表(按时点排序)"""
     from datetime import datetime
     d = date or datetime.now().strftime('%Y-%m-%d')
@@ -572,14 +605,16 @@ async def get_intraday(date: str = None, user: Optional[dict] = Depends(get_curr
 
 
 @router.get("/backtest")
-async def get_backtest(date: str = None, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def get_backtest(date: str = None, user: dict = Depends(get_current_active_user)):
     """涨停样本统计(分情绪环境, 窗口 20/30/60/90)"""
     d = date or latest_session()
     return {'success': True, **backtest.sample_stats(d)}
 
 
 @router.get("/drift")
-async def get_drift(date: str = None, user: dict = Depends(get_current_active_user)):
+@run_in_thread
+def get_drift(date: str = None, user: dict = Depends(get_current_active_user)):
     """结构漂移(近10天 vs 前20天 中位数)"""
     d = date or latest_session()
     return {'success': True, **archive.detect_structure_drift(d)}

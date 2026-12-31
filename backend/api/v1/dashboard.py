@@ -4,6 +4,7 @@
 仪表盘 API 路由
 """
 from fastapi import APIRouter, HTTPException
+from .threading_bridge import run_in_thread
 
 from dashboard_api import analyzer
 from data_parser import parser
@@ -29,10 +30,13 @@ async def get_available_dates():
 
 
 @router.get("/dashboard")
-async def get_dashboard_overview():
-    """获取仪表盘总览数据"""
+@run_in_thread
+def get_dashboard_overview():
+    """获取仪表盘总览数据（FR-759-D02: 复用 analyzer 60s TTL，补同 key 单飞）"""
+    import ttl_cache
     try:
-        data = analyzer.get_overview()
+        data = ttl_cache.cached(
+            ('dashboard-overview',), analyzer._cache_ttl, analyzer.get_overview)
         return {
             "success": True,
             "data": data

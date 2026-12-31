@@ -80,6 +80,82 @@ def warm_industry_matrix(max_age_hours=20):
         return False
 
 
+def _asgi_prewarm(urls, concurrency=6):
+    """通过 ASGI 并发预热 URL 列表（领域层不直接 import API 层，避免反向依赖）。"""
+    import asyncio
+    import httpx
+    import auth
+    import main_new
+
+    token = auth.create_access_token({'sub': 'admin'})
+
+    async def _run():
+        sem = asyncio.Semaphore(concurrency)
+        headers = {'Authorization': 'Bearer ' + token}
+
+        async def _one(client, url):
+            async with sem:
+                try:
+                    await client.get(url, headers=headers, timeout=20)
+                except Exception as exc:  # noqa: BLE001 — 预热失败绝不影响服务
+                    logger.info('[warmup] 端点预热失败（忽略）: %s: %s', url, exc)
+
+        transport = httpx.ASGITransport(app=main_new.app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url='http://warmup'
+        ) as client:
+            await asyncio.gather(*(_one(client, u) for u in urls))
+
+    asyncio.run(_run())
+
+
+def warm_quote_summary(code='000001.SH'):
+    """FR-759-D05: 预热首页默认指数行情摘要（首次冷取数约 2.4s）。"""
+    try:
+        _asgi_prewarm(('/api/market/quote-summary/' + code,), concurrency=1)
+        logger.info('[warmup] quote-summary 预热完成: %s', code)
+        return True
+    except Exception as e:  # noqa: BLE001 — 预热失败绝不影响服务
+        logger.info('[warmup] quote-summary 预热失败（忽略）: %s', e)
+        return False
+
+
+# FR-759-D05: 短线概览页首次冷加载涉及的端点（与 logic-sentiment.js / shortterm-page.js 对齐）
+_SHORTTERM_WARM_URLS = (
+    '/api/shortterm/overview',
+    '/api/shortterm/review',
+    '/api/shortterm/dates/summary',
+    '/api/shortterm/auction',
+    '/api/shortterm/hot-list?period=day&limit=10',
+    '/api/shortterm/anomaly?page=1&size=5',
+    '/api/events/flash?limit=15',
+    '/api/research/industry-strength',
+    '/api/research/pit-audit',
+    '/api/research/backtest-lab?lookback=20&top_k=10',
+    '/api/research/sentiment-pulse',
+    '/api/research/lhb-topology?days=3',
+    '/api/research/attention-resonance?window=5',
+    '/api/shortterm/pools',
+    '/api/shortterm/lhb',
+    '/api/market/reviews',
+    # 首轮冷取数较慢、且前端有超时重试的端点（不改 TTL，仅预热既有缓存）
+    '/api/market/merrill-clock',
+    '/api/shortterm/sector-flow',
+    '/api/pattern/cases',
+)
+
+
+def warm_shortterm_overview():
+    """进程内预热短线概览页缓存（并发上限 6，失败静默，不影响服务）。"""
+    try:
+        _asgi_prewarm(_SHORTTERM_WARM_URLS)
+        logger.info('[warmup] 短线概览缓存预热完成：%d 个端点', len(_SHORTTERM_WARM_URLS))
+        return True
+    except Exception as e:  # noqa: BLE001 — 预热失败绝不影响服务
+        logger.info('[warmup] 短线概览预热失败（忽略）: %s', e)
+        return False
+
+
 def start_background(delay=None):
     """启动后台预热线程（幂等）。"""
     global _started
@@ -91,8 +167,10 @@ def start_background(delay=None):
     def _run():
         import time
         time.sleep(max(0.0, d))
+        warm_quote_summary()
         warm_backtest_lab()
         warm_industry_matrix()
+        warm_shortterm_overview()
 
     t = threading.Thread(target=_run, name='qc-warmup', daemon=True)
     t.start()

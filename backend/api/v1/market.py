@@ -4,6 +4,7 @@
 市场行情 API 路由
 """
 from fastapi import APIRouter, Depends, Request
+from .threading_bridge import run_in_thread, run_sync
 from typing import Dict, Any, Optional
 import logging
 from auth import get_admin_user, get_current_active_user, get_current_user
@@ -17,32 +18,30 @@ router = APIRouter(prefix="/market", tags=["市场行情"])
 
 # FR-751-E01 单一来源常量（同步 docs/PERF-BASELINE.md §7）
 OVERVIEW_CACHE_TTL_SEC = 10
-
+# FR-759-D05: 过期后台刷新（TTL 数值不变，刷新不阻塞页面）
+from market_overview_swr import OverviewSWRCache
+overview_swr = OverviewSWRCache(OVERVIEW_CACHE_TTL_SEC)
 
 @router.get("/overview")
 async def get_market_overview(date: Optional[str] = None, request: Request = None):
-    """获取市场概览 - 各主要指数行情（聚合缓存 + 单飞）
+    """获取市场概览 - 各主要指数行情（短 TTL + 过期后台刷新 + 冷单飞）
 
     v7.25 FR-6: 取数阻塞放工作线程；v7.51 FR-751-E01: 同一 date 并发合并为
-    一次外部取数，短 TTL 缓存复用 cache.py（含 ns/data_version 单一来源）。
-    cache_hit 为 0(冷/主导取数) 或 1(warm)；phase 供 [req] 阶段归因。
+    一次外部取数；v7.59 FR-759-D05: TTL 10s 到期后返回上次值并后台单飞刷新，
+    不再让 5s 上游连接超时阻塞页面。cache_hit 为 0(冷/主导取数) 或 1(warm/stale)。
     """
-    import asyncio
     key = "overview:date=" + (date or "latest")
 
     def _producer():
         return market_data.get_market_overview(date)
 
-    value, hit, phase = await asyncio.to_thread(
-        _cache.cached_singleflight, key, OVERVIEW_CACHE_TTL_SEC, _producer
-    )
+    value, hit, phase = await run_sync(overview_swr.get, key, _producer)
     if request is not None:
         request.state.phase = phase
         request.state.cache_hit = int(hit)
     resp = dict(value) if isinstance(value, dict) else {"success": True, "data": value}
     resp["cache_hit"] = int(hit)
     return resp
-
 
 @router.get("/merrill-clock")
 async def get_merrill_clock():
@@ -52,16 +51,13 @@ async def get_merrill_clock():
     同步调用会阻塞整个 uvicorn 事件循环（实测 /api/market/merrill-clock 阻塞 163s,
     期间所有请求排队）。改用 asyncio.to_thread 放到工作线程, 事件循环保持响应。
     """
-    import asyncio
-    return await asyncio.to_thread(merrill_clock.determine_stage)
-
+    return await run_sync(merrill_clock.determine_stage)
 
 @router.get("/merrill-clock/stages")
 async def get_merrill_stages():
     """v3.0: 获取美林时钟四阶段配置（统一数据源）"""
     from merrill_clock import STAGES
     return {"success": True, "data": STAGES}
-
 
 @router.get("/merrill-clock/stage/{stage_name}")
 async def get_merrill_stage_detail(stage_name: str):
@@ -70,7 +66,6 @@ async def get_merrill_stage_detail(stage_name: str):
     if detail:
         return {"success": True, "data": detail}
     return {"success": False, "message": f"未知阶段名称: {stage_name}"}
-
 
 @router.get("/merrill-clock/history")
 async def get_merrill_history():
@@ -83,7 +78,6 @@ async def get_merrill_history():
         return {"success": True, "data": data}
     except Exception as e:
         return {"success": False, "message": str(e)}
-
 
 @router.get("/merrill-clock/timeline")
 async def get_merrill_timeline():
@@ -111,7 +105,6 @@ async def get_merrill_timeline():
         return {"success": True, "data": build_timeline(transitions, current_stage, current_start)}
     except Exception as exc:
         return {"success": False, "message": str(exc)}
-
 
 @router.get("/merrill-clock/snapshots")
 async def get_merrill_snapshots(limit: int = 30):
@@ -149,7 +142,6 @@ async def get_merrill_snapshots(limit: int = 30):
     except Exception as exc:
         return {"success": False, "message": str(exc)}
 
-
 @router.post("/merrill-clock/reevaluate")
 async def reevaluate_merrill(_: Dict = Depends(get_admin_user)):
     """强制重评估美林时钟（忽略缓存）"""
@@ -161,7 +153,6 @@ async def reevaluate_merrill(_: Dict = Depends(get_admin_user)):
     except Exception as e:
         logger.error(f"美林时钟重评估失败: {e}")
         return {"success": False, "message": f"重评估失败: {str(e)}"}
-
 
 @router.get("/performance/{ts_code}")
 async def get_performance(ts_code: str, user: dict = Depends(get_current_active_user)):
@@ -205,7 +196,6 @@ async def get_performance(ts_code: str, user: dict = Depends(get_current_active_
         logger.warning('performance express(%s) 失败: %s', ts_code, e)
     return {'success': True, 'ts_code': ts_code, **out}
 
-
 def _fmt(v):
     """YYYYMMDD int → YYYY-MM-DD str; 其余原样"""
     if isinstance(v, (int, float)) and v and not (isinstance(v, float) and v != v):
@@ -220,8 +210,6 @@ def _fmt(v):
             return None
     return v
 
-
-
 @router.get("/kline/{ts_code}")
 async def get_kline(ts_code: str, period: str = "daily", limit: int = 60):
     """获取K线数据（支持股票和指数）
@@ -231,10 +219,9 @@ async def get_kline(ts_code: str, period: str = "daily", limit: int = 60):
         period: 周期: daily=日线, weekly=周线, monthly=月线
         limit: 返回条数
     """
-    import asyncio
     # V5.4.1 (R1 / FR-5.4.8 可用化): 分钟数据降级日线时透传 degraded_from, 前端展示提示
     from data_sources import data_source_manager as _dsm
-    result = await asyncio.to_thread(_dsm.get_kline_data, ts_code, period, limit)
+    result = await run_sync(_dsm.get_kline_data, ts_code, period, limit)
     if result and result.get('data'):
         resp = {"success": True, "data": result["data"], "period": period,
                 "data_source": result.get("data_source")}
@@ -244,11 +231,10 @@ async def get_kline(ts_code: str, period: str = "daily", limit: int = 60):
             resp['message'] = f'分钟数据({result["degraded_from"]})暂不可用, 已降级展示日线'
         return resp
     # 兼容旧路径: 直接调用 get_kline_data (部分调用方)
-    data = await asyncio.to_thread(get_kline_data, ts_code, period, limit)
+    data = await run_sync(get_kline_data, ts_code, period, limit)
     if data:
         return {"success": True, "data": data, "period": period}
     return {"success": False, "message": "获取K线数据失败"}
-
 
 # v1.8.0: 多数据源配置 API
 @router.get('/datasource/config')
@@ -317,10 +303,6 @@ async def test_datasource(source: str, _: Dict = Depends(get_admin_user)):
     from data_sources import data_source_manager
     result = data_source_manager.test_connection(source)
     return result
-
-
-
-
 
 @router.get('/datasource/status')
 async def get_datasource_status():
@@ -429,7 +411,8 @@ async def run_data_pipeline(_: Dict = Depends(get_admin_user)):
         return {"success": False, "message": f"数据管线执行失败: {e}"}
 
 @router.post('/tushare/sync')
-async def sync_tushare_data(_: Dict = Depends(get_admin_user)):
+@run_in_thread
+def sync_tushare_data(_: Dict = Depends(get_admin_user)):
     """从 Tushare 同步股票基础信息（股票代码、名称等）"""
     try:
         from stock_info import stock_manager
@@ -583,11 +566,13 @@ async def get_industry_heatmap():
 # V5.15 (F8.2): 每日复盘日期指标摘要 — 与复盘日历 (dates/summary) 口径一致
 # 轻量提取 赚钱效应/情绪/涨停, 供每日复盘左侧中栏展示; 内存缓存避免重复计算
 _review_summary_cache: Dict[str, dict] = {}
+_review_summary_lock = __import__('threading').RLock()
 
 
 def _review_date_summary(date: str) -> dict:
     """提取单日核心指标 (money_effect/emotion_score/zt_count), 单日异常降级为 None。"""
-    cached = _review_summary_cache.get(date)
+    with _review_summary_lock:
+        cached = _review_summary_cache.get(date)
     if cached is not None:
         return cached
     try:
@@ -605,22 +590,32 @@ def _review_date_summary(date: str) -> dict:
     except Exception as ex:  # noqa: BLE001 — 单日异常降级, 不拖垮列表
         logger.warning('review summary %s 提取失败: %s', date, ex)
         out = {'money_effect': None, 'emotion_score': None, 'emotion_rising': None, 'zt_count': None}
-    _review_summary_cache[date] = out
-    if len(_review_summary_cache) > 120:  # 简单上限, 防无界增长
-        _review_summary_cache.clear()
+    with _review_summary_lock:
+        _review_summary_cache[date] = out
+        if len(_review_summary_cache) > 120:  # 简单上限, 防无界增长
+            _review_summary_cache.clear()
     return out
 
 
 @router.get("/reviews")
-async def get_market_reviews(limit: int = 30):
+@run_in_thread
+def get_market_reviews(limit: int = 30):
     """获取市场复盘报告列表 (按日期倒序), 每项附加日期指标摘要 (中栏信息)。"""
-    from market_review import list_reviews
-    data = list_reviews(limit=limit)
-    for item in data:
-        d = item.get('date')
-        if d:
-            item['summary'] = _review_date_summary(d)
-    return {"success": True, "data": data}
+    import ttl_cache
+    def _compute():
+        from concurrent.futures import ThreadPoolExecutor
+        from shortterm import store, trade_calendar
+        from market_review import list_reviews
+        store.warm_pool_cache(trade_calendar.last_trade_dates(90))
+        data = list_reviews(limit=limit)
+        dates = [item.get('date') for item in data]
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            summaries = list(pool.map(_review_date_summary, dates))
+        for item, d, summary in zip(data, dates, summaries):
+            if d:
+                item['summary'] = summary
+        return {"success": True, "data": data}
+    return ttl_cache.cached(('market-reviews', int(limit)), 60, _compute)
 
 
 @router.get("/review")
@@ -640,10 +635,9 @@ async def factor_ic_report(user: dict = Depends(get_current_active_user)):
     V4.7.4: 真实取数可能 10-30s, 用 asyncio.to_thread 避免阻塞事件循环
     (与 V4.7 kline/stock_history 的 to_thread 修复一致)。
     """
-    import asyncio
     from factor_ic import get_factor_ic_report
     try:
-        data = await asyncio.to_thread(get_factor_ic_report)
+        data = await run_sync(get_factor_ic_report)
         return {"success": True, "data": data}
     except Exception as e:
         logger.warning("因子 IC 报告失败 (降级): %s", e)
@@ -653,7 +647,8 @@ async def factor_ic_report(user: dict = Depends(get_current_active_user)):
 # ─── v3.17.7 (FR-3.17.7): 盘中增强 — 异动扫描 + 事件提醒（离线日线级） ──────
 
 @router.get("/scan")
-async def market_scan(date: Optional[str] = None, pool: str = "all",
+@run_in_thread
+def market_scan(date: Optional[str] = None, pool: str = "all",
                       # V5.3.15 (T-MR.2): 可选鉴权 — 游客可看 strategies/all 池, 自选需登录
                       user: Optional[dict] = Depends(get_current_user)):
     """异动扫描（离线日线级）

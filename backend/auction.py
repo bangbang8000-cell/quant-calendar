@@ -145,11 +145,23 @@ def fetch_benchmark():
 
 
 def auction_bundle(codes=None, date=None, page=1, size=20):
-    """聚合端点：一次返回快照/机会/日期/基准，减少前端请求数。"""
-    snap = fetch_snapshot(codes) if codes else {'available': False, 'reason': 'no_codes'}
-    opps = fetch_opportunities(date, page, size)
-    dates = fetch_dates()
-    bench = fetch_benchmark()
+    """聚合端点：一次返回快照/机会/日期/基准，减少前端请求数。
+
+    FR-759-D02: 四项上游取数并发化（pool.map 保序），避免 3×上游读超时串行叠加到 50s 级；
+    返回结构、TTL 与降级口径不变。
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _snap():
+        return fetch_snapshot(codes) if codes else {'available': False, 'reason': 'no_codes'}
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_snap = pool.submit(_snap)
+        f_opps = pool.submit(fetch_opportunities, date, page, size)
+        f_dates = pool.submit(fetch_dates)
+        f_bench = pool.submit(fetch_benchmark)
+        snap, opps, dates, bench = (
+            f_snap.result(), f_opps.result(), f_dates.result(), f_bench.result())
     any_ok = any(x.get('available') for x in (snap, opps, dates, bench))
     return {
         'available': any_ok,

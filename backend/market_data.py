@@ -7,6 +7,8 @@
 import numpy as np
 import json
 import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, date
 import logging
 from paths import MARKET_CACHE_FILE as CACHE_FILE
@@ -59,6 +61,15 @@ MARKET_REFRESH_INTERVAL = 20       # 交易时段刷新间隔（秒，PRD 要求
 POST_CLOSE_RETRY = 60              # 收盘确认窗口短 TTL（秒）
 POST_CLOSE_CONFIRM_START = (15, 5) # 15:05 起短 TTL 重试直至确认当日 trade_date
 HISTORICAL_CACHE_TTL = 7 * 86400   # 指定历史日期的指数数据（不随时间变化）
+
+
+class _IndexFlight:
+    """FR-759-D04: 同 key 指数取数单飞任务（不引入新缓存底座，仅合并并发请求）"""
+    __slots__ = ('event', 'value')
+
+    def __init__(self):
+        self.event = threading.Event()
+        self.value = None
 
 
 def _now():
@@ -164,6 +175,10 @@ class MarketData:
 
     def __init__(self):
         self.cache = self._load_cache()
+        # FR-759-D01: 指数取数并发化后，self.cache 与磁盘落盘会被多线程并发访问
+        self._cache_lock = threading.RLock()
+        self._flight_lock = threading.Lock()
+        self._flights = {}  # cache_key -> _IndexFlight
         # 使用统一数据源管理器
         from data_sources import data_source_manager
         self.ds_manager = data_source_manager
@@ -206,11 +221,22 @@ class MarketData:
         return {}
 
     def _save_cache(self):
-        """保存缓存"""
-        os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
-        with open(CACHE_FILE, 'w', encoding='utf-8') as f:
+        """保存缓存（锁内快照 + 原子替换，避免并发写坏 JSON）"""
+        with self._cache_lock:
             # v3.15.1: default=str 兜底 — 任何未被规范化的 date/datetime 不阻塞落盘
-            json.dump(self.cache, f, ensure_ascii=False, indent=2, default=str)
+            payload = json.dumps(self.cache, ensure_ascii=False, indent=2, default=str)
+        os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
+        tmp = f"{CACHE_FILE}.{os.getpid()}.{threading.get_ident()}.tmp"
+        try:
+            with open(tmp, 'w', encoding='utf-8') as f:
+                f.write(payload)
+            os.replace(tmp, CACHE_FILE)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError as exc:
+                    logger.warning("清理缓存临时文件失败: %s", exc)
 
     def _is_cache_valid(self, cache_key, historical=False):
         """检查缓存是否有效
@@ -219,10 +245,10 @@ class MarketData:
         未确认则短 TTL 重试，确认后转长 TTL，避免把旧收盘价锁一整晚。
         指定历史日期的数据不随时间变化，使用固定长 TTL。
         """
-        if cache_key not in self.cache:
-            return False
-
-        cache_data = self.cache[cache_key]
+        with self._cache_lock:
+            if cache_key not in self.cache:
+                return False
+            cache_data = self.cache[cache_key]
         try:
             cache_time = datetime.fromisoformat(cache_data['fetch_time'])
         except (KeyError, TypeError, ValueError):
@@ -238,35 +264,57 @@ class MarketData:
         return (now - cache_time).total_seconds() < cache_duration
 
     def get_index_daily(self, ts_code, trade_date=None):
-        """获取指数日线数据"""
+        """获取指数日线数据（缓存读写持锁 + 同 key 单飞 + 上游取数并发）"""
         cache_key = f"index_{ts_code}_{trade_date or 'latest'}"
 
-        # 检查缓存是否有效
-        if self._is_cache_valid(cache_key, historical=bool(trade_date)):
-            return self.cache[cache_key]['data']
+        # 快路径：缓存有效
+        with self._cache_lock:
+            if self._is_cache_valid(cache_key, historical=bool(trade_date)):
+                return self.cache[cache_key]['data']
 
-        # 使用统一数据源管理器
-        result = self.ds_manager.get_index_daily(ts_code, trade_date)
-        if result:
-            # v3.15.1: 实时源 trade_date 可能为 datetime.date (tushare/akshare) —
-            # 归一化字符串, 否则写缓存 (json.dump) 与 API 响应序列化双双 500
-            if isinstance(result.get('trade_date'), (datetime, date)):
-                result['trade_date'] = result['trade_date'].strftime('%Y%m%d')
-            # 存入缓存
-            self.cache[cache_key] = {
-                'fetch_time': _now().isoformat(),
-                'data': result
-            }
-            self._save_cache()
-            return result
+        # 同 key 并发合并：避免多个工作线程同时击穿缓存打同一指数
+        with self._flight_lock:
+            flight = self._flights.get(cache_key)
+            if flight is None:
+                flight = _IndexFlight()
+                self._flights[cache_key] = flight
+                leader = True
+            else:
+                leader = False
+        if not leader:
+            flight.event.wait(timeout=30)
+            return flight.value if flight.value is not None else self._get_mock_data(ts_code)
 
-        # 所有数据源都失败，使用模拟数据
-        return self._get_mock_data(ts_code)
+        try:
+            # 使用统一数据源管理器
+            result = self.ds_manager.get_index_daily(ts_code, trade_date)
+            if result:
+                # v3.15.1: 实时源 trade_date 可能为 datetime.date (tushare/akshare) —
+                # 归一化字符串, 否则写缓存 (json.dump) 与 API 响应序列化双双 500
+                if isinstance(result.get('trade_date'), (datetime, date)):
+                    result['trade_date'] = result['trade_date'].strftime('%Y%m%d')
+                # 存入缓存
+                with self._cache_lock:
+                    self.cache[cache_key] = {
+                        'fetch_time': _now().isoformat(),
+                        'data': result
+                    }
+                    self._save_cache()
+                flight.value = result
+                return result
+
+            # 所有数据源都失败，使用模拟数据
+            flight.value = self._get_mock_data(ts_code)
+            return flight.value
+        finally:
+            with self._flight_lock:
+                self._flights.pop(cache_key, None)
+            flight.event.set()
 
     def _get_mock_data(self, ts_code):
         """生成模拟数据（API不可用时）"""
-        # 固定随机种子，同一天返回相同结果
-        np.random.seed(int(_now().strftime('%Y%m%d')) + hash(ts_code) % 100000)
+        # 固定随机种子，同一天返回相同结果；局部 RandomState 避免并发调用污染全局随机状态
+        rng = np.random.RandomState(int(_now().strftime('%Y%m%d')) + hash(ts_code) % 100000)
         # 基础点位映射
         base_points = {
             '000001.SH': 4135,
@@ -279,7 +327,7 @@ class MarketData:
         base = base_points.get(ts_code, 3000)
 
         # 随机波动 ±2%
-        change_pct = np.random.uniform(-0.02, 0.02)
+        change_pct = rng.uniform(-0.02, 0.02)
         point = base * (1 + change_pct)
         change_amount = base * change_pct
 
@@ -289,15 +337,26 @@ class MarketData:
             'close': round(point, 2),
             'pct_chg': round(change_pct * 100, 2),
             'change': round(change_amount, 2),
-            'open': round(point * (1 + np.random.uniform(-0.005, 0.005)), 2),
-            'high': round(point * (1 + abs(np.random.uniform(0, 0.01))), 2),
-            'low': round(point * (1 - abs(np.random.uniform(0, 0.01))), 2),
-            'vol': round(np.random.uniform(1000000, 5000000), 0),
-            'amount': round(np.random.uniform(100000, 500000), 0),
+            'open': round(point * (1 + rng.uniform(-0.005, 0.005)), 2),
+            'high': round(point * (1 + abs(rng.uniform(0, 0.01))), 2),
+            'low': round(point * (1 - abs(rng.uniform(0, 0.01))), 2),
+            'vol': round(rng.uniform(1000000, 5000000), 0),
+            'amount': round(rng.uniform(100000, 500000), 0),
             'data_source': 'mock',
             'is_mock': True,
             'mock_reason': '所有数据源(sxsc-tushare/tushare/akshare)均不可用'
         }
+
+    def _fetch_all_indices(self, date=None, configs=None):
+        """并发拉取全部指数，返回 [(idx_key, config, index_data), ...] 且保持 INDEX_CONFIG 顺序。"""
+        items = list(INDEX_CONFIG.items() if configs is None else configs)
+
+        def _fetch(item):
+            idx_key, config = item
+            return idx_key, config, self.get_index_daily(config['code'], date)
+
+        with ThreadPoolExecutor(max_workers=min(len(items), 8)) as pool:
+            return list(pool.map(_fetch, items))
 
     def refresh_market_indices(self, trade_date=None):
         """强制刷新全部指数（忽略缓存），供收盘/盘前调度使用。
@@ -305,11 +364,11 @@ class MarketData:
         返回 (ok, detail)：ok=至少一个指数拿到真实数据；detail 描述是否确认当日终值。
         mock 数据不会被写入持久缓存。
         """
-        results = []
-        for config in INDEX_CONFIG.values():
-            cache_key = f"index_{config['code']}_{trade_date or 'latest'}"
-            self.cache.pop(cache_key, None)
-            results.append(self.get_index_daily(config['code'], trade_date))
+        with self._cache_lock:
+            for config in INDEX_CONFIG.values():
+                cache_key = f"index_{config['code']}_{trade_date or 'latest'}"
+                self.cache.pop(cache_key, None)
+        results = [row[2] for row in self._fetch_all_indices(trade_date)]
         self._save_cache()
         today = _now().strftime('%Y%m%d')
         real = [r for r in results if r and r.get('data_source') != 'mock']
@@ -334,8 +393,8 @@ class MarketData:
             'indices': []
         }
 
-        for idx_key, config in INDEX_CONFIG.items():
-            index_data = self.get_index_daily(config['code'], date)
+        # FR-759-D01: 6 个指数上游取数并发化（原串行 6×上游超时 = 10s 级）
+        for idx_key, config, index_data in self._fetch_all_indices(date):
             overview['indices'].append({
                 'id': idx_key,
                 'code': config['code'],

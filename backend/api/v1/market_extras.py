@@ -22,6 +22,11 @@ from typing import Dict
 from fastapi import APIRouter, Depends
 
 from auth import get_admin_user
+from .threading_bridge import run_sync
+from market_overview_swr import OverviewSWRCache
+
+# FR-759-D05: 行情摘要 60s 短 TTL + 过期后台刷新（TTL 数值不变）
+quote_summary_swr = OverviewSWRCache(60)
 
 logger = logging.getLogger(__name__)
 
@@ -117,8 +122,11 @@ async def get_quote_summary(code: str):
             logger.warning("quote-summary kline 失败 %s: %s", code, exc)
         return build_quote_summary(code, name=db.get('name'), daily_basic=db, kline_rows=rows)
 
+    # FR-759-D02/D05: 60s 短 TTL + 单飞 + 过期后台刷新，避免上游 daily_basic/kline 阻塞页面
     try:
-        return await asyncio.to_thread(_build)
+        return await run_sync(
+            lambda: quote_summary_swr.get('market-quote-summary:' + code, _build)[0]
+        )
     except Exception as exc:
         logger.error("quote-summary 失败 %s: %s", code, exc)
         return {"success": False, "code": code, "message": str(exc)}
