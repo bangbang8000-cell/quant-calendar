@@ -74,23 +74,23 @@
 
 ## 6. 实际完成回写表
 
-> 按 D4，本轮**未提交、未 bump、未打 tag、未发镜像、未部署**；全部改动保留在 `quant-calendar-dev` 工作区，提交号列如实记「未提交（工作区）」，待大师拍板发版号后按 A/D/U/T 拆笔提交。
+> 按大师 2026-12-31 拍板，已在 `quant-calendar-dev` 按 A/D/U/T 分笔提交（A `bca6451f` / D `a2cbc3f9` / U `b368fd19` / T `dbd741dc`）；**未 bump、未打 tag、未发镜像、未部署**。
 
 | WBS | 状态 | 完成日期 | 提交号 | 偏差与原因 |
 |---|---|---|---|---|
-| T0.1 | 完成 | 2026-12-31 | 未提交（工作区） | `reports/v7.59/` 固化修前 39 页 JSON/log、生产日志慢路径、事件循环阻塞堆栈；评估期日志归档为 `logs/app.log.20261231-perf-*`、`logs/app.json.log.20261231-perf-*` 避免 SLO 假红 |
-| T0.2 | 完成 | 2026-12-31 | 未提交（工作区） | `tests/test_event_loop_responsiveness_v759.py` 先红成立（注入 600ms 同步耗时后 `/api/health` 545ms ≥ 200ms），`tests/e2e/menu_perf_gate.py` 修前 39 页 P95=11,894ms / max=15,042ms / timeout=1；证据 `reports/v7.59/red_event_loop.log`、`red_summary.md` |
-| T1.1 | 完成（偏差） | 2026-12-31 | 未提交（工作区） | 19 个文件 57+ 路由挂 `@run_in_thread`（`backend/api/v1/threading_bridge.py`），而非原计划 `asyncio.to_thread`：既保留 `asyncio.run(route(...))` 既有测试契约，又用共享 32 线程池消除默认 12 线程排队；静态扫描未登记数=0，动态门禁 3 passed |
-| T1.2 | 完成（偏差） | 2026-12-31 | 未提交（工作区） | `market_data.py` 6 指数并发（8 线程上限）、缓存锁内原子替换、`get_index_daily` 同 key 单飞、`_get_mock_data` 改局部 `RandomState`；`market.py` TTL 10s 不变 + 大师拍板新增 SWR（FR-759-D05）；`test_market_overview_perf_v759.py` 4 passed、`test_market_overview_swr_v759.py` 通过 |
-| T1.3 | 完成（扩范围） | 2026-12-31 | 未提交（工作区） | `research.py` 五重计算 TTL/单飞 + `attention_resonance` N+1 批量查询 + `lhb_topology` 逐日并发、`dashboard.py` 复用 `analyzer._cache_ttl`、`industry_strength` 冷刷新后台单飞；扩及 `shortterm/overview`、`market/reviews`、`quote-summary`、`hot-list`、`anomaly`、`events/flash`、`auction_bundle` 4 路并发、`shortterm/store` 60s 内存缓存；均不改 `data_tier.py` |
-| T1.4 | 完成 | 2026-12-31 | 未提交（工作区） | 8 并发同 key 仅 1 次上游；24 线程并发写指数缓存 JSON 无损坏；`test_market_overview_perf_v759.py` 与 `test_event_loop_responsiveness_v759.py` 全绿；`_save_cache` 静默 `pass` 改 `logger.warning` 过 `test_silent_except_630.py` |
-| T2.1 | 完成（偏差） | 2026-12-31 | 未提交（工作区） | 新增批量端点 `/api/focus/pool-statuses`（上限 200，公共数据只加载一次，字段与单股一致），`focus-view.js` 单请求替代 N+1；`ai/focus` 切页 11,894ms/90 API → 1,776ms/5 API；`test_focus_pool_statuses_v759.py` 2 passed |
-| T2.2 | 完成 | 2026-12-31 | 未提交（工作区） | `logic-sentiment.js` 三个 `cachedGet` 从串行改 `Promise.all` + `.catch(() => null)`；`logic-cache.js` 加 2,500ms `AbortController` 受控超时；`短线复盘/overview` 15,042ms → 2,448ms |
-| T2.3 | 完成 | 2026-12-31 | 未提交（工作区） | `runtime.js` system 4 views 与 admin 6 配置串行 `await` 改 `Promise.all` |
-| T2.4 | 完成（扩范围） | 2026-12-31 | 未提交（工作区） | `market.js`、`detail.js`、`pattern-lab.js` 加 2,500ms 受控超时与 `degraded-copy.js` 降级提示；修复 `state-panel-core.js` / `realtime-lifecycle-core.js` 打包后 `require is not defined`；`策略概览/market` 5,456ms → 1,412ms、`短线复盘/market-review` 6,998ms → 884ms |
-| T2.5 | 完成 | 2026-12-31 | 未提交（工作区） | `frontend/dist` 重建入库；`node frontend/scripts/check-templates.js` checked=9 failed=0；体积/预算门禁详见 TEST-PLAN §6.1 |
-| T3.1 | 完成 | 2026-12-31 | 未提交（工作区） | `tests/e2e/menu_perf_gate.py` 修正 `--rounds 2` 记录数判据；`backend/warmup.py` 预热端点 16→19 并经 ASGI 路由消除反向 import；最终代码 `SUMMARY records=78 p95=1741ms max=2181ms timeouts=0` / `GATE=PASS`，证据 `reports/v7.59/after_menu_perf_final.json`、`comparison.md`、`after_menu_perf_final.log` |
-| T3.2 | 见 TEST-PLAN §6 | 2026-12-31 | 未提交（工作区） | 全量 pytest 与构建门禁结果见 `docs/TEST-PLAN-v7.59-…md` §6 与 `reports/v7.59/pytest_full_final.log` |
+| T0.1 | 完成 | 2026-12-31 | 随 T `dbd741dc`（证据 gitignored） | `reports/v7.59/` 固化修前 39 页 JSON/log、生产日志慢路径、事件循环阻塞堆栈；评估期日志归档为 `logs/app.log.20261231-perf-*`、`logs/app.json.log.20261231-perf-*` 避免 SLO 假红 |
+| T0.2 | 完成 | 2026-12-31 | T `dbd741dc` | `tests/test_event_loop_responsiveness_v759.py` 先红成立（注入 600ms 同步耗时后 `/api/health` 545ms ≥ 200ms），`tests/e2e/menu_perf_gate.py` 修前 39 页 P95=11,894ms / max=15,042ms / timeout=1；证据 `reports/v7.59/red_event_loop.log`、`red_summary.md` |
+| T1.1 | 完成（偏差） | 2026-12-31 | A `bca6451f` | 19 个文件 57+ 路由挂 `@run_in_thread`（`backend/api/v1/threading_bridge.py`），而非原计划 `asyncio.to_thread`：既保留 `asyncio.run(route(...))` 既有测试契约，又用共享 32 线程池消除默认 12 线程排队；静态扫描未登记数=0，动态门禁 3 passed |
+| T1.2 | 完成（偏差） | 2026-12-31 | D `a2cbc3f9` | `market_data.py` 6 指数并发（8 线程上限）、缓存锁内原子替换、`get_index_daily` 同 key 单飞、`_get_mock_data` 改局部 `RandomState`；`market.py` TTL 10s 不变 + 大师拍板新增 SWR（FR-759-D05）；`test_market_overview_perf_v759.py` 4 passed、`test_market_overview_swr_v759.py` 通过 |
+| T1.3 | 完成（扩范围） | 2026-12-31 | D `a2cbc3f9` | `research.py` 五重计算 TTL/单飞 + `attention_resonance` N+1 批量查询 + `lhb_topology` 逐日并发、`dashboard.py` 复用 `analyzer._cache_ttl`、`industry_strength` 冷刷新后台单飞；扩及 `shortterm/overview`、`market/reviews`、`quote-summary`、`hot-list`、`anomaly`、`events/flash`、`auction_bundle` 4 路并发、`shortterm/store` 60s 内存缓存；均不改 `data_tier.py` |
+| T1.4 | 完成 | 2026-12-31 | D `a2cbc3f9` + T `dbd741dc` | 8 并发同 key 仅 1 次上游；24 线程并发写指数缓存 JSON 无损坏；`test_market_overview_perf_v759.py` 与 `test_event_loop_responsiveness_v759.py` 全绿；`_save_cache` 静默 `pass` 改 `logger.warning` 过 `test_silent_except_630.py` |
+| T2.1 | 完成（偏差） | 2026-12-31 | U `b368fd19` | 新增批量端点 `/api/focus/pool-statuses`（上限 200，公共数据只加载一次，字段与单股一致），`focus-view.js` 单请求替代 N+1；`ai/focus` 切页 11,894ms/90 API → 1,811ms/5 API；`test_focus_pool_statuses_v759.py` 2 passed |
+| T2.2 | 完成 | 2026-12-31 | D `a2cbc3f9` + U `b368fd19` | `logic-sentiment.js` 三个 `cachedGet` 从串行改 `Promise.all` + `.catch(() => null)`；`logic-cache.js` 加 2,500ms `AbortController` 受控超时；`短线复盘/overview` 15,042ms → 2,181ms |
+| T2.3 | 完成 | 2026-12-31 | U `b368fd19` | `runtime.js` system 4 views 与 admin 6 配置串行 `await` 改 `Promise.all` |
+| T2.4 | 完成（扩范围） | 2026-12-31 | D `a2cbc3f9` + U `b368fd19` | `market.js`、`detail.js`、`pattern-lab.js` 加 2,500ms 受控超时与 `degraded-copy.js` 降级提示；修复 `state-panel-core.js` / `realtime-lifecycle-core.js` 打包后 `require is not defined`；`策略概览/market` 5,456ms → 1,430ms、`短线复盘/market-review` 6,998ms → 1,029ms |
+| T2.5 | 完成 | 2026-12-31 | U `b368fd19` | `frontend/dist` 重建入库；`node frontend/scripts/check-templates.js` checked=9 failed=0；体积/预算门禁详见 TEST-PLAN §6.1 |
+| T3.1 | 完成 | 2026-12-31 | D `a2cbc3f9` + T `dbd741dc` | `tests/e2e/menu_perf_gate.py` 修正 `--rounds 2` 记录数判据；`backend/warmup.py` 预热端点 16→19 并经 ASGI 路由消除反向 import；最终代码 `SUMMARY records=78 p95=1741ms max=2181ms timeouts=0` / `GATE=PASS`，证据 `reports/v7.59/after_menu_perf_final.json`、`comparison.md`、`after_menu_perf_final.log` |
+| T3.2 | 完成 | 2026-12-31 | T `dbd741dc` | 全量 pytest 与构建门禁结果见 `docs/TEST-PLAN-v7.59-…md` §6 与 `reports/v7.59/pytest_full_final.log` |
 
 ## 7. 遗留事项与负责人/授权
 
@@ -106,4 +106,5 @@
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | v7.59-dev | 2026-12-31 | 初版：基线同步、M1/M2/M3 门禁、T0–T3 WBS 与验收命令 |
-| v7.59-implemented | 2026-12-31 | 第 7 步回写：T0–T3 逐条完成状态、提交号（未提交）、实现偏差与原因、遗留事项与授权边界 |
+| v7.59-implemented | 2026-12-31 | 第 7 步回写：T0–T3 逐条完成状态、实现偏差与原因、遗留事项与授权边界 |
+| v7.59-commits | 2026-12-31 | 回填大师拍板后的 A/D/U/T 拆笔提交号（bca6451f / a2cbc3f9 / b368fd19 / dbd741dc） |
