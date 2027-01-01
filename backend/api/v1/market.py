@@ -10,7 +10,7 @@ import logging
 from auth import get_admin_user, get_current_active_user, get_current_user
 from market_data import market_data, get_kline_data
 from merrill_clock import merrill_clock
-import cache as _cache
+from market_overview_swr import OverviewSWRCache
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +19,6 @@ router = APIRouter(prefix="/market", tags=["市场行情"])
 # FR-751-E01 单一来源常量（同步 docs/PERF-BASELINE.md §7）
 OVERVIEW_CACHE_TTL_SEC = 10
 # FR-759-D05: 过期后台刷新（TTL 数值不变，刷新不阻塞页面）
-from market_overview_swr import OverviewSWRCache
 overview_swr = OverviewSWRCache(OVERVIEW_CACHE_TTL_SEC)
 
 @router.get("/overview")

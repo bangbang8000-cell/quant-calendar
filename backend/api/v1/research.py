@@ -160,10 +160,8 @@ def attention_resonance(period: str = 'day', window: int = 5,
                 if backend.status().get('available') and codes:
                     # FR-759-D02: 单次批量查询替代每只股票一次 DWH query（N+1）
                     placeholders = ','.join(['?'] * len(codes))
-                    res = backend.query(
-                        'SELECT thscode, close FROM v_daily_qfq '
-                        'WHERE thscode IN (%s) ORDER BY thscode, date DESC' % placeholders,
-                        codes)
+                    sql = 'SELECT thscode, close FROM v_daily_qfq WHERE thscode IN (%s) ORDER BY thscode, date DESC' % placeholders  # nosec B608 — placeholders 为纯 '?' 占位符（','.join(['?'] * n)），codes 走参数化绑定，无注入面
+                    res = backend.query(sql, codes)
                     limit_n = int(window) + 1
                     by_code = {}
                     for thscode, close in (res.get('rows') or []):

@@ -12,7 +12,6 @@ market.py 保持原有职责不改。
   POST /api/market/merrill-clock/correction   执行订正归档（仅 admin, 零删除）
   GET  /api/market/quote-summary/{code}       总市值 + 日/周/月/季/年涨跌幅
 """
-import asyncio
 import datetime as _dt
 import json
 import logging
