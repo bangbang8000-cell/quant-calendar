@@ -25,6 +25,23 @@ def test_ttl_constant_unchanged():
     assert market_api.overview_swr.ttl_sec == 10
 
 
+def _wait_bg_drained(timeout_s=5.0):
+    """等待 overview_swr 后台刷新线程全部结束再清缓存。
+
+    _bg.discard 发生在 cache.set 之后（market_overview_swr._bg_refresh），
+    集合排空即保证本用例触发的后台线程不会再往 cache 写值 —— 否则线程
+    可能晚于下一用例的 _reset() 完成 set，把残留写回去（CI 慢负载下
+    test_cold_eight_concurrent_singleflight 上游调用=0 的竞态真红）。
+    """
+    swr = market_api.overview_swr
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        with swr._lock:
+            if not swr._bg:
+                return
+        time.sleep(0.02)
+
+
 def test_expired_returns_stale_immediately_and_refreshes_in_background(monkeypatch):
     """过期命中必须 <100ms 返回旧值，并在后台只刷新一次。"""
     _reset()
@@ -58,11 +75,13 @@ def test_expired_returns_stale_immediately_and_refreshes_in_background(monkeypat
         time.sleep(0.05)
     assert fresh["version"] == 2, "后台刷新未写入新值"
     assert len(calls) == 2, "后台刷新应单飞，实际调用=%d" % len(calls)
+    _wait_bg_drained()
     _reset()
 
 
 def test_cold_eight_concurrent_singleflight(monkeypatch):
     """首次冷启动无旧值时，8 并发同 key 仍只执行一次上游。"""
+    _wait_bg_drained()  # 防御：前序用例的后台线程晚到写回会假命中缓存
     _reset()
     calls = []
 
