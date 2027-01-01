@@ -164,7 +164,7 @@
 
 | 遗留 | 严重度 | 说明 | 处置 |
 |---|---|---|---|
-| `tests/e2e/test_perf_e2e.py::test_perf_first_screen_and_kline_thresholds`、`tests/test_scan_anonymous_v5315.py::TestScanAnonymous::test_scan_anonymous_returns_200`、`tests/test_e2e_screenshot_diff.py::test_e2e_screenshot_diff` | 环境（3 项） | 硬编码 `http://localhost:8001`，该端口被 `robot-autotest` 占用，返回 404 / 页面元素 `.login-box` 与主题按钮未出现 | 本地验证改用 `PORT=8000`；待 8001 恢复指向 QuantCalendar 后复验，不修改用例 |
+| ~~`tests/e2e/test_perf_e2e.py::test_perf_first_screen_and_kline_thresholds`、`tests/test_scan_anonymous_v5315.py::TestScanAnonymous::test_scan_anonymous_returns_200`、`tests/test_e2e_screenshot_diff.py::test_e2e_screenshot_diff`~~ | ~~环境（3 项）~~ **已复验关闭（2027-01-01）** | 硬编码 `http://localhost:8001`，此前该端口被 `robot-autotest` 占用，返回 404 / 页面元素 `.login-box` 与主题按钮未出现 | 2027-01-01 autotest 已停用、8001 腾出；本地拉起 dev server（`backend.main_new:app --port 8001`，v7.59.0）后三用例复跑 **3 passed（275s）**，用例未修改 |
 | ~~`tests/test_shortterm_overview_api.py::test_review_chat_no_review`~~ | **归因更正（2027-01-01）** | 原记「外部 AI 401 环境」不完整：触发前提（复盘已存在）源于 `_pool_mem` 缓存污染（见 §6.4）；`_build_llm_invoke` 未 mock 的外部 AI 依赖为既有口径 | 缓存污染已修复（`5bc7fc3d`），短路分支恢复「该日尚无复盘」；CI gate:unit 全绿 |
 | ~~`test_money_effect_realtime_not_settled_guard`、`test_promotion_rates_missing_pool`、`test_review_dates_lists_stored`~~ | **归因更正（2027-01-01）** | 原记「已消解（时序/数据污染）」被 CI 证伪：CI 干净环境同样失败，真因 `store._pool_mem` 跨用例污染（本轮自引入真红） | 已修复（`5bc7fc3d` conftest 清 `_pool_mem`）；三文件复跑 50 passed，CI #626/#629 gate:unit 全绿 |
 | 生产浏览器采样与修后生产日志复核 | 信息 | 首次 `POST /api/login` 401，按 D3 后续选择跳过，以生产 `[req]` 日志为准 | 不影响本地 P0/P1 判定；修后生产日志复核待后续部署窗口执行，不把本地实测冒充实测生产 |
@@ -176,3 +176,4 @@
 |---|---|---|
 | v7.59-test | 2026-12-31 | 初版：A–E 五组 TC、准入/退出、证据归档、已知假红与回写表 |
 | v7.59-executed | 2026-12-31 | 第 7 步回写：A–E 逐条结果、全量回归真红修复与环境性遗留、最终 39 页门禁 PASS（p95 1741ms / max 2181ms / timeout 0）、构建与守卫全绿；明确本轮不部署 |
+| v7.59-closed | 2027-01-01 | §7 遗留销项：8001 用例 3 项复验通过（3 passed / 275s，本地 dev server v7.59.0）；e2e 环境遗留清零，仅剩生产日志观察项（信息级） |
