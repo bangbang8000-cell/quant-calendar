@@ -100,6 +100,12 @@ def test_lhb(monkeypatch, client):
 
 def test_sector_flow(monkeypatch, client):
     monkeypatch.setattr(sector_flow, 'fetch_sector_flow', _fake_sector)
+    # 隔离落盘缓存分支（v7.59 CI 真红归因）：shortterm_sector_flow 表是共享
+    # data/ 落盘状态，runner 工作区残留/前序真实抓取在 10min 新鲜度窗口内
+    # 会命中 cache 分支返回真实数据，绕过 mock。本用例只验证「未命中缓存时
+    # 实时抓取」路径，故显式 patch 掉 store 缓存查询。
+    from shortterm import store as _store
+    monkeypatch.setattr(_store, 'latest_sector_flow', lambda *a, **k: None)
     r = client.get('/api/shortterm/sector-flow?indicator=今日&sector_type=行业资金流')
     data = r.json()
     assert data['rows'][0]['name'] == '银行'
