@@ -140,7 +140,23 @@
 
 ### 6.3 发版与流水线结果
 
-> 按 D4 **本轮不发版、不打 tag、不构建镜像、不部署**。提交链、GitLab pipeline id、GitHub run、镜像 tag、三端同步与生产部署校验均为空；全部改动保留在 `quant-calendar-dev` 工作区待大师拍板。
+**2027-01-01 大师授权发版 `v7.59.0` 并部署双端（commit `6c58384c`）。**
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 功能提交链 | A `bca6451f` / D `a2cbc3f9` / U `b368fd19` / T `dbd741dc` + bump `db7db354` + CI 真红修复 `8ba55a90`/`5bc7fc3d`/`2bacf04c`/`6c58384c` | git log |
+| GitLab | master `#626` success（14 job 全绿）；tag `#629` 阻塞 job 全绿（deploy:manual 未点属预期） | gl_pipeline jobs |
+| GitHub | CI `53071574481` success、Docker `53071574563` success → GHCR `{7.59.0,7.59,v7.59.0,latest}` | gh run view |
+| 三端一致 | gitlab/origin/synology master=`6c58384c`、tag 对象=`0fda855d` | git ls-remote |
+| 生产部署 | ops 备份 `pre-20270101-103136-ops` / dev 备份 `pre-20270101-103212-dev`；双端 health `7.59.0 ok` self_check 9/1/0 | server_upgrade.sh 输出 |
+| 文件对拍 | `verify_deploy.py` PASS：双端 1922/1922 diff=0；manifest 三方一致（sha256 `b59eff64`） | verify_deploy.py |
+| 冒烟 | 重启 ERROR=0（双端）、`.env` 未覆盖、首页 `v=7.59.0` + `index-Q8hT9Wyk.js`、`/api/focus/pool-statuses` 在 openapi、预热完成、临时包已清理 | journalctl / curl |
+| CI 过程红（真红 3 轮，均已修复） | ① ruff F401×2/E402 + bandit B608（`8ba55a90`）；② `store._pool_mem` 60s 缓存跨 pytest 用例污染 → CI gate:unit 5 failed（`5bc7fc3d` conftest 清理）；③ SWR 后台刷新线程晚于 `_reset()` 写回 → cold 单飞假命中（`6c58384c` `_wait_bg_drained`） | job 5246/5247、5281/5312/5343 日志 |
+| CI 过程红（环境） | #627 `security:static` 与 #628 `build:dist-sync` 因 GitLab 网关瞬时 502（checkout/upload）作废，同 job 在 #626 绿 | job 5384/5414 日志 `error: RPC failed; HTTP 502` |
+
+### 6.4 部署后修正的归因更正
+
+§7 遗留表中「已消解（3 项）」的归因**被 CI 证伪**：`test_money_effect_realtime_not_settled_guard`、`test_promotion_rates_missing_pool`、`test_review_dates_lists_stored` 在 CI 干净环境同样失败（v7.58.2 CI 绿），真因是 `store.load_pool` 60s 进程内缓存跨 pytest 用例存活（client fixture 每用例重建临时 DB 而缓存不清），已在 `5bc7fc3d` 以 conftest 清理修复；`test_review_chat_no_review` 失败同源（缓存污染导致复盘已存在走真实 LLM），修复后 50 passed。
 
 ---
 
@@ -149,8 +165,8 @@
 | 遗留 | 严重度 | 说明 | 处置 |
 |---|---|---|---|
 | `tests/e2e/test_perf_e2e.py::test_perf_first_screen_and_kline_thresholds`、`tests/test_scan_anonymous_v5315.py::TestScanAnonymous::test_scan_anonymous_returns_200`、`tests/test_e2e_screenshot_diff.py::test_e2e_screenshot_diff` | 环境（3 项） | 硬编码 `http://localhost:8001`，该端口被 `robot-autotest` 占用，返回 404 / 页面元素 `.login-box` 与主题按钮未出现 | 本地验证改用 `PORT=8000`；待 8001 恢复指向 QuantCalendar 后复验，不修改用例 |
-| `tests/test_shortterm_overview_api.py::test_review_chat_no_review` | 环境（1 项） | 外部 AI 接口 `deepseek-v4-pro` / `ark-code-latest` 返回 401，回答为 `[⚠️ 回答失败: RuntimeError]` | 外部凭据/网络环境，非本轮改动；不改降级文案与业务口径 |
-| `test_money_effect_realtime_not_settled_guard`、`test_promotion_rates_missing_pool`、`test_review_dates_lists_stored` | 已消解（3 项） | 全量运行中偶发失败，单独复跑均 PASSED，属时序/本地 `data/` 测试数据污染 | 无需代码修改；登记避免误报为回归 |
+| ~~`tests/test_shortterm_overview_api.py::test_review_chat_no_review`~~ | **归因更正（2027-01-01）** | 原记「外部 AI 401 环境」不完整：触发前提（复盘已存在）源于 `_pool_mem` 缓存污染（见 §6.4）；`_build_llm_invoke` 未 mock 的外部 AI 依赖为既有口径 | 缓存污染已修复（`5bc7fc3d`），短路分支恢复「该日尚无复盘」；CI gate:unit 全绿 |
+| ~~`test_money_effect_realtime_not_settled_guard`、`test_promotion_rates_missing_pool`、`test_review_dates_lists_stored`~~ | **归因更正（2027-01-01）** | 原记「已消解（时序/数据污染）」被 CI 证伪：CI 干净环境同样失败，真因 `store._pool_mem` 跨用例污染（本轮自引入真红） | 已修复（`5bc7fc3d` conftest 清 `_pool_mem`）；三文件复跑 50 passed，CI #626/#629 gate:unit 全绿 |
 | 生产浏览器采样与修后生产日志复核 | 信息 | 首次 `POST /api/login` 401，按 D3 后续选择跳过，以生产 `[req]` 日志为准 | 不影响本地 P0/P1 判定；修后生产日志复核待后续部署窗口执行，不把本地实测冒充实测生产 |
 | pytest 退出清理临时目录触发批量删除保护 | 工具环境 | 100% 用例已执行完毕，退出清理 `pytest-of-everg/garbage-*` 时被 `[safe-delete]` 拦截挂起 | 已按逐用例结果统计；后续运行设 `TMPDIR/TEMP` 指向独立目录规避 |
 

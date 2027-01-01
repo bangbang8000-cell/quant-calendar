@@ -242,7 +242,19 @@ GATE=PASS
 
 ## 9. 生产部署记录
 
-> 本轮按 D4 **不发版、不打 tag、不构建镜像、不部署**（测试通过后暂停，正式版本号与发布边界待大师拍板）。生产仍运行 `7.58.2`，未做任何写操作。
+**2027-01-01 10:32 大师授权发版部署，生产双端 7.58.2 → 7.59.0 完成。**
+
+| 项 | 记录 |
+|---|---|
+| 发版号 | `v7.59.0`（大师拍板；tag 对象 `0fda855d` → commit `6c58384c`） |
+| 提交链 | `bca6451f`(A 后端解耦) → `a2cbc3f9`(D 缓存/SWR) → `b368fd19`(U 前端) → `dbd741dc`(T 门禁/文档) → `833a5862`(回填) → `db7db354`(bump) → `8ba55a90`(ruff+B608) → `5bc7fc3d`(store 测试隔离) → `2bacf04c`(sector_flow 隔离) → `6c58384c`(SWR 测试竞态) |
+| GitLab | master `#626` success（14 job 全绿）；tag `#629` 阻塞 job 全绿（deploy:manual 未点属预期）；#627/#628 因 GitLab 网关瞬时 502（checkout/upload 阶段）作废重推，取证见 job 5384/5414 日志 |
+| GitHub | CI run `53071574481` success；Docker Build & Publish `53071574563` success → GHCR `{7.59.0,7.59,v7.59.0,latest}` |
+| 三端一致 | gitlab/origin/synology master=`6c58384c`、tag=`0fda855d` 完全一致；私有区 `git ls-files` 自检 CLEAN |
+| 制品 | `git -c core.autocrlf=false archive` LF 规范化，49.72MB / 2022 文件，sha256 `b59eff64b8a4…`，上传后远端 sha256 一致 |
+| 部署 | ops(:8000) 备份 `pre-20270101-103136-ops`（747M）；dev(:8001) 备份 `pre-20270101-103212-dev`；`server_upgrade.sh` 自动备份→解包→重启→健康检查→版本校验→写清单 |
+| 校验 | `verify_deploy.py` PASS：双端 tracked 1922/1922 diff=0 missing=0；双端 health `7.59.0 ok`、self_check ok=9 warn=1 fail=0；manifest version=7.59.0 tag=v7.59.0 commit=6c58384c sha256=b59eff64 |
+| 冒烟 | 重启后 journalctl ERROR/Traceback/CRITICAL 双端=0；`.env` mtime 未变（ops 2026-11-03 / dev 2026-12-02）；首页注入 `v=7.59.0` + `index-Q8hT9Wyk.js`；新路由 `/api/focus/pool-statuses` 在 openapi.json；启动预热完成（`/tmp` 临时包已清理） |
 
 ## 10. 修订记录
 
@@ -251,3 +263,4 @@ GATE=PASS
 | v7.59-draft | 2026-12-31 | 初版：基线同步核验、生产日志慢路径、39 页逐页实测、事件循环阻塞堆栈、候选方案 |
 | v7.59-eval | 2026-12-31 | 回填 D1–D4 拍板结论并按 D2 收紧方案；如实记录生产浏览器采样 401 未执行 |
 | v7.59-implemented | 2026-12-31 | 第 7 步回写：最终代码门禁 PASS（p95 1741ms / max 2181ms / timeout 0）；逐条登记 H1–H6 被实测推翻的假设与口径修正（共享线程池、SWR、批量端点、19 端点预热、require 修复）；登记全量回归真红修复与环境性遗留；明确本轮不部署 |
+| v7.59-deployed | 2027-01-01 | 大师授权发版 v7.59.0 并部署双端：CI 三轮真红修复（ruff/B608、store._pool_mem 测试隔离、SWR 后台线程竞态）后 GitLab #626/#629 全绿、GitHub CI+Docker success；双端 7.59.0 verify PASS（1922/1922 diff=0）；冒烟全绿（详见 §9） |

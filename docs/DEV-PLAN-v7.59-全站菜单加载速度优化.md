@@ -91,6 +91,8 @@
 | T2.5 | 完成 | 2026-12-31 | U `b368fd19` | `frontend/dist` 重建入库；`node frontend/scripts/check-templates.js` checked=9 failed=0；体积/预算门禁详见 TEST-PLAN §6.1 |
 | T3.1 | 完成 | 2026-12-31 | D `a2cbc3f9` + T `dbd741dc` | `tests/e2e/menu_perf_gate.py` 修正 `--rounds 2` 记录数判据；`backend/warmup.py` 预热端点 16→19 并经 ASGI 路由消除反向 import；最终代码 `SUMMARY records=78 p95=1741ms max=2181ms timeouts=0` / `GATE=PASS`，证据 `reports/v7.59/after_menu_perf_final.json`、`comparison.md`、`after_menu_perf_final.log` |
 | T3.2 | 完成 | 2026-12-31 | T `dbd741dc` | 全量 pytest 与构建门禁结果见 `docs/TEST-PLAN-v7.59-…md` §6 与 `reports/v7.59/pytest_full_final.log` |
+| T3.3（发版） | 完成 | 2027-01-01 | bump `db7db354` + CI 修复 `8ba55a90`/`5bc7fc3d`/`2bacf04c`/`6c58384c` | 大师拍板 `v7.59.0`；CI 三轮真红修复后 GitLab #626(master)/#629(tag) 全绿、GitHub CI 53071574481 + Docker 53071574563 success（GHCR {7.59.0,…,latest}）；三端 master=6c58384c tag=0fda855d 一致；#627/#628 因 GitLab 网关瞬时 502 作废重推 |
+| T3.4（部署） | 完成 | 2027-01-01 | `6c58384c` | 双端 7.58.2→7.59.0：备份 `pre-20270101-103136-ops`/`pre-20270101-103212-dev`；`verify_deploy.py` PASS（1922/1922 diff=0）；冒烟全绿（ERROR=0、`.env` 未覆盖、首页 v=7.59.0、新路由在 openapi、预热完成）；详见 EVAL §9 |
 
 ## 7. 遗留事项与负责人/授权
 
