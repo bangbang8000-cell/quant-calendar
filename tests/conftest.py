@@ -20,8 +20,20 @@ def clear_ttl_cache():
     """
     import ttl_cache
     ttl_cache.clear()
+    try:
+        # v7.59: store.load_pool 60s 进程内缓存（FR-759-D02）同属模块级全局，
+        # 临时 DB 每用例重建，但缓存跨用例存活 → 不清会把前用例数据漏进后用例。
+        from shortterm import store
+        store.clear_memory_cache()
+    except Exception:  # noqa: BLE001 — store 未加载时无需清理
+        pass
     yield
     ttl_cache.clear()
+    try:
+        from shortterm import store
+        store.clear_memory_cache()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 @pytest.fixture(scope='session', autouse=True)

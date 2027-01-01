@@ -87,6 +87,12 @@ def load_pool(trade_date: str, pool_type: str):
     return out
 
 
+def clear_memory_cache() -> None:
+    """清空进程内池缓存（测试隔离用；生产语义不变：save_pool 写入即失效）。"""
+    with _pool_mem_lock:
+        _pool_mem.clear()
+
+
 def warm_pool_cache(recent_dates=None) -> int:
     """FR-759-D02: 一次连接批量预热进程内池缓存，避免按日/按池重复建连。
 
